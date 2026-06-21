@@ -1,0 +1,25 @@
+package com.vince.pos.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "settings")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Settings {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String shopName;
+    private double taxPercentage;
+    private int lowStockDefaultThreshold;
+    private String receiptFooter;
+}

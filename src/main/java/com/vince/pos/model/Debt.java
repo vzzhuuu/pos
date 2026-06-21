@@ -1,0 +1,32 @@
+package com.vince.pos.model;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "debts")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Debt {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "sale_id")
+    private Sale sale;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    private double amountOwed;
+    private double amountPaid;
+    private LocalDateTime dueDate;
+    private PaymentStatus paymentStatus;
+}

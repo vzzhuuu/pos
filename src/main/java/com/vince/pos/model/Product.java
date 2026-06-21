@@ -1,0 +1,31 @@
+package com.vince.pos.model;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "products")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Product {
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    private String name;
+    private String unit;
+    private double sellPrice;
+    private double priceRetail;
+    private double priceWholesale;
+    private int stock;
+    private int lowStockThreshold;
+    private LocalDateTime createdAt;
+}
