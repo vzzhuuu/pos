@@ -25,5 +25,5 @@ public class Customer {
     private String address;
     private double discountPercentage;
     private CustomerType priceTier;
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt = LocalDateTime.now();
 }
