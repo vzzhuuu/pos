@@ -1,0 +1,50 @@
+package com.vince.pos.service;
+
+import com.vince.pos.model.Category;
+import com.vince.pos.model.Product;
+import com.vince.pos.repository.CategoryRepository;
+import com.vince.pos.repository.ProductRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+        this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    public List<Product> getAll() {
+        return productRepository.findAll();
+    }
+
+    public Product getById(Long id) {
+        return productRepository.findById(id).orElseThrow();
+    }
+
+    public Product create(Product product) {
+        return productRepository.save(product);
+    }
+
+    public Product update(Long id, Product updated) {
+        Product existing = getById(id);
+        existing.setCategory(updated.getCategory());
+        existing.setName(updated.getName());
+        existing.setUnit(updated.getUnit());
+        existing.setSellPrice(updated.getSellPrice());
+        existing.setPriceRetail(updated.getPriceRetail());
+        existing.setPriceWholesale(updated.getPriceWholesale());
+        existing.setStock(updated.getStock());
+        existing.setLowStockThreshold(updated.getLowStockThreshold());
+        return productRepository.save(existing);
+    }
+
+    public void delete(Long id) {
+        productRepository.deleteById(id);
+    }
+}
