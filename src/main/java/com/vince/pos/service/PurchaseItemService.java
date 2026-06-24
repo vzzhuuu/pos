@@ -1,0 +1,43 @@
+package com.vince.pos.service;
+
+import com.vince.pos.model.PurchaseItem;
+import com.vince.pos.repository.PurchaseItemRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class PurchaseItemService {
+
+    private final PurchaseItemRepository purchaseItemRepository;
+
+    public PurchaseItemService(PurchaseItemRepository purchaseItemRepository) {
+        this.purchaseItemRepository = purchaseItemRepository;
+    }
+
+    public List<PurchaseItem> getAll() {
+        return purchaseItemRepository.findAll();
+    }
+
+    public PurchaseItem getById(Long id) {
+        return purchaseItemRepository.findById(id).orElseThrow();
+    }
+
+    public PurchaseItem create(PurchaseItem purchaseItem) {
+        return purchaseItemRepository.save(purchaseItem);
+    }
+
+    public PurchaseItem update(Long id, PurchaseItem updated) {
+        PurchaseItem existing = getById(id);
+        existing.setPurchase(updated.getPurchase());
+        existing.setProduct(updated.getProduct());
+        existing.setQuantity(updated.getQuantity());
+        existing.setBuyPrice(updated.getBuyPrice());
+        existing.setSubtotal(updated.getSubtotal());
+        return purchaseItemRepository.save(existing);
+    }
+
+    public void delete(Long id) {
+        purchaseItemRepository.deleteById(id);
+    }
+}
