@@ -41,6 +41,7 @@ public class ProductService {
         existing.setPriceWholesale(updated.getPriceWholesale());
         existing.setStock(updated.getStock());
         existing.setLowStockThreshold(updated.getLowStockThreshold());
+        existing.setAvailable(updated.isAvailable());
         return productRepository.save(existing);
     }
 

@@ -27,5 +27,6 @@ public class Product {
     private double priceWholesale;
     private int stock;
     private int lowStockThreshold;
+    private boolean available = true;
     private LocalDateTime createdAt = LocalDateTime.now();
 }

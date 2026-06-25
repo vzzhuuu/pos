@@ -16,12 +16,13 @@ function renderProducts() {
                     <th>Wholesale Price</th>
                     <th>Stock</th>
                     <th>Low Stock Threshold</th>
+                    <th>Available</th>
                     <th>Created At</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="products-tbody">
-                <tr><td colspan="11">Loading...</td></tr>
+                <tr><td colspan="12">Loading...</td></tr>
             </tbody>
         </table>    
     `;
@@ -34,7 +35,7 @@ async function loadProducts() {
     const tbody = document.getElementById('products-tbody');
 
     if (products.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11">No products Found</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12">No products Found</td></tr>`;
         return;
     }
 
@@ -49,11 +50,12 @@ async function loadProducts() {
             <td>${prod.priceWholesale}</td>
             <td>${prod.stock}</td>
             <td>${prod.lowStockThreshold}</td>
+            <td>${prod.available}</td>
             <td>${prod.createdAt}</td>
             <td>
                 <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.unit}',
                                 '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
-                                '${prod.stock}', '${prod.lowStockThreshold}')">Edit</button>
+                                '${prod.stock}', '${prod.lowStockThreshold}', '${prod.available}')">Edit</button>
                 <button onclick="deleteProduct(${prod.id})">Delete</button>
             </td>
         </tr>
@@ -77,18 +79,19 @@ function showAddProduct() {
     const priceWholesale = prompt('product wholesale price:');
     const stock = prompt('product stock:');
     const lowStockThreshold = prompt('product low stock threshold:');
-    if (category) addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold);
+    const available = prompt('Available? (true/false):', 'true');
+    if (category) addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available);
 }
 
-async function addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold) {
+async function addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available) {
     await apiPost('/api/products', { category: { id: parseInt(category) },
-    name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold
+    name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available
     });
     loadProducts();
 }
 
 async function editProduct(id, currentCategory, currentName, currentUnit, currentSellPrice, currentPriceRetail,
-                            currentPriceWholesale, currentStock, currentLowStockThreshold) {
+                            currentPriceWholesale, currentStock, currentLowStockThreshold, currentAvailable) {
     const category = prompt('New category:', currentCategory);
     const name = prompt('New name:', currentName);
     const unit = prompt('New unit:', currentUnit);
@@ -97,9 +100,10 @@ async function editProduct(id, currentCategory, currentName, currentUnit, curren
     const priceWholesale = prompt('New wholesale price:', currentPriceWholesale);
     const stock = prompt('New stock:', currentStock);
     const lowStockThreshold = prompt('New low stock threshold:', currentLowStockThreshold);
+    const available = prompt('Available? (true/false):', currentAvailable);
     if (category) {
         await apiPut(`/api/products/${id}`, { category: { id: parseInt(category) },
-        name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold
+        name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available
         });
         loadProducts();
     }
