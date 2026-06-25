@@ -1,5 +1,22 @@
 function navigate(page) {
-    const content = document.getElementById('main-content');
+    // Remove active from all links;
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+
+    // Add active to clicked link
+    document.querySelector(`nav a[onclick="navigate('${page}')"]`).classList.add('active');
+
+    const titles = {
+        'dashboard': 'Dashboard',
+        'products': 'Products',
+        'categories': 'Categories',
+        'suppliers': 'Suppliers',
+        'customers': 'Customers',
+        'sales': 'Sales',
+        'purchases': 'Purchases',
+        'reports': 'Reports'
+    };
+
+    document.getElementById('page-title').textContent = titles[page] || page;
 
     if (page === 'dashboard') renderDashboard();
     else if (page === 'products') renderProducts();

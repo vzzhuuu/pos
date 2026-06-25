@@ -1,0 +1,124 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background-color: #F9FAFB;
+    color: #111827;
+    font-size: 14px;
+}
+
+#app {
+    display: flex;
+    height: 100vh;
+}
+
+#sidebar {
+    width: 220px;
+    background: #FFFFFF;
+    border-right: 1px solid #E5E7EB;
+    display: flex;
+    flex-direction: column;
+    padding 24px 0;
+    position: fixed;
+    height: 100vh;
+}
+
+#sidebar-header {
+    padding: 0 20px 24px 20px;
+    border-bottom: 1px solid #E5E7EB;
+    height: 56px;
+    display: flex;
+    align-items: center;
+}
+
+#sidebar-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+}
+
+nav {
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+nav a {
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #6B7280;
+    font-weight: 500;
+    transition: all 0.15s;
+}
+
+nav a.active {
+    background-color: #EFF6FF;
+    color: #7EB8F7;
+    font-weight: 600;
+}
+
+nav a:hover {
+    background-color: #EFF6FF;
+    color: #7EB8F7;
+}
+
+#main-content {
+    margin-left: 220px;
+        margin-top: 56px;
+        padding: 32px;
+        flex: 1;
+}
+
+#header {
+    position: fixed;
+    top: 0;
+    left: 220px;
+    right: 0;
+    height: 56px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    z-index: 10;
+}
+
+#header-left #page-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+}
+
+#header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+#current-user {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+#logout-btn {
+    padding: 6px 14px;
+    background: #F3F4F6;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #374151;
+}
+
+#logout-btn:hover {
+    background: #E5E7EB;
+}
+
+
