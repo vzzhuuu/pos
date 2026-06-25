@@ -51,7 +51,7 @@ async function loadProducts() {
             <td>${prod.lowStockThreshold}</td>
             <td>${prod.createdAt}</td>
             <td>
-                <button onclick="editProduct(${prod.id}, '${prod.category}', '${prod.name}', '${prod.unit}',
+                <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.unit}',
                                 '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
                                 '${prod.stock}', '${prod.lowStockThreshold}')">Edit</button>
                 <button onclick="deleteProduct(${prod.id})">Delete</button>
