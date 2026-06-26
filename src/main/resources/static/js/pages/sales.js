@@ -230,32 +230,43 @@ async function saveSale() {
         return;
     }
 
+    const isPaid = confirm('Is this sale paid?');
+    const paymentStatus = isPaid ? 'SETTLED' : 'PENDING';
+
     const subtotal = cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
     const discount = cart.reduce((sum, item) => sum + item.discount, 0);
     const tax = 0;
     const finalAmount = subtotal - discount + tax;
 
-     const saleData = {
-         user: { id: 1 },
-         customer: selectedCustomer ? { id: selectedCustomer.id } : null,
-         total: subtotal,
-         discount: discount,
-         tax: tax,
-         finalAmount: finalAmount,
-         paymentStatus: 'PENDING',
-         date: new Date().toISOString()
-     };
-
-    const sale = await apiPost('/api/sales', saleData);
-
-    for (const item of cart) {
-        await apiPost('/api/sale_items', {
-            sale: { id: sale.id },
+     const payload = {
+        sale: {
+            user: { id: 1 },
+            customer: selectedCustomer ? { id: selectedCustomer.id } : null,
+            total: subtotal,
+            discount: discount,
+            tax: tax,
+            finalAmount: finalAmount,
+            paymentStatus: paymentStatus,
+            date: new Date().toISOString()
+        },
+        items: cart.map(item => ({
             product: { id: item.id },
             quantity: item.qty,
             unitPrice: item.unitPrice,
             discount: item.discount,
             subtotal: (item.qty * item.unitPrice) - item.discount
+        }))
+     };
+
+    const result = await apiPost('/api/sales/complete', payload);
+
+    if (!isPaid && selectedCustomer) {
+        await apiPost('/api/debts', {
+            sale: { id: result.id },
+            customer: { id: selectedCustomer.id },
+            amountOwed: finalAmount,
+            amountPaid: 0,
+            paymentStatus: 'PENDING'
         });
     }
 

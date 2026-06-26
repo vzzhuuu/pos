@@ -1,5 +1,6 @@
 package com.vince.pos.controller;
 
+import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.model.Sale;
 import com.vince.pos.service.SaleService;
 import org.springframework.web.bind.annotation.*;
@@ -39,5 +40,10 @@ public class SaleController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         saleService.delete(id);
+    }
+
+    @PostMapping("/complete")
+    public Sale createComplete(@RequestBody SaleRequestDTO request) {
+        return saleService.createWithItems(request);
     }
 }
