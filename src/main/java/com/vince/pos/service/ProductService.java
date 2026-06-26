@@ -29,10 +29,18 @@ public class ProductService {
 
     public Product create(Product product) {
         Product saved = productRepository.save(product);
-        String prefix = saved.getCategory() != null && saved.getCategory().getPrefix() != null
-                ? saved.getCategory().getPrefix().toUpperCase() : "PRD";
-        saved.setCode(prefix + String.format("%04d", saved.getId()));
-        return productRepository.save(saved);
+        if (saved.getCode() == null || saved.getCode().isEmpty()) {
+            String prefix = "PRD";
+            if (saved.getCategory() != null) {
+                Category category = categoryRepository.findById(saved.getCategory().getId()).orElse(null);
+                if (category != null && category.getPrefix() != null && !category.getPrefix().isEmpty()) {
+                    prefix = category.getPrefix().toUpperCase();
+                }
+            }
+            saved.setCode(prefix + String.format("%04d", saved.getId()));
+            return productRepository.save(saved);
+        }
+        return saved;
     }
 
     public Product update(Long id, Product updated) {

@@ -121,4 +121,28 @@ nav a:hover {
     background: #E5E7EB;
 }
 
+#sales-container {
+    display: flex;
+    gap: 24px;
+    height: calc(100vh - 120px);
+}
 
+#sales-left {
+    flex: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#sales-right {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 20px;
+    align-self: flex-start;
+    min-width: 280px;
+}
