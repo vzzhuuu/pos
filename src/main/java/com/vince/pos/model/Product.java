@@ -21,6 +21,7 @@ public class Product {
     private Category category;
 
     private String name;
+    private String code;
     private String unit;
     private double sellPrice;
     private double priceRetail;

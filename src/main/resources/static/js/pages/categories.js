@@ -9,11 +9,12 @@ function renderCategories() {
                 <tr>
                     <th>ID</th>
                     <th>Name</th>
+                    <th>Prefix</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="categories-tbody">
-                <tr><td colspan="3">Loading...</td></tr>
+                <tr><td colspan="4">Loading...</td></tr>
             </tbody>
         </table>
     `;
@@ -26,7 +27,7 @@ async function loadCategories() {
     const tbody = document.getElementById('categories-tbody');
 
     if (categories.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3">No Categories Found</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4">No Categories Found</td></tr>`;
         return;
     }
 
@@ -34,8 +35,9 @@ async function loadCategories() {
         <tr>
             <td>${cat.id}</td>
             <td>${cat.name}</td>
+            <td>${cat.prefix}</td>
             <td>
-                <button onclick="editCategory(${cat.id}, '${cat.name}')">Edit</button>
+                <button onclick="editCategory(${cat.id}, '${cat.name}', '${cat.prefix}')">Edit</button>
                 <button onclick="deleteCategory(${cat.id})">Delete</button>
             </td>
         </tr>
@@ -52,18 +54,20 @@ async function deleteCategory(id) {
 
 function showAddCategory() {
     const name = prompt('Category name:');
-    if (name) addCategory(name);
+    const prefix = prompt('Category prefix (e.g. ANT):');
+    if (name) addCategory(name, prefix);
 }
 
-async function addCategory(name) {
-    await apiPost('/api/categories', { name });
+async function addCategory(name, prefix) {
+    await apiPost('/api/categories', { name, prefix });
     loadCategories();
 }
 
-async function editCategory(id, currentName) {
+async function editCategory(id, currentName, currentPrefix) {
     const name = prompt('New name:', currentName);
+    const prefix = prompt('New prefix:', currentPrefix);
     if (name) {
-        await apiPut(`/api/categories/${id}`, { name });
+        await apiPut(`/api/categories/${id}`, { name, prefix });
         loadCategories();
     }
 }

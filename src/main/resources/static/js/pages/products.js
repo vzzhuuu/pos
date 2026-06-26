@@ -10,6 +10,7 @@ function renderProducts() {
                     <th>ID</th>
                     <th>Category</th>
                     <th>Name</th>
+                    <th>Code</th>
                     <th>Unit</th>
                     <th>Sell Price</th>
                     <th>Retail Price</th>
@@ -22,7 +23,7 @@ function renderProducts() {
                 </tr>
             </thead>
             <tbody id="products-tbody">
-                <tr><td colspan="12">Loading...</td></tr>
+                <tr><td colspan="13">Loading...</td></tr>
             </tbody>
         </table>    
     `;
@@ -35,7 +36,7 @@ async function loadProducts() {
     const tbody = document.getElementById('products-tbody');
 
     if (products.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12">No products Found</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13">No products Found</td></tr>`;
         return;
     }
 
@@ -44,6 +45,7 @@ async function loadProducts() {
             <td>${prod.id}</td>
             <td>${prod.category?.name}</td>
             <td>${prod.name}</td>
+            <td>${prod.code}</td>
             <td>${prod.unit}</td>
             <td>${prod.sellPrice}</td>
             <td>${prod.priceRetail}</td>
@@ -53,8 +55,8 @@ async function loadProducts() {
             <td>${prod.available}</td>
             <td>${prod.createdAt}</td>
             <td>
-                <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.unit}',
-                                '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
+                <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.code}',
+                                '${prod.unit}', '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
                                 '${prod.stock}', '${prod.lowStockThreshold}', '${prod.available}')">Edit</button>
                 <button onclick="deleteProduct(${prod.id})">Delete</button>
             </td>

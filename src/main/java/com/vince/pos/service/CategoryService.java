@@ -30,6 +30,7 @@ public class CategoryService {
     public Category update(Long id, Category updated) {
         Category existing = getById(id);
         existing.setName(updated.getName());
+        existing.setPrefix(updated.getPrefix().toUpperCase());
         return categoryRepository.save(existing);
     }
 

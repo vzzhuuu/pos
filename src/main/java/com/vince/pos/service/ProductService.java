@@ -28,7 +28,11 @@ public class ProductService {
     }
 
     public Product create(Product product) {
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        String prefix = saved.getCategory() != null && saved.getCategory().getPrefix() != null
+                ? saved.getCategory().getPrefix().toUpperCase() : "PRD";
+        saved.setCode(prefix + String.format("%04d", saved.getId()));
+        return productRepository.save(saved);
     }
 
     public Product update(Long id, Product updated) {
