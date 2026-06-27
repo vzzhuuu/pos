@@ -1,7 +1,7 @@
 function renderProducts() {
     document.getElementById('main-content').innerHTML = `
         <div>
-            <h1>products</h1>
+            <h1>Products</h1>
             <button onclick="showAddProduct()">+ Add product</button>
         </div>
         <table class="data-table">
