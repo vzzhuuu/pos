@@ -24,6 +24,7 @@ function navigate(page) {
     else if (page === 'suppliers') renderSuppliers();
     else if (page === 'customers') renderCustomers();
     else if (page === 'sales') renderSales();
+    else if (page === 'salesHistory') renderSalesHistory();
     else if (page === 'purchases') renderPurchases();
     else if (page === 'reports') renderReports();
 }
