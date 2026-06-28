@@ -8,7 +8,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/purchases")
-
 public class PurchaseController {
 
     private final PurchaseService purchaseService;
