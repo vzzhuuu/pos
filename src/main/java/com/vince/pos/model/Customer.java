@@ -23,6 +23,7 @@ public class Customer {
     private String name;
     private String phone;
     private String address;
+    private String taxFileNumber;
     private double discountPercentage;
     private CustomerType priceTier;
     private LocalDateTime createdAt = LocalDateTime.now();

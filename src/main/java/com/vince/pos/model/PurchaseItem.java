@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "purchase_items")
 @Data
@@ -27,4 +29,5 @@ public class PurchaseItem {
     private int quantity;
     private double buyPrice;
     private double subtotal;
+    private LocalDateTime expiryDate;
 }

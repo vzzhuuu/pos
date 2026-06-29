@@ -31,4 +31,6 @@ public class Sale {
     private PaymentStatus paymentStatus;
     private LocalDateTime date;
     private boolean isModified;
+    private PaymentTerm paymentTerm;
+    private String saleCode;
 }

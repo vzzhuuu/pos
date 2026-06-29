@@ -11,6 +11,7 @@ import com.vince.pos.repository.SaleItemRepository;
 import com.vince.pos.repository.SaleRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -54,6 +55,7 @@ public class SaleService {
         existing.setPaymentStatus(updated.getPaymentStatus());
         existing.setDate(updated.getDate());
         existing.setModified(true);
+        existing.setPaymentTerm(updated.getPaymentTerm());
         return saleRepository.save(existing);
     }
 
@@ -88,6 +90,23 @@ public class SaleService {
     }
 
     public Sale createWithItems(SaleRequestDTO request) {
+        // Generate sale code
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime startOfMonth = now.withDayOfMonth(1).toLocalDate().atStartOfDay();
+        LocalDateTime startOfNextMonth = startOfMonth.plusMonths(1);
+
+        String maxCode = saleRepository.getMaxSaleCodeThisMonth(startOfMonth, startOfNextMonth);
+        int nextNumber = 1;
+        if (maxCode != null) {
+            String[] parts = maxCode.split("-");
+            nextNumber = Integer.parseInt(parts[1]) + 1;
+        }
+
+        String saleCode = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
+                + "-" + String.format("%04d", nextNumber);
+
+        request.getSale().setSaleCode(saleCode);
+
         Sale sale = saleRepository.save(request.getSale());
 
         for (SaleItem item : request.getItems()) {

@@ -34,6 +34,7 @@ public class PurchaseItemService {
         existing.setQuantity(updated.getQuantity());
         existing.setBuyPrice(updated.getBuyPrice());
         existing.setSubtotal(updated.getSubtotal());
+        existing.setExpiryDate(updated.getExpiryDate());
         return purchaseItemRepository.save(existing);
     }
 

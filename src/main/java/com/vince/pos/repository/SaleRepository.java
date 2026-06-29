@@ -2,10 +2,15 @@ package com.vince.pos.repository;
 
 import com.vince.pos.model.Sale;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
     List<Sale> findByDateBetween(LocalDateTime start, LocalDateTime end);
+
+    @Query("SELECT MAX(s.saleCode) FROM Sale s WHERE s.date >= :start AND s.date < :end")
+    String getMaxSaleCodeThisMonth(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

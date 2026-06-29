@@ -29,5 +29,6 @@ public class Product {
     private int stock;
     private int lowStockThreshold;
     private boolean available = true;
+    private int leadTime;
     private LocalDateTime createdAt = LocalDateTime.now();
 }

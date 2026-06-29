@@ -1,5 +1,6 @@
 package com.vince.pos.controller;
 
+import com.vince.pos.dto.PurchaseRequestDTO;
 import com.vince.pos.model.Purchase;
 import com.vince.pos.service.PurchaseService;
 import org.springframework.web.bind.annotation.*;
@@ -39,5 +40,10 @@ public class PurchaseController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         purchaseService.delete(id);
+    }
+
+    @PostMapping("/complete")
+    public Purchase createComplete(@RequestBody PurchaseRequestDTO request) {
+        return purchaseService.createWithItems(request);
     }
 }

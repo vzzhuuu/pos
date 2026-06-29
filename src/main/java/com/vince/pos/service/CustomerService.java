@@ -34,6 +34,7 @@ public class CustomerService {
         existing.setAddress(updated.getAddress());
         existing.setDiscountPercentage(updated.getDiscountPercentage());
         existing.setPriceTier(updated.getPriceTier());
+        existing.setTaxFileNumber(updated.getTaxFileNumber());
         return customerRepository.save(existing);
     }
 

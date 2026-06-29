@@ -54,6 +54,7 @@ public class ProductService {
         existing.setStock(updated.getStock());
         existing.setLowStockThreshold(updated.getLowStockThreshold());
         existing.setAvailable(updated.isAvailable());
+        existing.setLeadTime(updated.getLeadTime());
         return productRepository.save(existing);
     }
 
