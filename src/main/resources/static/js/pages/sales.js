@@ -233,6 +233,12 @@ async function saveSale() {
     const isPaid = confirm('Is this sale paid?');
     const paymentStatus = isPaid ? 'SETTLED' : 'PENDING';
 
+    let paymentTerm = 'COD';
+    if (!isPaid) {
+        const termChoice = prompt('Payment term (COD/WEEKLY/MONTHLY):', 'COD');
+        paymentTerm = termChoice ? termChoice.toUpperCase() : 'COD';
+    }
+
     const subtotal = cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
     const discount = cart.reduce((sum, item) => sum + item.discount, 0);
     const tax = 0;
@@ -247,6 +253,7 @@ async function saveSale() {
             tax: tax,
             finalAmount: finalAmount,
             paymentStatus: paymentStatus,
+            paymentTerm: paymentTerm,
             date: new Date().toISOString()
         },
         items: cart.map(item => ({
@@ -259,16 +266,6 @@ async function saveSale() {
      };
 
     const result = await apiPost('/api/sales/complete', payload);
-
-    if (!isPaid && selectedCustomer) {
-        await apiPost('/api/debts', {
-            sale: { id: result.id },
-            customer: { id: selectedCustomer.id },
-            amountOwed: finalAmount,
-            amountPaid: 0,
-            paymentStatus: 'PENDING'
-        });
-    }
 
     alert('Sale saved!');
     clearSale();

@@ -1,14 +1,9 @@
 package com.vince.pos.service;
 
 import com.vince.pos.dto.SaleRequestDTO;
-import com.vince.pos.model.Product;
-import com.vince.pos.model.ProductBatch;
-import com.vince.pos.model.Sale;
-import com.vince.pos.model.SaleItem;
-import com.vince.pos.repository.ProductBatchRepository;
-import com.vince.pos.repository.ProductRepository;
-import com.vince.pos.repository.SaleItemRepository;
-import com.vince.pos.repository.SaleRepository;
+import com.vince.pos.model.*;
+import com.vince.pos.repository.*;
+import org.springframework.security.access.method.P;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -21,15 +16,18 @@ public class SaleService {
     private final SaleItemRepository saleItemRepository;
     private final ProductRepository productRepository;
     private final ProductBatchRepository productBatchRepository;
+    private final DebtRepository debtRepository;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
                        ProductRepository productRepository,
-                       ProductBatchRepository productBatchRepository) {
+                       ProductBatchRepository productBatchRepository,
+                       DebtRepository debtRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.productRepository = productRepository;
         this.productBatchRepository = productBatchRepository;
+        this.debtRepository = debtRepository;
     }
 
     public List<Sale> getAll() {
@@ -115,6 +113,26 @@ public class SaleService {
             deductStock(item.getProduct().getId(), item.getQuantity());
         }
 
+        // auto create debt if not settled
+        if (sale.getPaymentStatus() != PaymentStatus.SETTLED && sale.getCustomer() != null) {
+            LocalDateTime dueDate = calculateDueDate(sale.getPaymentTerm());
+            Debt debt = new Debt();
+            debt.setSale(sale);
+            debt.setCustomer(sale.getCustomer());
+            debt.setAmountOwed(sale.getFinalAmount());
+            debt.setAmountPaid(0);
+            debt.setPaymentStatus(PaymentStatus.PENDING);
+            debt.setDueDate(dueDate);
+            debtRepository.save(debt);
+        }
+
         return sale;
+    }
+
+    private LocalDateTime calculateDueDate(PaymentTerm term) {
+        if (term == null || term == PaymentTerm.COD) return LocalDateTime.now();
+        if (term == PaymentTerm.WEEKLY) return LocalDateTime.now().plusDays(7);
+        if (term == PaymentTerm.MONTHLY) return LocalDateTime.now().plusDays(30);
+        return LocalDateTime.now();
     }
 }
