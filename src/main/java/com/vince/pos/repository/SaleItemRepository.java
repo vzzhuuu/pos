@@ -30,4 +30,9 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             @Param("categoryId") Long categoryId,
             @Param("paymentStatus") PaymentStatus paymentStatus
     );
+
+    @Query("SELECT si.product.id, SUM(si.quantity) FROM SaleItem si " +
+            "WHERE si.sale.date BETWEEN :start AND :end " +
+            "GROUP BY si.product.id")
+    List<Object[]> getQuantitySoldByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

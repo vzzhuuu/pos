@@ -22,4 +22,5 @@ public class Settings {
     private double taxPercentage;
     private int lowStockDefaultThreshold;
     private String receiptFooter;
+    private int reorderBufferDays = 2;
 }
