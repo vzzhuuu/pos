@@ -13,4 +13,9 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     @Query("SELECT MAX(s.saleCode) FROM Sale s WHERE s.date >= :start AND s.date < :end")
     String getMaxSaleCodeThisMonth(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT s.customer.name, COUNT(s), SUM(s.finalAmount) FROM Sale s " +
+            "WHERE s.date BETWEEN :start AND :end AND s.customer IS NOT NULL " +
+            "GROUP BY s.customer.id")
+    List<Object[]> getSalesByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

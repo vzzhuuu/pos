@@ -1,7 +1,33 @@
 package com.vince.pos.repository;
 
+import com.vince.pos.model.PaymentStatus;
 import com.vince.pos.model.SaleItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
+
+    @Query("SELECT si.product.name, SUM(si.quantity), SUM(si.subtotal) FROM SaleItem si " +
+            "WHERE si.sale.date BETWEEN :start AND :end " +
+            "GROUP BY si.product.id")
+    List<Object[]> getSalesByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT si FROM SaleItem si " +
+            "WHERE si.sale.date BETWEEN :start AND :end " +
+            "AND (:customerId IS NULL OR si.sale.customer.id = :customerId) " +
+            "AND (:productId IS NULL OR si.product.id = :productId) " +
+            "AND (:categoryId IS NULL OR si.product.category.id = :categoryId) " +
+            "AND (:paymentStatus IS NULL OR si.sale.paymentStatus = :paymentStatus)")
+    List<SaleItem> getFilteredSaleItems(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end,
+            @Param("customerId") Long customerId,
+            @Param("productId") Long productId,
+            @Param("categoryId") Long categoryId,
+            @Param("paymentStatus") PaymentStatus paymentStatus
+    );
 }
