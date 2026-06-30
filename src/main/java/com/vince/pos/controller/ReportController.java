@@ -1,8 +1,10 @@
 package com.vince.pos.controller;
 
 import com.vince.pos.model.PaymentStatus;
+import com.vince.pos.model.PurchaseItem;
 import com.vince.pos.model.Sale;
 import com.vince.pos.model.SaleItem;
+import com.vince.pos.repository.PurchaseItemRepository;
 import com.vince.pos.repository.SaleRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,10 +19,14 @@ public class ReportController {
 
     private final SaleRepository saleRepository;
     private final SaleItemRepository saleItemRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
 
-    public ReportController(SaleRepository saleRepository, SaleItemRepository saleItemRepository) {
+    public ReportController(SaleRepository saleRepository,
+                            SaleItemRepository saleItemRepository,
+                            PurchaseItemRepository purchaseItemRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
     }
 
     @GetMapping("/sales")
@@ -53,5 +59,25 @@ public class ReportController {
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) PaymentStatus paymentStatus) {
         return saleItemRepository.getFilteredSaleItems(start, end, customerId, productId, categoryId, paymentStatus);
+    }
+
+    @GetMapping("/price-history")
+    public List<SaleItem> getPriceHistory(
+            @RequestParam Long productId,
+            @RequestParam Long customerId) {
+        return saleItemRepository.getPriceHistoryByProductAndCustomer(productId, customerId)
+                .stream()
+                .limit(5)
+                .toList();
+    }
+
+    @GetMapping("/purchase-price-history")
+    public List<PurchaseItem> getPurchasePriceHistory(
+            @RequestParam Long productId,
+            @RequestParam Long supplierId) {
+        return purchaseItemRepository.getPriceHistoryByProductAndSupplier(productId, supplierId)
+                .stream()
+                .limit(5)
+                .toList();
     }
 }

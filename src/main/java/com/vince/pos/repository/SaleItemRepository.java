@@ -35,4 +35,9 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "GROUP BY si.product.id")
     List<Object[]> getQuantitySoldByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT si FROM SaleItem si " +
+            "WHERE si.product.id = :productId AND si.sale.customer.id = :customerId " +
+            "ORDER BY si.sale.date DESC")
+    List<SaleItem> getPriceHistoryByProductAndCustomer(@Param("productId") Long productId, @Param("customerId") Long customerId);
 }
