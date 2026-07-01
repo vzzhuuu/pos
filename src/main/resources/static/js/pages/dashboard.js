@@ -18,6 +18,7 @@ function renderDashboard() {
                 <span id="summary-low-stock">0</span>
             </div>
         </div>
+
         <div id="recent-sales-container">
             <table id="recent-sales-table">
                 <thead>
@@ -31,6 +32,23 @@ function renderDashboard() {
                 </thead>
                 <tbody id="recent-sales-tbody">
                     <tr><td colspan="5">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="reorder-container">
+            <h2>Reorder Alerts</h2>
+            <table id="reorder-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Current Stock</th>
+                        <th>Days Until Stockout</th>
+                        <th>Suggested Reorder Qty</th>
+                    </tr>
+                </thead>
+                <tbody id="reorder-tbody">
+                    <tr><td colspan="4">Loading...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -77,6 +95,20 @@ async function loadDashboard() {
                 <td>${sale.finalAmount.toLocaleString()}</td>
                 <td>${sale.paymentStatus}</td>
                 <td>${sale.date}</td>
+            </tr>
+        `).join('');
+
+    // Reorder alerts
+    const reorderAlerts = await apiGet('/api/reorder/alerts');
+
+    document.getElementById('reorder-tbody').innerHTML = reorderAlerts.length === 0
+        ? `<tr><td colspan="4">No reorder alerts</td></tr>`
+        : reorderAlerts.map (alert => `
+            <tr>
+                <td>${alert.productName}</td>
+                <td>${alert.currentStock}</td>
+                <td>${alert.daysUntilStockout}</td>
+                <td>${alert.suggestedReorderQty}</td>
             </tr>
         `).join('');
 
