@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.Category;
 import com.vince.pos.model.Product;
 import com.vince.pos.repository.CategoryRepository;
@@ -28,6 +29,7 @@ public class ProductService {
     }
 
     public Product create(Product product) {
+        validateProduct(product);
         Product saved = productRepository.save(product);
         if (saved.getCode() == null || saved.getCode().isEmpty()) {
             String prefix = "PRD";
@@ -44,6 +46,7 @@ public class ProductService {
     }
 
     public Product update(Long id, Product updated) {
+        validateProduct(updated);
         Product existing = getById(id);
         existing.setCategory(updated.getCategory());
         existing.setName(updated.getName());
@@ -60,5 +63,16 @@ public class ProductService {
 
     public void delete(Long id) {
         productRepository.deleteById(id);
+    }
+
+    private void validateProduct(Product product) {
+        if (product.getPriceRetail() < 0)
+            throw new ValidationException("Retail price cannot be negative");
+        if (product.getPriceWholesale() < 0)
+            throw new ValidationException("Wholesale price cannot be negative");
+        if (product.getStock() < 0)
+            throw new ValidationException("Stock cannot be negative on creation");
+        if (product.getLowStockThreshold() < 0)
+            throw new ValidationException("Low stock threshold cannot be negative");
     }
 }

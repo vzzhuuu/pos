@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.SaleItem;
 import com.vince.pos.repository.SaleItemRepository;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,12 @@ public class SaleItemService {
     }
 
     public SaleItem create(SaleItem saleItem) {
+        validateSaleItem(saleItem);
         return saleItemRepository.save(saleItem);
     }
 
     public SaleItem update(Long id, SaleItem updated) {
+        validateSaleItem(updated);
         SaleItem existing = getById(id);
         existing.setSale(updated.getSale());
         existing.setProduct(updated.getProduct());
@@ -41,5 +44,14 @@ public class SaleItemService {
 
     public void delete(Long id) {
         saleItemRepository.deleteById(id);
+    }
+
+    private void validateSaleItem(SaleItem item) {
+        if (item.getQuantity() <= 0)
+            throw new ValidationException("Quantity must be greater than 0");
+        if (item.getUnitPrice() < 0)
+            throw new ValidationException("Unit price cannot be negative");
+        if (item.getDiscount() < 0)
+            throw new ValidationException("Discount cannot be negative");
     }
 }

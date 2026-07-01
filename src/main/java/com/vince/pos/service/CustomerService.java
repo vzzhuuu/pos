@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.Customer;
 import com.vince.pos.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,12 @@ public class CustomerService {
     }
 
     public Customer create(Customer customer) {
+        validateCustomer(customer);
         return customerRepository.save(customer);
     }
 
     public Customer update(Long id, Customer updated) {
+        validateCustomer(updated);
         Customer existing = getById(id);
         existing.setName(updated.getName());
         existing.setPhone(updated.getPhone());
@@ -40,5 +43,12 @@ public class CustomerService {
 
     public void delete(Long id) {
         customerRepository.deleteById(id);
+    }
+
+    private void validateCustomer(Customer customer) {
+        if (customer.getDiscountPercentage() < 0)
+            throw new ValidationException("Discount cannot be negative");
+        if (customer.getDiscountPercentage() > 100)
+            throw new ValidationException("Discount percentage cannot exceed 100");
     }
 }
