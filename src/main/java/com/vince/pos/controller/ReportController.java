@@ -80,4 +80,13 @@ public class ReportController {
                 .limit(5)
                 .toList();
     }
+
+    @GetMapping("/filtered-sales")
+    public List<Sale> getFilteredSales(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,
+            @RequestParam(required = false) Long customerId,
+            @RequestParam(required = false) PaymentStatus paymentStatus) {
+        return saleRepository.getFilteredSales(start, end, customerId, paymentStatus);
+    }
 }

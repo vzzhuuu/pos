@@ -1,5 +1,6 @@
 package com.vince.pos.repository;
 
+import com.vince.pos.model.PaymentStatus;
 import com.vince.pos.model.Sale;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,4 +19,15 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
             "WHERE s.date BETWEEN :start AND :end AND s.customer IS NOT NULL " +
             "GROUP BY s.customer.id")
     List<Object[]> getSalesByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT s FROM Sale s " +
+            "WHERE s.date BETWEEN :start AND :end " +
+            "AND (:customerId IS NULL OR s.customer.id = :customerId) " +
+            "AND (:paymentStatus IS NULL OR s.paymentStatus = :paymentStatus)")
+    List<Sale> getFilteredSales(
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end,
+            @Param("customerId") Long customerId,
+            @Param("paymentStatus") PaymentStatus paymentStatus
+    );
 }
