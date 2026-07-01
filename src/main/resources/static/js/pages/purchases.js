@@ -1,86 +1,225 @@
+let purchaseCart = []
+let selectedSupplier = null;
+
 function renderPurchases() {
     document.getElementById('main-content').innerHTML = `
-        <div>
-            <h1>purchases</h1>
-            <button onclick="showAddPurchase()">+ Add purchase</button>
+        <div id="purchases-container">
+            <div id="purchases-left">
+                <input type="text" id="purchase-product-search" placeholder="Search product by name or code..."
+                       oninput="searchPurchaseProducts(this.value)" autocomplete="off"/>
+                <div id="purchase-search-results"></div>
+
+                <table id="purchase-cart-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Product</th>
+                            <th>Qty</th>
+                            <th>Buy Price</th>
+                            <th>Expiry Date</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="purchase-cart-tbody">
+                        <tr><td colspan="7">No items</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="purchases-right">
+                <label>Supplier</label>
+                <input type="text" id="supplier-search" placeholder="Search supplier..."
+                       oninput="searchSuppliers(this.value)" autocomplete="off"/>
+                <div id="supplier-results"></div>
+                <div id="selected-supplier"></div>
+
+                <label>Date</label>
+                <input type="text" id="purchase-date" readonly/>
+
+                <div id="purchase-summary">
+                    <span>Total: </span><span id="purchase-total">0</span>
+                </div>
+
+                <button onclick="clearPurchase()">Clear</button>
+                <button onclick="savePurchase()">Save</button>
+            </div>
         </div>
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Supplier</th>
-                    <th>User</th>
-                    <th>Total Amount</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="purchases-tbody">
-                <tr><td colspan="6">Loading...</td></tr>
-            </tbody>
-        </table>    
     `;
 
-    loadPurchases();
+    document.getElementById('purchase-date').value = new Date().toLocaleDateString();
 }
 
-async function loadPurchases() {
-    const purchases = await apiGet('/api/purchases');
-    const tbody = document.getElementById('purchases-tbody');
+async function searchSuppliers(query) {
+    const resultsDiv = document.getElementById('supplier-results');
 
-    if (purchases.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6">No purchases Found</td></tr>`;
+    if (query.length < 2) {
+        resultsDiv.innerHTML = ''
         return;
     }
 
-    tbody.innerHTML = purchases.map(prod => `
-        <tr>
-            <td>${prod.id}</td>
-            <td>${prod.supplier?.name}</td>
-            <td>${prod.user?.username}</td>
-            <td>${prod.totalAmount}</td>
-            <td>${prod.date}</td>
-            <td>
-                <button onclick="editPurchase(${prod.id}, '${prod.supplier?.id}', '${prod.user?.id}',
-                                '${prod.totalAmount}', '${prod.date}')">Edit</button>
-                <button onclick="deletePurchase(${prod.id})">Delete</button>
-            </td>
-        </tr>
+    const suppliers = await apiGet('/api/suppliers');
+    const filtered = suppliers.filter(s =>
+        (s.name && s.name.toLowerCase().includes(query.toLowerCase()))
+    );
+
+    if (filtered.length === 0) {
+        resultsDiv.innerHTML = `<div class = "search-no-results">No suppliers found</div>`
+        return;
+    }
+
+    resultsDiv.innerHTML = filtered.map(s => `
+        <div class="search-result-item" onclick="selectSupplier(${s.id}, '${s.name}')">
+            <span class="result-name">${s.name}</span>
+        </div>
     `).join('');
 }
 
-async function deletePurchase(id) {
-    console.log('Deleting:', `/api/purchases/${id}`);
-    if (confirm('Are you sure you want to delete this purchase?')) {
-        await apiDelete(`/api/purchases/${id}`);
-        loadPurchases();
+function selectSupplier(id, name) {
+    selectedSupplier = { id, name };
+    document.getElementById('supplier-results').innerHTML = '';
+    document.getElementById('supplier-search').value = name;
+    document.getElementById('selected-supplier').innerHTML = `
+        <small>Selected</small>
+        <button onclick="clearSupplier()">Change</button>
+    `;
+}
+
+function clearSupplier() {
+    if (purchaseCart.length > 0) {
+        if (!confirm('Changing supplier will clear the cart. Continue?')) return;
+        purchaseCart = [];
+        renderPurchaseCart();
     }
+    selectedSupplier = null;
+    document.getElementById('supplier-search').value = '';
+    document.getElementById('selected-supplier').innerHTML = '';
 }
 
-function showAddPurchase() {
-    const supplier = prompt('purchase supplier:');
-    const user = prompt('purchase user:');
-    const totalAmount = prompt('purchase total amount:');
-    const date = prompt('purchase date:');
-    if (supplier) addPurchase(supplier, user, totalAmount, date);
+async function searchPurchaseProducts(query) {
+    if (!selectedSupplier) {
+        document.getElementById('purchase-search-results').innerHTML =
+            `<div class="search-no-results">Please select a supplier first</div>`;
+        return;
+    }
+
+    const resultsDiv = document.getElementById('purchase-search-results');
+
+    if (query.length < 2) {
+        resultsDiv.innerHTML = '';
+        return;
+    }
+
+    const products = await apiGet('/api/products');
+    const filtered = products.filter(p =>
+        p.name.toLowerCase().includes(query.toLowerCase()) ||
+        p.code.toLowerCase().includes(query.toLowerCase())
+    );
+
+    if (filtered.length === 0) {
+        resultsDiv.innerHTML = `<div class="search-no-results">No products found</div>`;
+        return;
+    }
+
+    resultsDiv.innerHTML = filtered.map(p => `
+        <div class="search-result-item" onclick="addToPurchaseCart(${p.id}, '${p.code}', '${p.name}')">
+            <span class="result-code">${p.code}</span>
+            <span class="result-name">${p.name}</span>
+        </div>
+    `).join('');
 }
 
-async function addPurchase(supplier, user, totalAmount, date) {
-    await apiPost('/api/purchases', { supplier: { id: parseInt(supplier) },
-    user: { id: parseInt(user) }, totalAmount, date
-    });
-    loadPurchases();
-}
+function addToPurchaseCart(id, code, name) {
+    const existing = purchaseCart.find(item => item.id === id);
 
-async function editPurchase(id, currentSupplier, currentUser, currentTotalAmount, currentDate) {
-    const supplier = prompt('New supplier:', currentSupplier);
-    const user = prompt('New user:', currentUser);
-    const totalAmount = prompt('New total amount:', currentTotalAmount);
-    const date = prompt('New date:', currentDate);
-    if (supplier) {
-        await apiPut(`/api/purchases/${id}`, { supplier: { id: parseInt(supplier) },
-        user: { id: parseInt(user) }, totalAmount, date
+    if (existing) {
+        existing.qty += 1;
+    } else {
+        purchaseCart.push({
+            id, code, name,
+            qty: 1,
+            buyPrice: 0,
+            expiryDate: ''
         });
-        loadPurchases();
     }
+
+    document.getElementById('purchase-search-results').innerHTML = '';
+    document.getElementById('purchase-product-search').value = '';
+    renderPurchaseCart();
+}
+
+function renderPurchaseCart() {
+    const tbody = document.getElementById('purchase-cart-tbody');
+
+    if (purchaseCart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">No items</td></tr>`;
+        document.getElementById('purchase-total').textContent = '0';
+        return;
+    }
+
+    tbody.innerHTML = purchaseCart.map((item, index) => `
+        <tr>
+            <td>${item.code}</td>
+            <td>${item.name}</td>
+            <td><input type="number" value="${item.qty}" min="1" onchange="updatePurchaseItem(${index}, 'qty', this.value)" style="width:60px"/></td>
+            <td><input type="number" value="${item.buyPrice}" onchange="updatePurchaseItem(${index}, 'buyPrice', this.value)" style="width:80px"/></td>
+            <td><input type="date" onblur="updatePurchaseItem(${index}, 'expiryDate', this.value)"/></td>
+            <td>${(item.qty * item.buyPrice).toLocaleString()}</td>
+            <td><button onclick="removeFromPurchaseCart(${index})">✕</button></td>
+        </tr>
+    `).join('');
+
+    const total = purchaseCart.reduce((sum, item) => sum + (item.qty * item.buyPrice), 0);
+    document.getElementById('purchase-total').textContent = total.toLocaleString();
+}
+
+function updatePurchaseItem(index, field, value) {
+    purchaseCart[index][field] = field === 'qty' || field === 'buyPrice' ? parseFloat(value) : value;
+    renderPurchaseCart();
+}
+
+function removeFromPurchaseCart(index) {
+    purchaseCart.splice(index, 1);
+    renderPurchaseCart();
+}
+
+function clearPurchase() {
+    purchaseCart = []
+    selectedSupplier = null;
+    document.getElementById('supplier-search').value = '';
+    document.getElementById('selected-supplier').innerHTML = '';
+    renderPurchaseCart();
+}
+
+async function savePurchase() {
+    if (purchaseCart.length === 0) {
+        alert('No items in purchase!');
+        return;
+    }
+    if (!selectedSupplier) {
+        alert('Please select a supplier!');
+        return;
+    }
+
+    const total = purchaseCart.reduce((sum, item) => sum + (item.qty * item.buyPrice), 0);
+
+    const payload = {
+        purchase: {
+            supplier: { id: selectedSupplier.id },
+            user: { id: 1 },
+            totalAmount: total,
+            date: new Date().toISOString()
+        },
+        items: purchaseCart.map(item => ({
+            product: { id: item.id },
+            quantity: item.qty,
+            buyPrice: item.buyPrice,
+            subtotal: item.qty * item.buyPrice,
+            expiryDate: item.expiryDate ? item.expiryDate + 'T00:00:00' : null
+        }))
+    };
+
+    await apiPost('/api/purchases/complete', payload);
+    alert('Purchase saved!');
+    clearPurchase();
 }
