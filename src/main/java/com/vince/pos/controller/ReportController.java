@@ -11,7 +11,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/reports")
@@ -88,5 +91,28 @@ public class ReportController {
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) PaymentStatus paymentStatus) {
         return saleRepository.getFilteredSales(start, end, customerId, paymentStatus);
+    }
+
+    @GetMapping("/profit-by-product")
+    public List<Map<String, Object>> getProfitByProduct(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
+
+        List<Object[]> rows = saleItemRepository.getProfitByProduct(start, end);
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (Object[] row : rows) {
+            Map<String, Object> item = new HashMap<>();
+            double revenue = ((Number) row[2]).doubleValue();
+            double cost = ((Number) row[3]).doubleValue();
+            item.put("productName", row[0]);
+            item.put("quantitySold", row[1]);
+            item.put("revenue", revenue);
+            item.put("cost", cost);
+            item.put("profit", revenue - cost);
+            result.add(item);
+        }
+
+        return result;
     }
 }

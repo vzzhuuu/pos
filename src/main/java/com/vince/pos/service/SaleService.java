@@ -61,14 +61,17 @@ public class SaleService {
         saleRepository.deleteById(id);
     }
 
-    private void deductStock(Long productId, int quantity) {
+    private ProductBatch deductStock(Long productId, int quantity) {
         List<ProductBatch> batches = productBatchRepository
                 .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
 
         int remaining = quantity;
+        ProductBatch firstBatchUsed = null;
 
         for (ProductBatch batch : batches) {
             if (remaining <= 0) break;
+
+            if (firstBatchUsed == null) firstBatchUsed =batch;
 
             int deduct = Math.min(remaining, batch.getQuantityRemaining());
             batch.setQuantityRemaining(batch.getQuantityRemaining() - deduct);
@@ -85,6 +88,8 @@ public class SaleService {
         if (product.getStock() < 0) {
             System.out.println("Warning: stock for product " + productId + " is negative");
         }
+
+        return firstBatchUsed;
     }
 
     public Sale createWithItems(SaleRequestDTO request) {
@@ -109,8 +114,9 @@ public class SaleService {
 
         for (SaleItem item : request.getItems()) {
             item.setSale(sale);
+            ProductBatch batchUsed = deductStock(item.getProduct().getId(), item.getQuantity());
+            item.setBatch(batchUsed);
             saleItemRepository.save(item);
-            deductStock(item.getProduct().getId(), item.getQuantity());
         }
 
         // auto create debt if not settled
