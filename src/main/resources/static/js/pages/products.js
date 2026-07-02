@@ -55,6 +55,7 @@ async function loadProducts() {
             <td>${prod.available}</td>
             <td>${prod.createdAt}</td>
             <td>
+                <button onclick="manageUnits(${prod.id}, '${prod.name}')">Units</button>
                 <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.code}',
                                 '${prod.unit}', '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
                                 '${prod.stock}', '${prod.lowStockThreshold}', '${prod.available}')">Edit</button>
@@ -108,5 +109,91 @@ async function editProduct(id, currentCategory, currentName, currentUnit, curren
         name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available
         });
         loadProducts();
+    }
+}
+
+async function manageUnits(productId, productName) {
+    document.getElementById('main-content').innerHTML = `
+        <div>
+            <button onclick="renderProducts()">← Back to Products</button>
+            <h1>Units for ${productName}</h1>
+            <button onclick="showAddUnit(${productId})">+ Add Unit</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Unit Name</th>
+                    <th>Conversion Factor</th>
+                    <th>Override Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="units-tbody">
+                <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+        </table>
+    `;
+
+    loadUnits(productId);
+}
+
+async function loadUnits(productId) {
+    const units = await apiGet(`/api/product_units/product/${productId}`);
+    const tbody = document.getElementById('units-tbody');
+
+    if (units.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4">No units found</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = units.map(u => `
+        <tr>
+            <td>${u.unitName}</td>
+            <td>${u.conversionFactor}</td>
+            <td>${u.overridePrice ?? 'Auto-calculated'}</td>
+            <td>
+                <button onclick="editUnit(${u.id}, '${u.unitName}', ${u.conversionFactor}, ${u.overridePrice}, ${productId})">Edit</button>
+                <button onclick="deleteUnit(${u.id}, ${productId})">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddUnit(productId) {
+    const unitName = prompt('Unit name (e.g. pack, carton):');
+    const conversionFactor = prompt('Conversion factor (how many base units, e.g. 6):');
+    const overridePrice = prompt('Override price (leave blank to auto-calculate):');
+    if (unitName) addUnit(productId, unitName, conversionFactor, overridePrice);
+}
+
+async function addUnit(productId, unitName, conversionFactor, overridePrice) {
+    await apiPost('/api/product_units', {
+        product: { id: productId },
+        unitName,
+        conversionFactor: parseInt(conversionFactor),
+        overridePrice: overridePrice ? parseFloat(overridePrice) : null
+    });
+    loadUnits(productId);
+}
+
+async function editUnit(id, currentName, currentFactor, currentPrice, productId) {
+    const unitName = prompt('New unit name:', currentName);
+    const conversionFactor = prompt('New conversion factor:', currentFactor);
+    const overridePrice = prompt('New override price (leave blank for auto):', currentPrice === 'null' ? '' : currentPrice);
+    if (unitName) {
+        await apiPut(`/api/product_units/${id}`, {
+            product: { id: productId },
+            unitName,
+            conversionFactor: parseInt(conversionFactor),
+            overridePrice: overridePrice ? parseFloat(overridePrice) : null
+        });
+        loadUnits(productId);
+    }
+}
+
+async function deleteUnit(id, productId) {
+    if (confirm('Delete this unit?')) {
+        await apiDelete(`/api/product_units/${id}`);
+        loadUnits(productId);
     }
 }

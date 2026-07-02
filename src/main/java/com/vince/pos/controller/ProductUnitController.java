@@ -40,4 +40,15 @@ public class ProductUnitController {
     public void delete(@PathVariable Long id) {
         productUnitService.delete(id);
     }
+
+    @GetMapping("/product/{productId}")
+    public List<ProductUnit> getByProduct(@PathVariable Long productId) {
+        return productUnitService.getByProductId(productId);
+    }
+
+    @GetMapping("/{id}/price")
+    public double getEffectivePrice(@PathVariable Long id, @RequestParam boolean wholesale) {
+        ProductUnit unit = productUnitService.getById(id);
+        return productUnitService.getEffectivePrice(unit, wholesale);
+    }
 }

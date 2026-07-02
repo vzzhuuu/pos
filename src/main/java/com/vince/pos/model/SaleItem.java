@@ -25,6 +25,10 @@ public class SaleItem {
     private Product product;
 
     @ManyToOne
+    @JoinColumn(name = "product_unit_id")
+    private ProductUnit productUnit;
+
+    @ManyToOne
     @JoinColumn(name = "batch_id")
     private ProductBatch batch;
 

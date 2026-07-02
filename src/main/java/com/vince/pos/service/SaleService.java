@@ -16,17 +16,20 @@ public class SaleService {
     private final SaleItemRepository saleItemRepository;
     private final ProductRepository productRepository;
     private final ProductBatchRepository productBatchRepository;
+    private final ProductUnitRepository productUnitRepository;
     private final DebtRepository debtRepository;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
                        ProductRepository productRepository,
                        ProductBatchRepository productBatchRepository,
+                       ProductUnitRepository productUnitRepository,
                        DebtRepository debtRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.productRepository = productRepository;
         this.productBatchRepository = productBatchRepository;
+        this.productUnitRepository = productUnitRepository;
         this.debtRepository = debtRepository;
     }
 
@@ -64,7 +67,7 @@ public class SaleService {
     private ProductBatch deductStock(Long productId, int quantity) {
         List<ProductBatch> batches = productBatchRepository
                 .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
-
+        System.out.println("Batches found: " + batches.size() + " for product " + productId);
         int remaining = quantity;
         ProductBatch firstBatchUsed = null;
 
@@ -114,7 +117,16 @@ public class SaleService {
 
         for (SaleItem item : request.getItems()) {
             item.setSale(sale);
-            ProductBatch batchUsed = deductStock(item.getProduct().getId(), item.getQuantity());
+
+            int baseUnitsToDeduct = item.getQuantity();
+            if (item.getProductUnit() != null && item.getProductUnit().getId() != null) {
+                ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
+                baseUnitsToDeduct = item.getQuantity() * fullUnit.getConversionFactor();
+                item.setProductUnit(fullUnit);
+            }
+
+            System.out.println("Product: " + item.getProduct().getId() + ", baseUnitsToDeduct: " + baseUnitsToDeduct);
+            ProductBatch batchUsed = deductStock(item.getProduct().getId(), baseUnitsToDeduct);
             item.setBatch(batchUsed);
             saleItemRepository.save(item);
         }

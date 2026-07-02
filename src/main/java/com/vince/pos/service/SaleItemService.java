@@ -34,6 +34,7 @@ public class SaleItemService {
         SaleItem existing = getById(id);
         existing.setSale(updated.getSale());
         existing.setProduct(updated.getProduct());
+        existing.setProductUnit(updated.getProductUnit());
         existing.setBatch(updated.getBatch());
         existing.setQuantity(updated.getQuantity());
         existing.setUnitPrice(updated.getUnitPrice());

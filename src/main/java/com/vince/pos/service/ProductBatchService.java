@@ -1,7 +1,6 @@
 package com.vince.pos.service;
 
 import com.vince.pos.model.ProductBatch;
-import com.vince.pos.model.Supplier;
 import com.vince.pos.repository.ProductBatchRepository;
 import org.springframework.stereotype.Service;
 

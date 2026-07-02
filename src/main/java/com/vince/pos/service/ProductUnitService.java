@@ -1,6 +1,7 @@
 package com.vince.pos.service;
 
 import com.vince.pos.exception.ValidationException;
+import com.vince.pos.model.Product;
 import com.vince.pos.model.ProductUnit;
 import com.vince.pos.repository.ProductUnitRepository;
 import org.springframework.stereotype.Service;
@@ -20,19 +21,23 @@ public class ProductUnitService {
         return productUnitRepository.findAll();
     }
 
+    public List<ProductUnit> getByProductId(Long productId) {
+        return productUnitRepository.findByProductId(productId);
+    }
+
     public ProductUnit getById(Long id) {
         return productUnitRepository.findById(id).orElseThrow();
     }
 
+    private void validateProductUnit(ProductUnit unit) {
+        if (unit.getConversionFactor() <= 0)
+            throw new ValidationException("Conversion factor must be greater than 0");
+        if (unit.getOverridePrice() != null && unit.getOverridePrice() < 0)
+            throw new ValidationException("Price cannot be negative");
+    }
+
     public ProductUnit create(ProductUnit productUnit) {
         validateProductUnit(productUnit);
-        if (productUnit.getPrice() == 0 && !productUnit.isBase()) {
-            // find base unit for this product
-            ProductUnit baseUnit = productUnitRepository.findByProductIdAndIsBaseTrue(productUnit.getProduct().getId());
-            if (baseUnit != null) {
-                productUnit.setPrice(baseUnit.getPrice() * productUnit.getConversionFactor());
-            }
-        }
         return productUnitRepository.save(productUnit);
     }
 
@@ -42,8 +47,7 @@ public class ProductUnitService {
         existing.setProduct(updated.getProduct());
         existing.setUnitName(updated.getUnitName());
         existing.setConversionFactor(updated.getConversionFactor());
-        existing.setPrice(updated.getPrice());
-        existing.setBase(updated.isBase());
+        existing.setOverridePrice(updated.getOverridePrice());
         return productUnitRepository.save(existing);
     }
 
@@ -51,10 +55,13 @@ public class ProductUnitService {
         productUnitRepository.deleteById(id);
     }
 
-    private void validateProductUnit(ProductUnit unit) {
-        if (unit.getConversionFactor() <= 0)
-            throw new ValidationException("Conversion factor must be greater than 0");
-        if (unit.getPrice() < 0)
-            throw new ValidationException("Price cannot be negative");
+    // Calculate effective price for a unit given customer tier
+    public double getEffectivePrice(ProductUnit unit, boolean isWholesale) {
+        if (unit.getOverridePrice() != null) {
+            return unit.getOverridePrice();
+        }
+        Product product = unit.getProduct();
+        double basePrice = isWholesale ? product.getPriceWholesale() : product.getPriceRetail();
+        return basePrice * unit.getConversionFactor();
     }
 }

@@ -22,6 +22,5 @@ public class ProductUnit {
 
     private String unitName;
     private int conversionFactor;
-    private double price;
-    private boolean isBase;
+    private Double overridePrice;
 }

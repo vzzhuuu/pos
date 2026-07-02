@@ -143,7 +143,7 @@ async function searchProducts(query) {
     const filtered = products.filter(p =>
         p.available && (
             p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.code.toLowerCase().includes(query.toLowerCase())
+            (p.code && p.code.toLowerCase().includes(query.toLowerCase()))
         )
     );
 
@@ -161,17 +161,23 @@ async function searchProducts(query) {
     `).join('');
 }
 
-function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock) {
+async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock) {
     const existing = cart.find(item => item.id === id);
     const price = selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
+    const units = await apiGet(`/api/product_units/product/${id}`);
 
     if (existing) {
         existing.qty += 1;
     } else {
         cart.push({
-            id, code, name, unit,
+            id, code, name,
+            unit: unit,
+            availableUnits: units,
+            selectedUnitId: null,
             qty: 1,
             unitPrice: price,
+            baseRetailPrice: retailPrice,
+            baseWholesalePrice: wholesalePrice,
             discount: 0,
             discountType: 'dollar',
             stock: stock
@@ -202,7 +208,14 @@ function renderCart() {
         <tr>
             <td>${item.code}</td>
             <td>${item.name}</td>
-            <td><input type="text" value="${item.unit}" onchange="updateCartItem(${index}, 'unit', this.value)" style="width:60px"/></td>
+            <td>
+                <select onchange="changeUnit(${index}, this.value)">
+                    <option value="" ${!item.selectedUnitId ? 'selected' : ''}>${item.unit} (base)</option>
+                    ${item.availableUnits.map(u => `
+                        <option value="${u.id}" ${item.selectedUnitId == u.id ? 'selected' : ''}>${u.unitName}</option>
+                    `).join('')}
+                </select>
+            </td>
             <td><input type="number" value="${item.qty}" min="1" onchange="updateCartItem(${index}, 'qty', this.value)" style="width:60px"/></td>
             <td><input type="number" value="${item.unitPrice}" onchange="updateCartItem(${index}, 'unitPrice', this.value)" style="width:80px"/></td>
             <td>
@@ -226,6 +239,28 @@ function renderCart() {
         return sum + itemDiscountAmount;
     }, 0);
     updateSummary(subtotal, totalItemDiscount, 0);
+}
+
+async function changeUnit(index, unitId) {
+    const item = cart[index];
+
+    if (!unitId) {
+        // Reverted to base unit
+        item.selectedUnitId = null;
+        item.unitPrice = selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
+    } else {
+        const unit = item.availableUnits.find(u => u.id == unitId);
+        item.selectedUnitId = unit.id;
+
+        if (unit.overridePrice != null) {
+            item.unitPrice = unit.overridePrice;
+        } else {
+            const basePrice = selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
+            item.unitPrice = basePrice * unit.conversionFactor;
+        }
+    }
+
+    renderCart();
 }
 
 function updateCartItem(index, field, value) {
@@ -310,6 +345,7 @@ async function saveSale() {
                 : item.discount;
             return {
                 product: { id: item.id },
+                productUnit: item.selectedUnitId ? { id: item.selectedUnitId } : null,
                 quantity: item.qty,
                 unitPrice: item.unitPrice,
                 discount: itemDiscountAmount,
@@ -318,6 +354,7 @@ async function saveSale() {
         })
      };
 
+    console.log('Payload:', JSON.stringify(payload));
     const result = await apiPost('/api/sales/complete', payload);
 
     alert('Sale saved!');
