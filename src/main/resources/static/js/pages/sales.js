@@ -1,11 +1,18 @@
-let cart = [];
-let selectedCustomer = null;
-
 function renderSales() {
-    document.getElementById('main-content').innerHTML = `
-        <div id="sales-container">
+    const activeTab = getActiveTab();
 
-            <!-- Left: Product Search + Cart -->
+    document.getElementById('main-content').innerHTML = `
+        <div id="sales-tabs">
+            ${openSales.map(tab => `
+                <button class="${tab.id === activeTabId ? 'tab-active' : ''}" onclick="switchTab('${tab.id}')">
+                    ${tab.label} ${tab.selectedCustomer ? '(' + tab.selectedCustomer.name + ')' : ''}
+                    <span onclick="event.stopPropagation(); closeTab('${tab.id}')">✕</span>
+                </button>
+            `).join('')}
+            <button onclick="createNewTab()">+ New Sale</button>
+        </div>
+
+        <div id="sales-container">
             <div id="sales-left">
                 <input type="text" id="product-search" placeholder="Search product by name or code..."
                        oninput="searchProducts(this.value)" autocomplete="off"/>
@@ -23,21 +30,19 @@ function renderSales() {
                             <th>Subtotal</th>
                             <th></th>
                             <th></th>
-                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="cart-tbody">
-                        <tr><td colspan="8" id="cart-empty">No items in cart</td></tr>
+                        <tr><td colspan="9" id="cart-empty">No items in cart</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            <!-- Right: Customer + Summary -->
             <div id="sales-right">
                 <div id="customer-section">
                     <label>Customer</label>
                     <input type="text" id="customer-search" placeholder="Search customer..."
-                           oninput="searchCustomers(this.value)" autocomplete="off"/>
+                           oninput="searchCustomers(this.value)" autocomplete="off" value="${activeTab.selectedCustomer?.name || ''}"/>
                     <div id="customer-results"></div>
                     <div id="selected-customer"></div>
                 </div>
@@ -48,22 +53,10 @@ function renderSales() {
                 </div>
 
                 <div id="summary-section">
-                    <div class="summary-row">
-                        <span>Subtotal</span>
-                        <span id="summary-subtotal">0</span>
-                    </div>
-                    <div class="summary-row">
-                        <span>Discount</span>
-                        <span id="summary-discount">0</span>
-                    </div>
-                    <div class="summary-row">
-                        <span>Tax</span>
-                        <span id="summary-tax">0</span>
-                    </div>
-                    <div class="summary-row total-row">
-                        <span>Total</span>
-                        <span id="summary-total">0</span>
-                    </div>
+                    <div class="summary-row"><span>Subtotal</span><span id="summary-subtotal">0</span></div>
+                    <div class="summary-row"><span>Discount</span><span id="summary-discount">0</span></div>
+                    <div class="summary-row"><span>Tax</span><span id="summary-tax">0</span></div>
+                    <div class="summary-row total-row"><span>Total</span><span id="summary-total">0</span></div>
                 </div>
 
                 <div id="sales-actions">
@@ -77,6 +70,15 @@ function renderSales() {
 
     // Set today's date
     document.getElementById('sale-date').value = new Date().toLocaleDateString();
+
+    if (activeTab.selectedCustomer) {
+        document.getElementById('selected-customer').innerHTML = `
+            <small>${activeTab.selectedCustomer.priceTier} · ${activeTab.selectedCustomer.discount}% discount</small>
+            <button onclick="clearCustomer()">Change</button>
+        `;
+    }
+
+    renderCart();
 }
 
 async function searchCustomers(query) {
@@ -107,7 +109,8 @@ async function searchCustomers(query) {
 }
 
 function selectCustomer(id, name, priceTier, discount) {
-    selectedCustomer = { id, name, priceTier, discount };
+    const activeTab = getActiveTab();
+    activeTab.selectedCustomer = { id, name, priceTier, discount };
     document.getElementById('customer-results').innerHTML = '';
     document.getElementById('customer-search').value = name;
     document.getElementById('selected-customer').innerHTML = `
@@ -117,20 +120,23 @@ function selectCustomer(id, name, priceTier, discount) {
 }
 
 function clearCustomer() {
-    if (cart.length > 0) {
+    const activeTab = getActiveTab();
+    if (activeTab.cart.length > 0) {
         if (!confirm('Changing customer will clear the cart. Continue?')) return;
-        cart = [];
+        activeTab.cart = [];
         renderCart();
     }
-    selectedCustomer = null;
+    activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
     document.getElementById('selected-customer').innerHTML = '';
 }
 
 async function searchProducts(query) {
-    if (!selectedCustomer) {
+    const activeTab = getActiveTab();
+
+    if (!activeTab.selectedCustomer) {
         document.getElementById('search-results').innerHTML =
-            `<div class="search-no-results">Please select a customer first</div>`
+            `<div class="search-no-results">Please select a customer first</div>`;
         return;
     }
 
@@ -164,14 +170,15 @@ async function searchProducts(query) {
 }
 
 async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock) {
-    const existing = cart.find(item => item.id === id);
-    const price = selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
+    const activeTab = getActiveTab();
+    const existing = activeTab.cart.find(item => item.id === id);
+    const price = activeTab.selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
     const units = await apiGet(`/api/product_units/product/${id}`);
 
     if (existing) {
         existing.qty += 1;
     } else {
-        cart.push({
+        activeTab.cart.push({
             id, code, name,
             unit: unit,
             availableUnits: units,
@@ -192,10 +199,12 @@ async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stoc
 }
 
 function renderCart() {
+    const activeTab = getActiveTab();
+    const cart = activeTab.cart;
     const tbody = document.getElementById('cart-tbody');
 
     if (cart.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" id="cart-empty">No items in cart</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" id="cart-empty">No items in cart</td></tr>`;
         updateSummary(0, 0, 0);
         return;
     }
@@ -245,12 +254,13 @@ function renderCart() {
 }
 
 async function changeUnit(index, unitId) {
-    const item = cart[index];
+    const activeTab = getActiveTab();
+    const item = activeTab.cart[index];
 
     if (!unitId) {
         // Reverted to base unit
         item.selectedUnitId = null;
-        item.unitPrice = selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
+        item.unitPrice = activeTab.selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
     } else {
         const unit = item.availableUnits.find(u => u.id == unitId);
         item.selectedUnitId = unit.id;
@@ -258,7 +268,7 @@ async function changeUnit(index, unitId) {
         if (unit.overridePrice != null) {
             item.unitPrice = unit.overridePrice;
         } else {
-            const basePrice = selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
+            const basePrice = activeTab.selectedCustomer.priceTier === 'WHOLESALE' ? item.baseWholesalePrice : item.baseRetailPrice;
             item.unitPrice = basePrice * unit.conversionFactor;
         }
     }
@@ -267,13 +277,14 @@ async function changeUnit(index, unitId) {
 }
 
 function updateCartItem(index, field, value) {
-    cart[index][field] = field === 'qty' || field === 'unitPrice' || field === 'discount'
+    const activeTab = getActiveTab();
+    activeTab.cart[index][field] = field === 'qty' || field === 'unitPrice' || field === 'discount'
         ? parseFloat(value) : value;
 
     // Stock warning
-    if (field === 'qty' && cart[index].qty > cart[index].stock) {
-        if (!confirm(`Warning: stock is ${cart[index].stock}. Continue anyway?`)) {
-            cart[index].qty = cart[index].stock;
+    if (field === 'qty' && activeTab.cart[index].qty > activeTab.cart[index].stock) {
+        if (!confirm(`Warning: stock is ${activeTab.cart[index].stock}. Continue anyway?`)) {
+            activeTab.cart[index].qty = activeTab.cart[index].stock;
         }
     }
 
@@ -281,12 +292,14 @@ function updateCartItem(index, field, value) {
 }
 
 function removeFromCart(index) {
-    cart.splice(index, 1);
+    const activeTab = getActiveTab();
+    activeTab.cart.splice(index, 1);
     renderCart();
 }
 
 function updateSummary(subtotal, itemDiscount, tax) {
-    const customerDiscount = selectedCustomer ? (subtotal - itemDiscount) * selectedCustomer.discount / 100 : 0;
+    const activeTab = getActiveTab();
+    const customerDiscount = activeTab.selectedCustomer ? (subtotal - itemDiscount) * activeTab.selectedCustomer.discount / 100 : 0;
     const totalDiscount = itemDiscount + customerDiscount;
     const total = subtotal - totalDiscount + tax;
 
@@ -297,16 +310,19 @@ function updateSummary(subtotal, itemDiscount, tax) {
 }
 
 function clearSale() {
-    cart = [];
-    selectedCustomer = null;
+    const activeTab = getActiveTab();
+    activeTab.cart = [];
+    activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
     document.getElementById('selected-customer').innerHTML = '';
     renderCart();
 }
 
 async function saveSale() {
-    if (cart.length === 0) {
-        alert('Cart is empty!')
+    const activeTab = getActiveTab();
+
+    if (activeTab.cart.length === 0) {
+        alert('Cart is empty!');
         return;
     }
 
@@ -319,21 +335,21 @@ async function saveSale() {
         paymentTerm = termChoice ? termChoice.toUpperCase() : 'COD';
     }
 
-    const subtotal = cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
-    const discount = cart.reduce((sum, item) => {
+    const subtotal = activeTab.cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
+    const discount = activeTab.cart.reduce((sum, item) => {
         const itemDiscountAmount = item.discountType === 'percent'
             ? (item.qty * item.unitPrice) * (item.discount / 100)
             : item.discount;
         return sum + itemDiscountAmount;
     }, 0);
-    const customerDiscount = selectedCustomer ? (subtotal - discount) * selectedCustomer.discount / 100 : 0;
+    const customerDiscount = activeTab.selectedCustomer ? (subtotal - discount) * activeTab.selectedCustomer.discount / 100 : 0;
     const tax = 0;
     const finalAmount = subtotal - discount - customerDiscount + tax;
 
-     const payload = {
+    const payload = {
         sale: {
             user: { id: 1 },
-            customer: selectedCustomer ? { id: selectedCustomer.id } : null,
+            customer: activeTab.selectedCustomer ? { id: activeTab.selectedCustomer.id } : null,
             total: subtotal,
             discount: discount + customerDiscount,
             tax: tax,
@@ -342,7 +358,7 @@ async function saveSale() {
             paymentTerm: paymentTerm,
             date: new Date().toISOString()
         },
-        items: cart.map(item => {
+        items: activeTab.cart.map(item => {
             const itemDiscountAmount = item.discountType === 'percent'
                 ? (item.qty * item.unitPrice) * (item.discount / 100)
                 : item.discount;
@@ -355,16 +371,17 @@ async function saveSale() {
                 subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
             };
         })
-     };
+    };
 
-    const result = await apiPost('/api/sales/complete', payload);
+    await apiPost('/api/sales/complete', payload);
 
     alert('Sale saved!');
     clearSale();
 }
 
 async function showPriceHistory(productId) {
-    const history = await apiGet(`/api/reports/price-history?productId=${productId}&customerId=${selectedCustomer.id}`);
+    const activeTab = getActiveTab();
+    const history = await apiGet(`/api/reports/price-history?productId=${productId}&customerId=${activeTab.selectedCustomer.id}`);
 
     let overlay = document.getElementById(`price-history-overlay`);
     if (!overlay) {
