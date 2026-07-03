@@ -67,7 +67,6 @@ public class SaleService {
     private ProductBatch deductStock(Long productId, int quantity) {
         List<ProductBatch> batches = productBatchRepository
                 .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
-        System.out.println("Batches found: " + batches.size() + " for product " + productId);
         int remaining = quantity;
         ProductBatch firstBatchUsed = null;
 
@@ -125,7 +124,6 @@ public class SaleService {
                 item.setProductUnit(fullUnit);
             }
 
-            System.out.println("Product: " + item.getProduct().getId() + ", baseUnitsToDeduct: " + baseUnitsToDeduct);
             ProductBatch batchUsed = deductStock(item.getProduct().getId(), baseUnitsToDeduct);
             item.setBatch(batchUsed);
             saleItemRepository.save(item);

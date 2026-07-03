@@ -354,7 +354,6 @@ async function saveSale() {
         })
      };
 
-    console.log('Payload:', JSON.stringify(payload));
     const result = await apiPost('/api/sales/complete', payload);
 
     alert('Sale saved!');
