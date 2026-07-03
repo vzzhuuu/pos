@@ -22,6 +22,8 @@ function renderSales() {
                             <th>Discount</th>
                             <th>Subtotal</th>
                             <th></th>
+                            <th></th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="cart-tbody">
@@ -226,6 +228,7 @@ function renderCart() {
                 </select>
             </td>
             <td>${itemSubtotal.toLocaleString()}</td>
+            <td><button onclick="showPriceHistory(${item.id})">History</button></td>
             <td><button onclick="removeFromCart(${index})">✕</button></td>
         </tr>
         `;
@@ -358,4 +361,37 @@ async function saveSale() {
 
     alert('Sale saved!');
     clearSale();
+}
+
+async function showPriceHistory(productId) {
+    const history = await apiGet(`/api/reports/price-history?productId=${productId}&customerId=${selectedCustomer.id}`);
+
+    let overlay = document.getElementById(`price-history-overlay`);
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'price-history-overlay';
+        document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = `
+        <div id="price-history-box">
+            <button onclick="closePriceHistory()">✕ Close</button>
+            <h3>Price History</h3>
+            ${history.length === 0 ? '<p>No previous sales to this customer</p>' : `
+                <table>
+                    <thead><tr><th>Date</th><th>Qty</th><th>Price</th></tr></thead>
+                    <tbody>
+                        ${history.map(h => `
+                            <tr><td>${h.sale.date}</td><td>${h.quantity}</td><td>${h.unitPrice}</td></tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `}
+        </div>
+    `;
+}
+
+function closePriceHistory() {
+    const overlay = document.getElementById('price-history-overlay');
+    if (overlay) overlay.remove();
 }

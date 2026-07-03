@@ -45,3 +45,44 @@ async function loadSalesHistory() {
         </tr>
     `).join('');
 }
+
+async function viewSale(saleId) {
+    const sale = await apiGet(`/api/sales/${saleId}`);
+    const allItems = await apiGet('/api/sale_items');
+    const items = allItems.filter(item => item.sale.id === saleId);
+
+    document.getElementById('main-content').innerHTML = `
+        <div>
+            <button onclick="renderSalesHistory()">← Back to Sales History</button>
+            <h1>Sale ${sale.saleCode}</h1>
+            <p>Customer: ${sale.customer?.name || 'Walk-in'}</p>
+            <p>Date: ${sale.date}</p>
+            <p>Payment Status: ${sale.paymentStatus}</p>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Unit</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Discount</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${items.map(item => `
+                    <tr>
+                        <td>${item.product.name}</td>
+                        <td>${item.productUnit?.unitName || item.product.unit}</td>
+                        <td>${item.quantity}</td>
+                        <td>${item.unitPrice.toLocaleString()}</td>
+                        <td>${item.discount.toLocaleString()}</td>
+                        <td>${item.subtotal.toLocaleString()}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+        <p>Total: ${sale.finalAmount.toLocaleString()}</p>
+    `;
+}
