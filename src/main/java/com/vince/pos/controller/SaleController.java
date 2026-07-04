@@ -1,11 +1,14 @@
 package com.vince.pos.controller;
 
+import com.vince.pos.dto.ReturnRequestDTO;
 import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.model.Sale;
+import com.vince.pos.model.SaleItem;
 import com.vince.pos.service.SaleService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/sales")
@@ -45,5 +48,15 @@ public class SaleController {
     @PostMapping("/complete")
     public Sale createComplete(@RequestBody SaleRequestDTO request) {
         return saleService.createWithItems(request);
+    }
+
+    @GetMapping("/{id}/return-info")
+    public Map<String, Object> getReturnInfo(@PathVariable Long id) {
+        return saleService.getReturnInfo(id);
+    }
+
+    @PostMapping("/return")
+    public Sale processReturn(@RequestBody ReturnRequestDTO request) {
+        return saleService.processReturn(request);
     }
 }

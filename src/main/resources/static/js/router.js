@@ -13,7 +13,8 @@ function navigate(page) {
         'customers': 'Customers',
         'sales': 'Sales',
         'purchases': 'Purchases',
-        'reports': 'Reports'
+        'reports': 'Reports',
+        'returns': 'Returns',
     };
 
     document.getElementById('page-title').textContent = titles[page] || page;
@@ -25,6 +26,7 @@ function navigate(page) {
     else if (page === 'customers') renderCustomers();
     else if (page === 'sales') renderSales();
     else if (page === 'salesHistory') renderSalesHistory();
+    else if (page === 'returns') renderReturns();
     else if (page === 'debts') renderDebts();
     else if (page === 'purchases') renderPurchases();
     else if (page === 'reports') renderReports();

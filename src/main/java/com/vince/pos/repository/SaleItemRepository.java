@@ -47,4 +47,6 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL " +
             "GROUP BY si.product.id")
     List<Object[]> getProfitByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    List<SaleItem> findBySaleId(Long saleId);
 }

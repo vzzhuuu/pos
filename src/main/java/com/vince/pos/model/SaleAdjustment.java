@@ -26,5 +26,5 @@ public class SaleAdjustment {
     private User user;
 
     private String reason;
-    private LocalDateTime adjustedAt;
+    private LocalDateTime adjustedAt = LocalDateTime.now();
 }

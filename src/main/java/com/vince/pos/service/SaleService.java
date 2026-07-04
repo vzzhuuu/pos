@@ -1,19 +1,24 @@
 package com.vince.pos.service;
 
 import com.vince.pos.dto.SaleRequestDTO;
+import com.vince.pos.dto.ReturnRequestDTO;
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.*;
 import com.vince.pos.repository.*;
 import org.springframework.security.access.method.P;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class SaleService {
 
     private final SaleRepository saleRepository;
     private final SaleItemRepository saleItemRepository;
+    private final SaleAdjustmentRepository saleAdjustmentRepository;
     private final ProductRepository productRepository;
     private final ProductBatchRepository productBatchRepository;
     private final ProductUnitRepository productUnitRepository;
@@ -21,12 +26,14 @@ public class SaleService {
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
+                       SaleAdjustmentRepository saleAdjustmentRepository,
                        ProductRepository productRepository,
                        ProductBatchRepository productBatchRepository,
                        ProductUnitRepository productUnitRepository,
                        DebtRepository debtRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
+        this.saleAdjustmentRepository = saleAdjustmentRepository;
         this.productRepository = productRepository;
         this.productBatchRepository = productBatchRepository;
         this.productUnitRepository = productUnitRepository;
@@ -150,5 +157,91 @@ public class SaleService {
         if (term == PaymentTerm.WEEKLY) return LocalDateTime.now().plusDays(7);
         if (term == PaymentTerm.MONTHLY) return LocalDateTime.now().plusDays(30);
         return LocalDateTime.now();
+    }
+
+    public Sale processReturn(ReturnRequestDTO request) {
+        SaleItem item = saleItemRepository.findById(request.getSaleItemId()).orElseThrow();
+
+        if (request.getReturnQuantity() > item.getQuantity()) {
+            throw new ValidationException("Cannot return more than was sold");
+        }
+
+        ProductBatch batch = item.getBatch();
+        boolean isExpired = batch != null && batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(LocalDateTime.now());
+
+        String restockNote;
+        if (batch != null && !isExpired) {
+            // Restore stock to the batch
+            batch.setQuantityRemaining(batch.getQuantityRemaining() + request.getReturnQuantity());
+            productBatchRepository.save(batch);
+
+            Product product = item.getProduct();
+            product.setStock(product.getStock() + request.getReturnQuantity());
+            productRepository.save(product);
+
+            restockNote = "Restocked to batch " + batch.getId();
+        } else {
+            restockNote = batch == null ? "No batch reference - not restocked" : "Batch expired - refund only, not restocked";
+        }
+
+        // Reduce the sale item quantity and subtotal
+        double unitPrice = item.getUnitPrice();
+        item.setQuantity(item.getQuantity() - request.getReturnQuantity());
+        item.setSubtotal(item.getQuantity() * unitPrice - item.getDiscount());
+        saleItemRepository.save(item);
+
+        // Recalculate sale totals
+        Sale sale = item.getSale();
+        List<SaleItem> allItems = saleItemRepository.findBySaleId(sale.getId());
+        double newTotal = allItems.stream().mapToDouble(SaleItem::getSubtotal).sum();
+        sale.setTotal(newTotal);
+        sale.setFinalAmount(newTotal - sale.getDiscount() + sale.getTax());
+        sale.setModified(true);
+        saleRepository.save(sale);
+
+        // Log the adjustment
+        SaleAdjustment adjustment = new SaleAdjustment();
+        adjustment.setSale(sale);
+        adjustment.setUser(sale.getUser());
+        adjustment.setReason("Return: " + request.getReturnQuantity() + "x " + item.getProduct().getName()
+                + " - " + restockNote + " - " + request.getReason());
+        saleAdjustmentRepository.save(adjustment);
+
+        return sale;
+    }
+
+    public Map<String, Object> getReturnInfo(long saleId) {
+        Sale sale = getById(saleId);
+        List<SaleItem> items = saleItemRepository.findBySaleId(saleId);
+
+        List<Map<String, Object>> itemInfos = items.stream().map(item -> {
+            Map<String, Object> info = new HashMap<>();
+            info.put("saleItemId", item.getId());
+            info.put("productName", item.getProduct().getName());
+            info.put("quantitySold", item.getQuantity());
+            info.put("unitPrice", item.getUnitPrice());
+
+            ProductBatch batch = item.getBatch();
+            if (batch != null) {
+                boolean isExpired = batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(LocalDateTime.now());
+                info.put("batchExpiryDate", batch.getExpiryDate());
+                info.put("saleDate", sale.getDate());
+                info.put("wouldRestock", !isExpired);
+                info.put("expiredAtTimeOfSale", batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(sale.getDate()));
+            } else {
+                info.put("wouldRestock", false);
+                info.put("batchExpiryDate", null);
+            }
+
+            return info;
+        }).toList();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("saleCode", sale.getSaleCode());
+        result.put("saleDate", sale.getDate());
+        result.put("customer", sale.getCustomer() != null ? sale.getCustomer().getName() : "Walk-in");
+        result.put("items", itemInfos);
+
+        return result;
     }
 }
