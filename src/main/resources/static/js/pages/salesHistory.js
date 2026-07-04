@@ -54,6 +54,7 @@ async function viewSale(saleId) {
     document.getElementById('main-content').innerHTML = `
         <div>
             <button onclick="renderSalesHistory()">← Back to Sales History</button>
+            <button onclick="editSaleView(${saleId})">Edit Sale</button>
             <h1>Sale ${sale.saleCode}</h1>
             <p>Customer: ${sale.customer?.name || 'Walk-in'}</p>
             <p>Date: ${sale.date}</p>
@@ -85,4 +86,173 @@ async function viewSale(saleId) {
         </table>
         <p>Total: ${sale.finalAmount.toLocaleString()}</p>
     `;
+}
+
+let editingNewItems = [];
+
+async function editSaleView(saleId) {
+    editingRemovedItemIds = [];
+    editingNewItems = [];
+    const sale = await apiGet(`/api/sales/${saleId}`);
+    const allItems = await apiGet('/api/sale_items');
+    const items = allItems.filter(item => item.sale.id === saleId);
+
+    document.getElementById('main-content').innerHTML = `
+        <div>
+            <h1>Editing Sale ${sale.saleCode}</h1>
+            <p>Customer: ${sale.customer?.name || 'Walk-in'} (cannot be changed)</p>
+
+            <label>Payment Status</label>
+            <select id="edit-payment-status">
+                <option value="SETTLED" ${sale.paymentStatus === 'SETTLED' ? 'selected' : ''}>Settled</option>
+                <option value="PENDING" ${sale.paymentStatus === 'PENDING' ? 'selected' : ''}>Pending</option>
+                <option value="PARTIAL" ${sale.paymentStatus === 'PARTIAL' ? 'selected' : ''}>Partial</option>
+            </select>
+
+            <label>Overall Discount</label>
+            <input type="number" id="edit-discount" value="${sale.discount}"/>
+
+            <label>Tax</label>
+            <input type="number" id="edit-tax" value="${sale.tax}"/>
+        </div>
+
+        <input type="text" id="edit-add-product-search" placeholder="Search product to add..." oninput="searchProductToAdd(this.value)" autocomplete="off"/>
+        <div id="edit-add-product-results"></div>
+
+        <table class="data-table" id="edit-items-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Discount</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="edit-items-tbody">
+                ${items.map(item => `
+                    <tr data-item-id="${item.id}">
+                        <td>${item.product.name}</td>
+                        <td><input type="number" class="edit-qty" value="${item.quantity}" min="0"/></td>
+                        <td><input type="number" class="edit-price" value="${item.unitPrice}"/></td>
+                        <td><input type="number" class="edit-item-discount" value="${item.discount}"/></td>
+                        <td><button onclick="markItemRemoved(${item.id}, this)">Remove</button></td>
+                    </tr>
+                `).join('')}
+            </tbody>
+            <tbody id="edit-new-items-tbody"></tbody>
+        </table>
+
+        <button onclick="saveEditedSale(${saleId})">Save Changes</button>
+        <button onclick="viewSale(${saleId})">Cancel</button>
+    `;
+}
+
+function markItemRemoved(itemId, buttonEl) {
+    editingRemovedItemIds.push(itemId);
+    buttonEl.closest('tr').style.display = 'none';
+}
+
+async function saveEditedSale(saleId) {
+    const sale = await apiGet(`/api/sales/${saleId}`);
+
+    const rows = document.querySelectorAll('#edit-items-tbody tr');
+    const updatedItems = [];
+
+     rows.forEach(row => {
+        // skip removed items
+        if (row.style.display === 'none') return;
+
+        const itemId = parseInt(row.dataset.itemId);
+        const qty = parseInt(row.querySelector('.edit-qty').value);
+        const price = parseFloat(row.querySelector('.edit-price').value);
+        const discount = parseFloat(row.querySelector('.edit-item-discount').value);
+
+        updatedItems.push({
+            id: itemId,
+            quantity: qty,
+            unitPrice: price,
+            discount: discount
+        });
+     });
+
+     const newItems = editingNewItems.map(item => ({
+         product: { id: item.productId },
+         quantity: item.quantity,
+         unitPrice: item.unitPrice,
+         discount: item.discount,
+         subtotal: (item.quantity * item.unitPrice) - item.discount
+     }));
+
+     const payload = {
+        saleId: saleId,
+        updatedSale: {
+            discount: parseFloat(document.getElementById('edit-discount').value),
+            tax: parseFloat(document.getElementById('edit-tax').value),
+            paymentStatus: document.getElementById('edit-payment-status').value,
+            paymentTerm: sale.paymentTerm
+        },
+        removedItemIds: editingRemovedItemIds,
+        updatedItems: updatedItems,
+        newItems: newItems
+     };
+
+     try {
+         await apiPost('/api/sales/edit', payload);
+         alert('Sale updated!');
+         viewSale(saleId);
+     } catch (error) {
+         alert('Error: ' + error.message);
+     }
+}
+
+async function searchProductToAdd(query) {
+    const resultsDiv = document.getElementById('edit-add-product-results');
+    if (query.length < 2) {
+        resultsDiv.innerHTML = '';
+        return;
+    }
+
+    const products = await apiGet('/api/products');
+    const filtered = products.filter(p =>
+        p.available && (
+            p.name.toLowerCase().includes(query.toLowerCase()) ||
+            (p.code && p.code.toLowerCase().includes(query.toLowerCase()))
+        )
+    );
+
+    resultsDiv.innerHTML = filtered.map(p => `
+        <div class="search-result-item" onclick="addNewItemToEdit(${p.id}, '${p.name}', ${p.priceRetail})">
+            <span class="result-name">${p.name}</span>
+        </div>
+    `).join('');
+}
+
+function addNewItemToEdit(productId, productName, price) {
+    editingNewItems.push({ productId, productName, quantity: 1, unitPrice: price, discount: 0 });
+    renderNewItemsRows();
+    document.getElementById('edit-add-product-results').innerHTML = '';
+    document.getElementById('edit-add-product-search').value = '';
+}
+
+function renderNewItemsRows() {
+    document.getElementById('edit-new-items-tbody').innerHTML = editingNewItems.map((item, index) => `
+        <tr>
+            <td>${item.productName} (new)</td>
+            <td><input type="number" value="${item.quantity}" min="1" onchange="updateNewItem(${index}, 'quantity', this.value)"/></td>
+            <td><input type="number" value="${item.unitPrice}" onchange="updateNewItem(${index}, 'unitPrice', this.value)"/></td>
+            <td><input type="number" value="${item.discount}" onchange="updateNewItem(${index}, 'discount', this.value)"/></td>
+            <td><button onclick="removeNewItem(${index})">Remove</button></td>
+        </tr>
+    `).join('');
+}
+
+function updateNewItem(index, field, value) {
+    editingNewItems[index][field] = parseFloat(value);
+    renderNewItemsRows();
+}
+
+function removeNewItem(index) {
+    editingNewItems.splice(index, 1);
+    renderNewItemsRows();
 }

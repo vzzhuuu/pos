@@ -1,5 +1,6 @@
 package com.vince.pos.controller;
 
+import com.vince.pos.dto.EditSaleRequestDTO;
 import com.vince.pos.dto.ReturnRequestDTO;
 import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.model.Sale;
@@ -58,5 +59,10 @@ public class SaleController {
     @PostMapping("/return")
     public Sale processReturn(@RequestBody ReturnRequestDTO request) {
         return saleService.processReturn(request);
+    }
+
+    @PostMapping("/edit")
+    public Sale editSale(@RequestBody EditSaleRequestDTO request) {
+        return saleService.editSale(request);
     }
 }

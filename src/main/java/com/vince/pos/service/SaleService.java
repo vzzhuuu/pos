@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.dto.EditSaleRequestDTO;
 import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.dto.ReturnRequestDTO;
 import com.vince.pos.exception.ValidationException;
@@ -244,4 +245,80 @@ public class SaleService {
 
         return result;
     }
+
+    public Sale editSale(EditSaleRequestDTO request) {
+        Sale sale = getById(request.getSaleId());
+
+        // Handle removed items - restore full quantity to their batch
+        for (Long itemId : request.getRemovedItemIds()) {
+            SaleItem item = saleItemRepository.findById(itemId).orElseThrow();
+            restoreToBatch(item.getBatch(), item.getQuantity());
+            saleItemRepository.delete(item);
+        }
+
+        // Handle updated items
+        for (SaleItem updatedItem : request.getUpdatedItems()) {
+            SaleItem existing = saleItemRepository.findById(updatedItem.getId()).orElseThrow();
+            int oldQty = existing.getQuantity();
+            int newQty = updatedItem.getQuantity();
+            int delta = newQty - oldQty;
+
+            if (delta > 0) {
+                // Quantity increased - deduct the extra via FIFO
+                ProductBatch newBatch = deductStock(existing.getProduct().getId(), delta);
+                // Keep existing batch reference if already set, otherwise use the new one
+                if (existing.getBatch() == null) existing.setBatch(newBatch);
+            } else if (delta < 0) {
+                // Quantity decreased - restore the difference to original batch
+                restoreToBatch(existing.getBatch(), -delta);
+            }
+
+            existing.setQuantity(newQty);
+            existing.setUnitPrice(updatedItem.getUnitPrice());
+            existing.setDiscount(updatedItem.getDiscount());
+            existing.setSubtotal(newQty * updatedItem.getUnitPrice() - updatedItem.getDiscount());
+            saleItemRepository.save(existing);
+        }
+
+        for (SaleItem newItem : request.getNewItems()) {
+            newItem.setSale(sale);
+            ProductBatch batch = deductStock(newItem.getProduct().getId(), newItem.getQuantity());
+            newItem.setBatch(batch);
+            saleItemRepository.save(newItem);
+        }
+
+        // Update sale fields from updatedSale
+        sale.setDiscount(request.getUpdatedSale().getDiscount());
+        sale.setTax(request.getUpdatedSale().getTax());
+        sale.setPaymentStatus(request.getUpdatedSale().getPaymentStatus());
+        sale.setPaymentTerm(request.getUpdatedSale().getPaymentTerm());
+
+        // Recalculate totals from final item list
+        List<SaleItem> finalItems = saleItemRepository.findBySaleId(sale.getId());
+        double newTotal = finalItems.stream().mapToDouble(SaleItem::getSubtotal).sum();
+        sale.setTotal(newTotal);
+        sale.setFinalAmount(newTotal - sale.getDiscount() + sale.getTax());
+        sale.setModified(true);
+        saleRepository.save(sale);
+
+        // Log the adjustment
+        SaleAdjustment adjustment = new SaleAdjustment();
+        adjustment.setSale(sale);
+        adjustment.setUser(sale.getUser());
+        adjustment.setReason("Sale manually edited by staff");
+        saleAdjustmentRepository.save(adjustment);
+
+        return sale;
+    }
+
+    private void restoreToBatch(ProductBatch batch, int quantity) {
+        if (batch == null) return;
+        batch.setQuantityRemaining(batch.getQuantityRemaining() + quantity);
+        productBatchRepository.save(batch);
+
+        Product product = batch.getProduct();
+        product.setStock(product.getStock() + quantity);
+        productRepository.save(product);
+    }
+
 }
