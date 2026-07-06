@@ -1,5 +1,5 @@
 let currentProductsPage = 0;
-const productsPageSize = 30;
+const productsPageSize = 4;
 let productsSearchTimeout;
 
 function renderProducts() {
@@ -77,7 +77,7 @@ async function loadProducts() {
 
 function onProductsSearch() {
     clearTimeout(productsSearchTimeout);
-    productsSearchTimeout = setTimeout() => {
+    productsSearchTimeout = setTimeout(() => {
         currentProductsPage = 0;
         loadProducts();
     }, 300);
