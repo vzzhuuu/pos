@@ -2,74 +2,70 @@ function renderDashboard() {
     document.getElementById('main-content').innerHTML = `
         <div id="dashboard-cards">
             <div class="card">
-                <span>Today's Sales</span>
-                <span id="summary-sales">0</span>
+                <span class="card-label">Today's Sales</span>
+                <span class="card-value" id="summary-sales">0</span>
             </div>
             <div class="card">
-                <span>Today's Revenue</span>
-                <span id="summary-revenue">0</span>
+                <span class="card-label">Today's Revenue</span>
+                <span class="card-value" id="summary-revenue">0</span>
             </div>
             <div class="card">
-                <span>Outstanding Debts</span>
-                <span id="summary-debts">0</span>
+                <span class="card-label">Outstanding Debts</span>
+                <span class="card-value" id="summary-debts">0</span>
             </div>
             <div class="card">
-                <span>Low Stock Items</span>
-                <span id="summary-low-stock">0</span>
+                <span class="card-label">Low Stock Items</span>
+                <span class="card-value" id="summary-low-stock">0</span>
             </div>
         </div>
 
-        <div id="recent-sales-container">
-            <table id="recent-sales-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Customer</th>
-                        <th>Amount</th>
-                        <th>Payment Status</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody id="recent-sales-tbody">
-                    <tr><td colspan="5">Loading...</td></tr>
-                </tbody>
-            </table>
-        </div>
+        <h2>Recent Sales</h2>
+        <table id="recent-sales-table" class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Amount</th>
+                    <th>Payment Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="recent-sales-tbody">
+                <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+        </table>
 
-        <div id="reorder-container">
-            <h2>Reorder Alerts</h2>
-            <table id="reorder-table">
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Current Stock</th>
-                        <th>Days Until Stockout</th>
-                        <th>Suggested Reorder Qty</th>
-                    </tr>
-                </thead>
-                <tbody id="reorder-tbody">
-                    <tr><td colspan="4">Loading...</td></tr>
-                </tbody>
-            </table>
-        </div>
+        <h2>Reorder Alerts</h2>
+        <table id="reorder-table" class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Current Stock</th>
+                    <th>Days Until Stockout</th>
+                    <th>Suggested Reorder Qty</th>
+                </tr>
+            </thead>
+            <tbody id="reorder-tbody">
+                <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+        </table>
 
-        <div id="low-stock-container">
-            <table id="low-stock-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Category</th>
-                        <th>Name</th>
-                        <th>Code</th>
-                        <th>Unit</th>
-                        <th>Stock</th>
-                    </tr>
-                </thead>
-                <tbody id="low-stock-tbody">
-                    <tr><td colspan="6">Loading...</td></tr>
-                </tbody>
-            </table>
-        </div>
+        <h2>Low Stock</h2>
+        <table id="low-stock-table" class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Unit</th>
+                    <th>Stock</th>
+                </tr>
+            </thead>
+            <tbody id="low-stock-tbody">
+                <tr><td colspan="6">Loading...</td></tr>
+            </tbody>
+        </table>
     `;
 
     loadDashboard();

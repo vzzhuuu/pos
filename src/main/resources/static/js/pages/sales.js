@@ -14,13 +14,16 @@ function renderSales() {
 
         <div id="sales-container">
             <div id="sales-left">
-                <input type="text" id="product-search" placeholder="Search product by name or code..."
-                       oninput="searchProducts(this.value)" autocomplete="off"/>
-                <div id="search-results"></div>
+                <div class="search-wrapper">
+                    <input type="text" id="product-search" placeholder="Search product by name or code..."
+                           oninput="searchProducts(this.value)" autocomplete="off"/>
+                    <div id="search-results" class="search-results-dropdown"></div>
+                </div>
 
-                <table id="cart-table">
+                <table id="cart-table" class="data-table">
                     <thead>
                         <tr>
+                            <th>#</th>
                             <th>Code</th>
                             <th>Product</th>
                             <th>Unit</th>
@@ -33,7 +36,7 @@ function renderSales() {
                         </tr>
                     </thead>
                     <tbody id="cart-tbody">
-                        <tr><td colspan="9" id="cart-empty">No items in cart</td></tr>
+                        <tr><td colspan="10" id="cart-empty">No items in cart</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -41,9 +44,11 @@ function renderSales() {
             <div id="sales-right">
                 <div id="customer-section">
                     <label>Customer</label>
-                    <input type="text" id="customer-search" placeholder="Search customer..."
-                           oninput="searchCustomers(this.value)" autocomplete="off" value="${activeTab.selectedCustomer?.name || ''}"/>
-                    <div id="customer-results"></div>
+                    <div class="search-wrapper">
+                        <input type="text" id="customer-search" placeholder="Search customer..."
+                               oninput="searchCustomers(this.value)" autocomplete="off"/>
+                        <div id="customer-results" class="search-results-dropdown"></div>
+                    </div>
                     <div id="selected-customer"></div>
                 </div>
 
@@ -204,7 +209,7 @@ function renderCart() {
     const tbody = document.getElementById('cart-tbody');
 
     if (cart.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" id="cart-empty">No items in cart</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" id="cart-empty">No items in cart</td></tr>`;
         updateSummary(0, 0, 0);
         return;
     }
@@ -217,6 +222,7 @@ function renderCart() {
 
         return `
         <tr>
+            <td>${index + 1}</td>
             <td>${item.code}</td>
             <td>${item.name}</td>
             <td>
@@ -392,14 +398,21 @@ async function showPriceHistory(productId) {
 
     overlay.innerHTML = `
         <div id="price-history-box">
-            <button onclick="closePriceHistory()">✕ Close</button>
-            <h3>Price History</h3>
+            <div id="price-history-header">
+                <h3>Price History</h3>
+                <button class="btn-secondary" onclick="closePriceHistory()">Close</button>
+            </div>
             ${history.length === 0 ? '<p>No previous sales to this customer</p>' : `
-                <table>
-                    <thead><tr><th>Date</th><th>Qty</th><th>Price</th></tr></thead>
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Qty</th><th>Unit</th><th>Price</th></tr></thead>
                     <tbody>
                         ${history.map(h => `
-                            <tr><td>${h.sale.date}</td><td>${h.quantity}</td><td>${h.unitPrice}</td></tr>
+                            <tr>
+                                <td>${h.sale.date}</td>
+                                <td>${h.quantity}</td>
+                                <td>${h.productUnit?.unitName || 'base unit'}</td>
+                                <td>${h.unitPrice}</td>
+                            </tr>
                         `).join('')}
                     </tbody>
                 </table>

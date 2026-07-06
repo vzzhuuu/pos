@@ -1,7 +1,13 @@
+let currentSalesHistoryDate = [];
+
 function renderSalesHistory() {
     document.getElementById('main-content').innerHTML = `
         <div>
             <h1>Sales History</h1>
+            <input type="month" id="sales-history-month"/>
+            <button onclick="loadSalesHistory()">Filter</button>
+            <button class="btn-secondary" onclick="clearSalesHistoryFilter()">Show All</button>
+            <input type="text" id="sales-history-search" placeholder="Search by sale code or customer..." oninput="filterSalesHistoryTable()"/>
         </div>
         <table class="data-table">
             <thead>
@@ -21,19 +27,47 @@ function renderSalesHistory() {
         </table>
     `;
 
+    const now = new Date();
+    document.getElementById('sales-history-month').value =
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
     loadSalesHistory();
 }
 
 async function loadSalesHistory() {
+    const monthValue = document.getElementById('sales-history-month').value;
     const history = await apiGet('/api/sales');
-    const tbody = document.getElementById('salesHistory-tbody');
 
-    if (history.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7">No sales Found</td></tr>`;
-        return;
+    let filtered = history;
+    if (monthValue) {
+        filtered = history.filter(hist => hist.date && hist.date.startsWith(monthValue));
+    }
+     currentSalesHistoryDate = filtered;
+     renderSalesHistoryRows(filtered);
+}
+
+let currentSalesHistoryData = [];
+
+async function loadSalesHistory() {
+    const monthValue = document.getElementById('sales-history-month').value;
+    const history = await apiGet('/api/sales');
+
+    let filtered = history;
+    if (monthValue) {
+        filtered = history.filter(hist => hist.date && hist.date.startsWith(monthValue));
     }
 
-    tbody.innerHTML = history.map(hist => `
+    currentSalesHistoryData = filtered;
+    renderSalesHistoryRows(filtered);
+}
+
+function renderSalesHistoryRows(data) {
+    const tbody = document.getElementById('salesHistory-tbody');
+    if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">No sales found</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(hist => `
         <tr>
             <td>${hist.id}</td>
             <td>${hist.customer?.name}</td>
@@ -44,6 +78,20 @@ async function loadSalesHistory() {
             <td><button onclick="viewSale(${hist.id})">View</button></td>
         </tr>
     `).join('');
+}
+
+function filterSalesHistoryTable() {
+    const query = document.getElementById('sales-history-search').value.toLowerCase();
+    const filtered = currentSalesHistoryData.filter(hist =>
+        (hist.saleCode && hist.saleCode.toLowerCase().includes(query)) ||
+        (hist.customer?.name && hist.customer.name.toLowerCase().includes(query))
+    );
+    renderSalesHistoryRows(filtered);
+}
+
+function clearSalesHistoryFilter() {
+    document.getElementById('sales-history-search').value = '';
+    renderSalesHistoryRows(currentSalesHistoryData);
 }
 
 async function viewSale(saleId) {
@@ -116,8 +164,11 @@ async function editSaleView(saleId) {
             <input type="number" id="edit-tax" value="${sale.tax}"/>
         </div>
 
-        <input type="text" id="edit-add-product-search" placeholder="Search product to add..." oninput="searchProductToAdd(this.value)" autocomplete="off"/>
-        <div id="edit-add-product-results"></div>
+        <div class="search-wrapper">
+            <input type="text" id="edit-add-product-search" placeholder="Search product to add..."
+                oninput="searchProductToAdd(this.value)" autocomplete="off"/>
+            <div id="edit-add-product-results" class="search-results-dropdown"></div>
+        </div>
 
         <table class="data-table" id="edit-items-table">
             <thead>

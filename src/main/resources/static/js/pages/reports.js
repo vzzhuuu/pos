@@ -1,42 +1,46 @@
 async function renderReports() {
     document.getElementById('main-content').innerHTML = `
-        <div><h1>Reports</h1></div>
-        <div id="report-controls">
-            <label>Start Date</label>
-            <input type="date" id="report-start"/>
+        <h1>Reports</h1>
+        <div id="reports-container">
+            <div id="reports-results-area">
+                <div id="report-results">
+                    <p>Select filters and click Run Report</p>
+                </div>
+            </div>
 
-            <label>End Date</label>
-            <input type="date" id="report-end"/>
+            <div id="reports-filters">
+                <label>Start Date</label>
+                <input type="date" id="report-start"/>
 
-            <label>Customer</label>
-            <select id="filter-customer"><option value="">All Customers</option></select>
+                <label>End Date</label>
+                <input type="date" id="report-end"/>
 
-            <label>Product</label>
-            <select id="filter-product"><option value="">All Products</option></select>
+                <label>Customer</label>
+                <select id="filter-customer"><option value="">All Customers</option></select>
 
-            <label>Category</label>
-            <select id="filter-category"><option value="">All Categories</option></select>
+                <label>Product</label>
+                <select id="filter-product"><option value="">All Products</option></select>
 
-            <label>Payment Status</label>
-            <select id="filter-payment-status">
-                <option value="">All</option>
-                <option value="SETTLED">Settled</option>
-                <option value="PENDING">Pending</option>
-                <option value="PARTIAL">Partial</option>
-            </select>
+                <label>Category</label>
+                <select id="filter-category"><option value="">All Categories</option></select>
 
-            <label>Group By</label>
-            <select id="group-by">
-                <option value="none">No Grouping</option>
-                <option value="product">By Product</option>
-                <option value="customer">By Customer</option>
-            </select>
+                <label>Payment Status</label>
+                <select id="filter-payment-status">
+                    <option value="">All</option>
+                    <option value="SETTLED">Settled</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="PARTIAL">Partial</option>
+                </select>
 
-            <button onclick="runReport()">Run Report</button>
-        </div>
+                <label>Group By</label>
+                <select id="group-by">
+                    <option value="none">No Grouping</option>
+                    <option value="product">By Product</option>
+                    <option value="customer">By Customer</option>
+                </select>
 
-        <div id="report-results">
-            <p>Select filters and click Run Report</p>
+                <button onclick="runReport()" style="margin-top:16px; width:100%;">Run Report</button>
+            </div>
         </div>
     `;
 

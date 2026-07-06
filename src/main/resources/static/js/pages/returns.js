@@ -2,25 +2,38 @@ function renderReturns() {
     document.getElementById('main-content').innerHTML = `
         <div>
             <h1>Returns</h1>
-            <input type="text" id="return-sale-code" placeholder="Enter sale code (e.g. 20260702-0001)" autocomplete="off"/>
+            <label>Sale Date</label>
+            <input type="date" id="return-sale-date"/>
+
+            <label>Sale Number</label>
+            <input type="number" id="return-sale-number" placeholder="e.g. 1" min="1"/>
+
             <button onclick="lookupSaleForReturn()">Find Sale</button>
         </div>
         <div id="return-details"></div>
     `;
+
+    document.getElementById('return-sale-date').valueAsDate = new Date();
 }
 
 async function lookupSaleForReturn() {
-    const code = document.getElementById('return-sale-code').value.trim();
-    if (!code) {
-        alert('Please enter a sale code');
+    const dateValue = document.getElementById('return-sale-date').value;
+    const numberValue = document.getElementById('return-sale-number').value;
+
+    if (!dateValue || !numberValue) {
+        alert('Please select a date and enter a sale number');
         return;
     }
 
+    const dateCode = dateValue.replace(/-/g, '');
+    const paddedNumber = String(numberValue).padStart(4, '0');
+    const fullCode = `${dateCode}-${paddedNumber}`;
+
     const allSales = await apiGet('/api/sales');
-    const sale = allSales.find(s => s.saleCode === code);
+    const sale = allSales.find(s => s.saleCode === fullCode);
 
     if (!sale) {
-        document.getElementById('return-details').innerHTML = `<p>No sale found with code "${code}"</p>`;
+        document.getElementById('return-details').innerHTML = `<p>No sale found with code "${fullCode}"</p>`;
         return;
     }
 

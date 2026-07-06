@@ -5,11 +5,13 @@ function renderPurchases() {
     document.getElementById('main-content').innerHTML = `
         <div id="purchases-container">
             <div id="purchases-left">
-                <input type="text" id="purchase-product-search" placeholder="Search product by name or code..."
-                       oninput="searchPurchaseProducts(this.value)" autocomplete="off"/>
-                <div id="purchase-search-results"></div>
+                <div class="search-wrapper">
+                    <input type="text" id="purchase-product-search" placeholder="Search product by name or code..."
+                           oninput="searchPurchaseProducts(this.value)" autocomplete="off"/>
+                    <div id="purchase-search-results" class="search-results-dropdown"></div>
+                </div>
 
-                <table id="purchase-cart-table">
+                <table id="purchase-cart-table" class="data-table">
                     <thead>
                         <tr>
                             <th>Code</th>
@@ -29,9 +31,11 @@ function renderPurchases() {
 
             <div id="purchases-right">
                 <label>Supplier</label>
-                <input type="text" id="supplier-search" placeholder="Search supplier..."
-                       oninput="searchSuppliers(this.value)" autocomplete="off"/>
-                <div id="supplier-results"></div>
+                <div class="search-wrapper">
+                    <input type="text" id="supplier-search" placeholder="Search supplier..."
+                           oninput="searchSuppliers(this.value)" autocomplete="off"/>
+                    <div id="supplier-results" class="search-results-dropdown"></div>
+                </div>
                 <div id="selected-supplier"></div>
 
                 <label>Date</label>
