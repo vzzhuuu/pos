@@ -61,16 +61,16 @@ public class DataSeeder implements CommandLineRunner {
                 : userRepository.findAll().get(0);
 
         // Products (without stock - stock comes from purchases)
-        Product coke = productRepository.save(new Product(null, beverages, "Coca Cola 1.25L", "BEV0001", "bottle", 4.0, 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product chips = productRepository.save(new Product(null, snacks, "Smiths Chips BBQ", "SNK0002", "bag", 3.0, 3.0, 2.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product milk = productRepository.save(new Product(null, dairy, "Full Cream Milk 2L", "DRY0003", "carton", 5.0, 5.0, 4.0, 0, 10, true, 3, LocalDateTime.now()));
-        Product timtams = productRepository.save(new Product(null, snacks, "Tim Tams Original", "SNK0004", "pack", 4.0, 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product dettol = productRepository.save(new Product(null, cleaning, "Dettol Spray", "CLN0005", "bottle", 8.0, 8.0, 6.0, 0, 10, true, 4, LocalDateTime.now()));
-        Product headshoulders = productRepository.save(new Product(null, personalCare, "Head & Shoulders", "PRC0006", "bottle", 10.0, 10.0, 8.0, 0, 10, true, 4, LocalDateTime.now()));
-        Product sprite = productRepository.save(new Product(null, beverages, "Sprite 1.25L", "BEV0007", "bottle", 4.0, 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product doritos = productRepository.save(new Product(null, snacks, "Doritos Cheese", "SNK0008", "bag", 3.5, 3.5, 2.5, 0, 10, true, 5, LocalDateTime.now()));
-        Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", 6.0, 6.0, 4.5, 0, 10, true, 3, LocalDateTime.now()));
-        Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", 5.0, 5.0, 3.5, 0, 10, true, 4, LocalDateTime.now()));
+        Product coke = productRepository.save(new Product(null, beverages, "Coca Cola 1.25L", "BEV0001", "bottle", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
+        Product chips = productRepository.save(new Product(null, snacks, "Smiths Chips BBQ", "SNK0002", "bag", 3.0, 2.0, 0, 10, true, 5, LocalDateTime.now()));
+        Product milk = productRepository.save(new Product(null, dairy, "Full Cream Milk 2L", "DRY0003", "carton", 5.0, 4.0, 0, 10, true, 3, LocalDateTime.now()));
+        Product timtams = productRepository.save(new Product(null, snacks, "Tim Tams Original", "SNK0004", "pack", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
+        Product dettol = productRepository.save(new Product(null, cleaning, "Dettol Spray", "CLN0005", "bottle", 8.0, 6.0, 0, 10, true, 4, LocalDateTime.now()));
+        Product headshoulders = productRepository.save(new Product(null, personalCare, "Head & Shoulders", "PRC0006", "bottle", 10.0, 8.0, 0, 10, true, 4, LocalDateTime.now()));
+        Product sprite = productRepository.save(new Product(null, beverages, "Sprite 1.25L", "BEV0007", "bottle", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
+        Product doritos = productRepository.save(new Product(null, snacks, "Doritos Cheese", "SNK0008", "bag", 3.5, 2.5, 0, 10, true, 5, LocalDateTime.now()));
+        Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", 6.0, 4.5, 0, 10, true, 3, LocalDateTime.now()));
+        Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", 5.0, 3.5, 0, 10, true, 4, LocalDateTime.now()));
 
         // Purchase batches for each product to establish stock
         seedPurchase(supplier1, admin, coke, 50, 3.0);

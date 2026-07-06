@@ -23,7 +23,6 @@ public class Product {
     private String name;
     private String code;
     private String unit;
-    private double sellPrice;
     private double priceRetail;
     private double priceWholesale;
     private int stock;

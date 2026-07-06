@@ -54,7 +54,6 @@ public class ProductService {
         existing.setCategory(updated.getCategory());
         existing.setName(updated.getName());
         existing.setUnit(updated.getUnit());
-        existing.setSellPrice(updated.getSellPrice());
         existing.setPriceRetail(updated.getPriceRetail());
         existing.setPriceWholesale(updated.getPriceWholesale());
         existing.setStock(updated.getStock());
