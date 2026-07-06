@@ -1,7 +1,13 @@
+let currentDebtsData = [];
+
 function renderDebts() {
     document.getElementById('main-content').innerHTML = `
         <div>
             <h1>Debts</h1>
+            <input type="month" id="debts-month"/>
+            <button onclick="loadDebts()">Filter</button>
+            <button class="btn-secondary" onclick="clearDebtsFilter()">Show All</button>
+            <input type="text" id="debts-search" placeholder="Search by customer..." oninput="filterDebtsTable()"/>
         </div>
         <table class="data-table">
             <thead>
@@ -21,19 +27,33 @@ function renderDebts() {
         </table>
     `;
 
+    const now = new Date();
+    document.getElementById('debts-month').value =
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
     loadDebts();
 }
 
 async function loadDebts() {
-    const debts = await apiGet('/api/debts');
-    const tbody = document.getElementById('debts-tbody');
+    const monthValue = document.getElementById('debts-month').value;
+        const debts = await apiGet('/api/debts');
 
-    if (debts.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7">No debts Found</td></tr>`;
+        let filtered = debts;
+        if (monthValue) {
+            filtered = debts.filter(debt => debt.dueDate && debt.dueDate.startsWith(monthValue));
+        }
+
+        currentDebtsData = filtered;
+        renderDebtsRows(filtered);
+}
+
+function renderDebtsRows(data) {
+    const tbody = document.getElementById('debts-tbody');
+    if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">No debts found</td></tr>`;
         return;
     }
-
-    tbody.innerHTML = debts.map(debt => `
+    tbody.innerHTML = data.map(debt => `
         <tr>
             <td>${debt.id}</td>
             <td>${debt.customer?.name}</td>
@@ -46,6 +66,20 @@ async function loadDebts() {
             </td>
         </tr>
     `).join('');
+}
+
+function filterDebtsTable() {
+    const query = document.getElementById('debts-search').value.toLowerCase();
+    const filtered = currentDebtsData.filter(debt =>
+        debt.customer?.name && debt.customer.name.toLowerCase().includes(query)
+    );
+    renderDebtsRows(filtered);
+}
+
+function clearDebtsFilter() {
+    document.getElementById('debts-month').value = '';
+    document.getElementById('debts-search').value = '';
+    renderDebtsRows(currentDebtsData);
 }
 
 async function markDebtPaid(id, amountOwed, saleId, customerId) {
