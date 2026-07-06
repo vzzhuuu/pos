@@ -1,9 +1,14 @@
+let currentProductsPage = 0;
+const productsPageSize = 30;
+let productsSearchTimeout;
+
 function renderProducts() {
     document.getElementById('main-content').innerHTML = `
         <div>
             <h1>Products</h1>
             <button onclick="showAddProduct()">+ Add product</button>
         </div>
+        <input type="text" id="products-search" placeholder="Search by name or code..." oninput="onProductsSearch()"/>
         <table class="data-table">
             <thead>
                 <tr>
@@ -12,57 +17,76 @@ function renderProducts() {
                     <th>Name</th>
                     <th>Code</th>
                     <th>Unit</th>
-                    <th>Sell Price</th>
                     <th>Retail Price</th>
                     <th>Wholesale Price</th>
                     <th>Stock</th>
                     <th>Low Stock Threshold</th>
                     <th>Available</th>
-                    <th>Created At</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="products-tbody">
-                <tr><td colspan="13">Loading...</td></tr>
+                <tr><td colspan="11">Loading...</td></tr>
             </tbody>
-        </table>    
+        </table>
+        <div id="products-pagination">
+            <button class="btn-secondary" onclick="changeProductsPage(-1)">Previous</button>
+            <span id="products-page-info"></span>
+            <button class="btn-secondary" onclick="changeProductsPage(1)">Next</button>
+        </div>
     `;
 
+    currentProductsPage = 0;
     loadProducts();
 }
 
 async function loadProducts() {
-    const products = await apiGet('/api/products');
+    const search = document.getElementById('products-search').value;
+    const data = await apiGet(`/api/products/paginated?search=${encodeURIComponent(search)}&page=${currentProductsPage}&size=${productsPageSize}`);
     const tbody = document.getElementById('products-tbody');
 
-    if (products.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="13">No products Found</td></tr>`;
-        return;
+    if (data.content.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11">No products Found</td></tr>`;
+    } else {
+        tbody.innerHTML = data.content.map(prod => `
+            <tr>
+                <td>${prod.id}</td>
+                <td>${prod.category?.name}</td>
+                <td>${prod.name}</td>
+                <td>${prod.code}</td>
+                <td>${prod.unit}</td>
+                <td>${prod.priceRetail}</td>
+                <td>${prod.priceWholesale}</td>
+                <td>${prod.stock}</td>
+                <td>${prod.lowStockThreshold}</td>
+                <td>${prod.available}</td>
+                <td>
+                    <button onclick="manageUnits(${prod.id}, '${prod.name}')">Units</button>
+                    <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.code}',
+                                    '${prod.unit}', '${prod.priceRetail}', '${prod.priceWholesale}',
+                                    '${prod.stock}', '${prod.lowStockThreshold}', '${prod.available}')">Edit</button>
+                    <button class="btn-danger" onclick="deleteProduct(${prod.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
     }
 
-    tbody.innerHTML = products.map(prod => `
-        <tr>
-            <td>${prod.id}</td>
-            <td>${prod.category?.name}</td>
-            <td>${prod.name}</td>
-            <td>${prod.code}</td>
-            <td>${prod.unit}</td>
-            <td>${prod.sellPrice}</td>
-            <td>${prod.priceRetail}</td>
-            <td>${prod.priceWholesale}</td>
-            <td>${prod.stock}</td>
-            <td>${prod.lowStockThreshold}</td>
-            <td>${prod.available}</td>
-            <td>${prod.createdAt}</td>
-            <td>
-                <button onclick="manageUnits(${prod.id}, '${prod.name}')">Units</button>
-                <button onclick="editProduct(${prod.id}, '${prod.category?.id}', '${prod.name}', '${prod.code}',
-                                '${prod.unit}', '${prod.sellPrice}', '${prod.priceRetail}', '${prod.priceWholesale}',
-                                '${prod.stock}', '${prod.lowStockThreshold}', '${prod.available}')">Edit</button>
-                <button onclick="deleteProduct(${prod.id})">Delete</button>
-            </td>
-        </tr>
-    `).join('');
+    document.getElementById('products-page-info').textContent =
+        `Page ${data.number + 1} of ${data.totalPages} (${data.totalElements} total)`;
+}
+
+function onProductsSearch() {
+    clearTimeout(productsSearchTimeout);
+    productsSearchTimeout = setTimeout() => {
+        currentProductsPage = 0;
+        loadProducts();
+    }, 300);
+}
+
+function changeProductsPage(direction) {
+    currentProductsPage += direction;
+    if (currentProductsPage < 0) currentProductsPage = 0;
+    loadProducts();
 }
 
 async function deleteProduct(id) {
@@ -77,28 +101,26 @@ function showAddProduct() {
     const category = prompt('product category:');
     const name = prompt('product name:');
     const unit = prompt('product unit:');
-    const sellPrice = prompt('product sell price:');
     const priceRetail = prompt('product retail price:');
     const priceWholesale = prompt('product wholesale price:');
     const stock = prompt('product stock:');
     const lowStockThreshold = prompt('product low stock threshold:');
     const available = prompt('Available? (true/false):', 'true');
-    if (category) addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available);
+    if (category) addProduct(category, name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available);
 }
 
-async function addProduct(category, name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available) {
+async function addProduct(category, name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available) {
     await apiPost('/api/products', { category: { id: parseInt(category) },
-    name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available
+    name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
     });
     loadProducts();
 }
 
-async function editProduct(id, currentCategory, currentName, currentUnit, currentSellPrice, currentPriceRetail,
+async function editProduct(id, currentCategory, currentName, currentUnit, currentPriceRetail,
                             currentPriceWholesale, currentStock, currentLowStockThreshold, currentAvailable) {
     const category = prompt('New category:', currentCategory);
     const name = prompt('New name:', currentName);
     const unit = prompt('New unit:', currentUnit);
-    const sellPrice = prompt('New sell price:', currentSellPrice);
     const priceRetail = prompt('New retail price:', currentPriceRetail);
     const priceWholesale = prompt('New wholesale price:', currentPriceWholesale);
     const stock = prompt('New stock:', currentStock);
@@ -106,7 +128,7 @@ async function editProduct(id, currentCategory, currentName, currentUnit, curren
     const available = prompt('Available? (true/false):', currentAvailable);
     if (category) {
         await apiPut(`/api/products/${id}`, { category: { id: parseInt(category) },
-        name, unit, sellPrice, priceRetail, priceWholesale, stock, lowStockThreshold, available
+        name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
         });
         loadProducts();
     }

@@ -2,6 +2,7 @@ package com.vince.pos.controller;
 
 import com.vince.pos.model.Product;
 import com.vince.pos.service.ProductService;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,5 +40,13 @@ public class ProductController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         productService.delete(id);
+    }
+
+    @GetMapping("/paginated")
+    public Page<Product> getPaginated(
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "30") int size) {
+        return productService.getPaginated(search, page, size);
     }
 }

@@ -6,6 +6,9 @@ import com.vince.pos.model.Product;
 import com.vince.pos.repository.CategoryRepository;
 import com.vince.pos.repository.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -74,5 +77,13 @@ public class ProductService {
             throw new ValidationException("Stock cannot be negative on creation");
         if (product.getLowStockThreshold() < 0)
             throw new ValidationException("Low stock threshold cannot be negative");
+    }
+
+    public Page<Product> getPaginated(String search, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        if (search == null || search.isEmpty()) {
+            return productRepository.findAll(pageable);
+        }
+        return productRepository.findByNameContainingIgnoreCaseOrCodeContainingIgnoreCase(search, search, pageable);
     }
 }
