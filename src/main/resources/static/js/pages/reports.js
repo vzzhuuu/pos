@@ -16,13 +16,28 @@ async function renderReports() {
                 <input type="date" id="report-end"/>
 
                 <label>Customer</label>
-                <select id="filter-customer"><option value="">All Customers</option></select>
+                <div class="search-wrapper">
+                    <input type="text" id="filter-customer-search" placeholder="All Customers"
+                           oninput="searchReportCustomers(this.value)" autocomplete="off"/>
+                    <div id="filter-customer-results" class="search-results-dropdown"></div>
+                </div>
+                <input type="hidden" id="filter-customer-id" value=""/>
 
                 <label>Product</label>
-                <select id="filter-product"><option value="">All Products</option></select>
+                <div class="search-wrapper">
+                    <input type="text" id="filter-product-search" placeholder="All Products"
+                           oninput="searchReportProducts(this.value)" autocomplete="off"/>
+                    <div id="filter-product-results" class="search-results-dropdown"></div>
+                </div>
+                <input type="hidden" id="filter-product-id" value=""/>
 
                 <label>Category</label>
-                <select id="filter-category"><option value="">All Categories</option></select>
+                <div class="search-wrapper">
+                    <input type="text" id="filter-category-search" placeholder="All Categories"
+                           oninput="searchReportCategories(this.value)" autocomplete="off"/>
+                    <div id="filter-category-results" class="search-results-dropdown"></div>
+                </div>
+                <input type="hidden" id="filter-category-id" value=""/>
 
                 <label>Payment Status</label>
                 <select id="filter-payment-status">
@@ -43,42 +58,91 @@ async function renderReports() {
             </div>
         </div>
     `;
-
-    await populateFilterDropdowns();
 }
 
-async function populateFilterDropdowns() {
+async function searchReportCustomers(query) {
+    const resultsDiv = document.getElementById('filter-customer-results');
+    if (query.length < 1) {
+        resultsDiv.innerHTML = '';
+        document.getElementById('filter-customer-id').value = '';
+        return;
+    }
+
     const customers = await apiGet('/api/customers');
+    const filtered = customers.filter(c => c.name && c.name.toLowerCase().includes(query.toLowerCase()));
+
+    resultsDiv.innerHTML = filtered.map(c => `
+        <div class="search-result-item" onclick="selectReportCustomer(${c.id}, '${c.name}')">
+            <span>${c.name}</span>
+        </div>
+    `).join('');
+}
+
+function selectReportCustomer(id, name) {
+    document.getElementById('filter-customer-search').value = name;
+    document.getElementById('filter-customer-id').value = id;
+    document.getElementById('filter-customer-results').innerHTML = '';
+}
+
+async function searchReportProducts(query) {
+    const resultsDiv = document.getElementById('filter-product-results');
+    if (query.length < 1) {
+        resultsDiv.innerHTML = '';
+        document.getElementById('filter-product-id').value = '';
+        return;
+    }
+
     const products = await apiGet('/api/products');
+    const filtered = products.filter(p => p.name && p.name.toLowerCase().includes(query.toLowerCase()));
+
+    resultsDiv.innerHTML = filtered.map(p => `
+        <div class="search-result-item" onclick="selectReportProduct(${p.id}, '${p.name}')">
+            <span>${p.name}</span>
+        </div>
+    `).join('');
+}
+
+function selectReportProduct(id, name) {
+    document.getElementById('filter-product-search').value = name;
+    document.getElementById('filter-product-id').value = id;
+    document.getElementById('filter-product-results').innerHTML = '';
+}
+
+async function searchReportCategories(query) {
+    const resultsDiv = document.getElementById('filter-category-results');
+    if (query.length < 1) {
+        resultsDiv.innerHTML = '';
+        document.getElementById('filter-category-id').value = '';
+        return;
+    }
+
     const categories = await apiGet('/api/categories');
+    const filtered = categories.filter(c => c.name && c.name.toLowerCase().includes(query.toLowerCase()));
 
-    const customerSelect = document.getElementById('filter-customer');
-    customers.forEach(c => {
-        customerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
-    });
+    resultsDiv.innerHTML = filtered.map(c => `
+        <div class="search-result-item" onclick="selectReportCategory(${c.id}, '${c.name}')">
+            <span>${c.name}</span>
+        </div>
+    `).join('');
+}
 
-    const productSelect = document.getElementById('filter-product');
-    products.forEach(p => {
-        productSelect.innerHTML += `<option value="${p.id}">${p.name}</option>`;
-    });
-
-    const categorySelect = document.getElementById('filter-category');
-    categories.forEach(cat => {
-        categorySelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
-    });
+function selectReportCategory(id, name) {
+    document.getElementById('filter-category-search').value = name;
+    document.getElementById('filter-category-id').value = id;
+    document.getElementById('filter-category-results').innerHTML = '';
 }
 
 async function runReport() {
     const startDate = document.getElementById('report-start').value;
     const endDate = document.getElementById('report-end').value;
-    const customerId = document.getElementById('filter-customer').value;
-    const productId = document.getElementById('filter-product').value;
-    const categoryId = document.getElementById('filter-category').value;
+    const customerId = document.getElementById('filter-customer-id').value;
+    const productId = document.getElementById('filter-product-id').value;
+    const categoryId = document.getElementById('filter-category-id').value;
     const paymentStatus = document.getElementById('filter-payment-status').value;
     const groupBy = document.getElementById('group-by').value;
 
     if (!startDate || !endDate) {
-        alert('Please select both sart and end dates');
+        alert('Please select both start and end dates');
         return;
     }
 
