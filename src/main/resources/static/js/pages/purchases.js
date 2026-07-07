@@ -223,7 +223,11 @@ async function savePurchase() {
         }))
     };
 
-    await apiPost('/api/purchases/complete', payload);
-    alert('Purchase saved!');
-    clearPurchase();
+    try {
+        await apiPost('/api/purchases/complete', payload);
+        alert('Purchase saved!');
+        clearPurchase();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }

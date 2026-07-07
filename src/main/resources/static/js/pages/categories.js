@@ -45,10 +45,13 @@ async function loadCategories() {
 }
 
 async function deleteCategory(id) {
-    console.log('Deleting:', `/api/categories/${id}`);
     if (confirm('Are you sure you want to delete this category?')) {
-        await apiDelete(`/api/categories/${id}`);
-        loadCategories();
+        try {
+            await apiDelete(`/api/categories/${id}`);
+            loadCategories();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
 
@@ -59,15 +62,23 @@ function showAddCategory() {
 }
 
 async function addCategory(name, prefix) {
-    await apiPost('/api/categories', { name, prefix });
-    loadCategories();
+    try {
+        await apiPost('/api/categories', { name, prefix });
+        loadCategories();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function editCategory(id, currentName, currentPrefix) {
     const name = prompt('New name:', currentName);
     const prefix = prompt('New prefix:', currentPrefix);
     if (name) {
-        await apiPut(`/api/categories/${id}`, { name, prefix });
-        loadCategories();
+        try {
+            await apiPut(`/api/categories/${id}`, { name, prefix });
+            loadCategories();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }

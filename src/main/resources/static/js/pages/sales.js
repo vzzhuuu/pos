@@ -379,10 +379,13 @@ async function saveSale() {
         })
     };
 
-    await apiPost('/api/sales/complete', payload);
-
-    alert('Sale saved!');
-    clearSale();
+    try {
+        await apiPost('/api/sales/complete', payload);
+        alert('Sale saved!');
+        clearSale();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function showPriceHistory(productId) {

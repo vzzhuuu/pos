@@ -90,10 +90,13 @@ function changeProductsPage(direction) {
 }
 
 async function deleteProduct(id) {
-    console.log('Deleting:', `/api/products/${id}`);
     if (confirm('Are you sure you want to delete this product?')) {
-        await apiDelete(`/api/products/${id}`);
-        loadProducts();
+        try {
+            await apiDelete(`/api/products/${id}`);
+            loadProducts();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
 
@@ -110,10 +113,14 @@ function showAddProduct() {
 }
 
 async function addProduct(category, name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available) {
-    await apiPost('/api/products', { category: { id: parseInt(category) },
-    name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
-    });
-    loadProducts();
+    try {
+        await apiPost('/api/products', { category: { id: parseInt(category) },
+            name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
+        });
+        loadProducts();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function editProduct(id, currentCategory, currentName, currentUnit, currentPriceRetail,
@@ -127,10 +134,14 @@ async function editProduct(id, currentCategory, currentName, currentUnit, curren
     const lowStockThreshold = prompt('New low stock threshold:', currentLowStockThreshold);
     const available = prompt('Available? (true/false):', currentAvailable);
     if (category) {
-        await apiPut(`/api/products/${id}`, { category: { id: parseInt(category) },
-        name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
-        });
-        loadProducts();
+        try {
+            await apiPut(`/api/products/${id}`, { category: { id: parseInt(category) },
+                name, unit, priceRetail, priceWholesale, stock, lowStockThreshold, available
+            });
+            loadProducts();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
 
@@ -189,13 +200,17 @@ function showAddUnit(productId) {
 }
 
 async function addUnit(productId, unitName, conversionFactor, overridePrice) {
-    await apiPost('/api/product_units', {
-        product: { id: productId },
-        unitName,
-        conversionFactor: parseInt(conversionFactor),
-        overridePrice: overridePrice ? parseFloat(overridePrice) : null
-    });
-    loadUnits(productId);
+    try {
+        await apiPost('/api/product_units', {
+            product: { id: productId },
+            unitName,
+            conversionFactor: parseInt(conversionFactor),
+            overridePrice: overridePrice ? parseFloat(overridePrice) : null
+        });
+        loadUnits(productId);
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function editUnit(id, currentName, currentFactor, currentPrice, productId) {
@@ -203,19 +218,27 @@ async function editUnit(id, currentName, currentFactor, currentPrice, productId)
     const conversionFactor = prompt('New conversion factor:', currentFactor);
     const overridePrice = prompt('New override price (leave blank for auto):', currentPrice === 'null' ? '' : currentPrice);
     if (unitName) {
-        await apiPut(`/api/product_units/${id}`, {
-            product: { id: productId },
-            unitName,
-            conversionFactor: parseInt(conversionFactor),
-            overridePrice: overridePrice ? parseFloat(overridePrice) : null
-        });
-        loadUnits(productId);
+        try {
+            await apiPut(`/api/product_units/${id}`, {
+                product: { id: productId },
+                unitName,
+                conversionFactor: parseInt(conversionFactor),
+                overridePrice: overridePrice ? parseFloat(overridePrice) : null
+            });
+            loadUnits(productId);
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
 
 async function deleteUnit(id, productId) {
     if (confirm('Delete this unit?')) {
-        await apiDelete(`/api/product_units/${id}`);
-        loadUnits(productId);
+        try {
+            await apiDelete(`/api/product_units/${id}`);
+            loadUnits(productId);
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }

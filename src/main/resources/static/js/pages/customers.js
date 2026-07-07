@@ -53,10 +53,13 @@ async function loadCustomers() {
 }
 
 async function deleteCustomer(id) {
-    console.log('Deleting:', `/api/customers/${id}`);
     if (confirm('Are you sure you want to delete this customer?')) {
-        await apiDelete(`/api/customers/${id}`);
-        loadCustomers();
+        try {
+            await apiDelete(`/api/customers/${id}`);
+            loadCustomers();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
 
@@ -70,8 +73,12 @@ function showAddCustomer() {
 }
 
 async function addCustomer(name, phone, address, discountPercentage, priceTier) {
-    await apiPost('/api/customers', { name, phone, address, discountPercentage, priceTier });
-    loadCustomers();
+    try {
+        await apiPost('/api/customers', { name, phone, address, discountPercentage, priceTier });
+        loadCustomers();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function editCustomer(id, currentName, currentPhone, currentAddress, currentDiscount, currentPriceTier) {
@@ -81,7 +88,11 @@ async function editCustomer(id, currentName, currentPhone, currentAddress, curre
     const discountPercentage = prompt('New discount:', currentDiscount);
     const priceTier = prompt('New price tier:', currentPriceTier);
     if (name) {
-        await apiPut(`/api/customers/${id}`, { name, phone, address, discountPercentage, priceTier });
-        loadCustomers();
+        try {
+            await apiPut(`/api/customers/${id}`, { name, phone, address, discountPercentage, priceTier });
+            loadCustomers();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }
