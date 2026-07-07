@@ -514,3 +514,21 @@ label {
     color: var(--color-text-secondary);
     font-size: 13px;
 }
+
+/* ============================================
+   SALES — CUSTOMER SECTION
+   ============================================ */
+#selected-customer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+#selected-customer button {
+    padding: 4px 10px;
+    font-size: 12px;
+}

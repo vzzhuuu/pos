@@ -428,3 +428,32 @@ function closePriceHistory() {
     const overlay = document.getElementById('price-history-overlay');
     if (overlay) overlay.remove();
 }
+
+function printReceipt() {
+    const activeTab = getActiveTab();
+    if (activeTab.cart.length === 0) {
+        alert('Cart is empty!');
+        return;
+    }
+
+    const items = activeTab.cart.map(item => {
+        const itemDiscountAmount = item.discountType === 'percent'
+            ? (item.qty * item.unitPrice) * (item.discount / 100)
+            : item.discount;
+        return {
+            name: item.name,
+            qty: item.qty,
+            unit: item.unit,
+            discount: itemDiscountAmount,
+            subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
+        };
+    });
+    const total = items.reduce((sum, i) => sum + i.subtotal, 0);
+
+    renderAndPrintReceipt(
+        activeTab.selectedCustomer?.name || 'Walk-in',
+        new Date().toLocaleString(),
+        items,
+        total
+    );
+}

@@ -103,6 +103,7 @@ async function viewSale(saleId) {
         <div>
             <button onclick="renderSalesHistory()">← Back to Sales History</button>
             <button onclick="editSaleView(${saleId})">Edit Sale</button>
+            <button onclick="printSaleReceipt(${saleId})">Print</button>
             <h1>Sale ${sale.saleCode}</h1>
             <p>Customer: ${sale.customer?.name || 'Walk-in'}</p>
             <p>Date: ${sale.date}</p>
@@ -306,4 +307,23 @@ function updateNewItem(index, field, value) {
 function removeNewItem(index) {
     editingNewItems.splice(index, 1);
     renderNewItemsRows();
+}
+
+async function printSaleReceipt(saleId) {
+    const sale = await apiGet(`/api/sales/${saleId}`);
+    const allItems = await apiGet('/api/sale_items');
+    const items = allItems.filter(item => item.sale.id === saleId).map(item => ({
+        name: item.product.name,
+        qty: item.quantity,
+        unit: item.productUnit?.unitName || item.product.unit,
+        discount: item.discount,
+        subtotal: item.subtotal
+    }));
+
+    renderAndPrintReceipt(
+        sale.customer?.name || 'Walk-in',
+        new Date(sale.date).toLocaleString(),
+        items,
+        sale.finalAmount
+    );
 }
