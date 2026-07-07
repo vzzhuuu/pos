@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.User;
 import com.vince.pos.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,5 +42,16 @@ public class UserService {
 
     public void delete(Long id) {
         userRepository.deleteById(id);
+    }
+
+    public User login(String username, String password) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ValidationException("Invalid username or password"));
+
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new ValidationException("Invalid username or password");
+        }
+
+        return user;
     }
 }

@@ -5,6 +5,7 @@ import com.vince.pos.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -38,5 +39,10 @@ public class UserController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         userService.delete(id);
+    }
+
+    @PostMapping("/login")
+    public User login(@RequestBody Map<String, String> credentials) {
+        return userService.login(credentials.get("username"), credentials.get("password"));
     }
 }
