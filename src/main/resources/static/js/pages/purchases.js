@@ -7,7 +7,9 @@ function renderPurchases() {
             <div id="purchases-left">
                 <div class="search-wrapper">
                     <input type="text" id="purchase-product-search" placeholder="Search product by name or code..."
-                           oninput="searchPurchaseProducts(this.value)" autocomplete="off"/>
+                           oninput="searchPurchaseProducts(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'purchase-product-search', 'purchase-search-results')"
+                           autocomplete="off"/>
                     <div id="purchase-search-results" class="search-results-dropdown"></div>
                 </div>
 
@@ -33,7 +35,9 @@ function renderPurchases() {
                 <label>Supplier</label>
                 <div class="search-wrapper">
                     <input type="text" id="supplier-search" placeholder="Search supplier..."
-                           oninput="searchSuppliers(this.value)" autocomplete="off"/>
+                           oninput="searchSuppliers(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'supplier-search', 'supplier-results')"
+                           autocomplete="off"/>
                     <div id="supplier-results" class="search-results-dropdown"></div>
                 </div>
                 <div id="selected-supplier"></div>

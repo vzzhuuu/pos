@@ -167,7 +167,9 @@ async function editSaleView(saleId) {
 
         <div class="search-wrapper">
             <input type="text" id="edit-add-product-search" placeholder="Search product to add..."
-                oninput="searchProductToAdd(this.value)" autocomplete="off"/>
+                oninput="searchProductToAdd(this.value)"
+                onkeydown="handleSearchKeydown(event, 'edit-add-product-search', 'edit-add-product-results')"
+                autocomplete="off"/>
             <div id="edit-add-product-results" class="search-results-dropdown"></div>
         </div>
 

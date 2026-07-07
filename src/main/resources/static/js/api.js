@@ -103,3 +103,34 @@ function renderAndPrintReceipt(customerName, date, items, total) {
     printWindow.document.close();
     printWindow.print();
 }
+
+function handleSearchKeydown(event, inputId, resultsId) {
+    const resultsDiv = document.getElementById(resultsId);
+    const items = resultsDiv.querySelectorAll('.search-result-item');
+    if (items.length === 0) return;
+
+    let currentIndex = Array.from(items).findIndex(item => item.classList.contains('highlighted'));
+
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        currentIndex = (currentIndex + 1) % items.length;
+        highlightItem(items, currentIndex);
+    } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        currentIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+        highlightItem(items, currentIndex);
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (currentIndex >= 0) {
+            items[currentIndex].click();
+        }
+    } else if (event.key === 'Escape') {
+        resultsDiv.innerHTML = '';
+    }
+}
+
+function highlightItem(items, index) {
+    items.forEach(item => item.classList.remove('highlighted'));
+    items[index].classList.add('highlighted');
+    items[index].scrollIntoView({ block: 'nearest' });
+}

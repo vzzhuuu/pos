@@ -308,6 +308,10 @@ label {
     border-radius: var(--radius-sm);
 }
 
+.search-result-item.highlighted {
+    background: var(--color-accent-soft);
+}
+
 /* ============================================
    SALES / PURCHASES LAYOUT (shared pattern)
    ============================================ */

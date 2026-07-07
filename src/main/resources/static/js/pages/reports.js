@@ -18,7 +18,9 @@ async function renderReports() {
                 <label>Customer</label>
                 <div class="search-wrapper">
                     <input type="text" id="filter-customer-search" placeholder="All Customers"
-                           oninput="searchReportCustomers(this.value)" autocomplete="off"/>
+                           oninput="searchReportCustomers(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'filter-customer-search', 'filter-customer-results')"
+                           autocomplete="off"/>
                     <div id="filter-customer-results" class="search-results-dropdown"></div>
                 </div>
                 <input type="hidden" id="filter-customer-id" value=""/>
@@ -26,7 +28,9 @@ async function renderReports() {
                 <label>Product</label>
                 <div class="search-wrapper">
                     <input type="text" id="filter-product-search" placeholder="All Products"
-                           oninput="searchReportProducts(this.value)" autocomplete="off"/>
+                           oninput="searchReportProducts(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'filter-product-search', 'filter-product-results')"
+                           autocomplete="off"/>
                     <div id="filter-product-results" class="search-results-dropdown"></div>
                 </div>
                 <input type="hidden" id="filter-product-id" value=""/>
@@ -34,7 +38,9 @@ async function renderReports() {
                 <label>Category</label>
                 <div class="search-wrapper">
                     <input type="text" id="filter-category-search" placeholder="All Categories"
-                           oninput="searchReportCategories(this.value)" autocomplete="off"/>
+                           oninput="searchReportCategories(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'filter-category-search', 'filter-category-results')"
+                           autocomplete="off"/>
                     <div id="filter-category-results" class="search-results-dropdown"></div>
                 </div>
                 <input type="hidden" id="filter-category-id" value=""/>

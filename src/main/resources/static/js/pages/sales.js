@@ -16,7 +16,9 @@ function renderSales() {
             <div id="sales-left">
                 <div class="search-wrapper">
                     <input type="text" id="product-search" placeholder="Search product by name or code..."
-                           oninput="searchProducts(this.value)" autocomplete="off"/>
+                           oninput="searchProducts(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'product-search', 'search-results')"
+                           autocomplete="off"/>
                     <div id="search-results" class="search-results-dropdown"></div>
                 </div>
 
@@ -46,7 +48,9 @@ function renderSales() {
                     <label>Customer</label>
                     <div class="search-wrapper">
                         <input type="text" id="customer-search" placeholder="Search customer..."
-                               oninput="searchCustomers(this.value)" autocomplete="off"/>
+                               oninput="searchCustomers(this.value)"
+                               onkeydown="handleSearchKeydown(event, 'customer-search', 'customer-results')"
+                               autocomplete="off"/>
                         <div id="customer-results" class="search-results-dropdown"></div>
                     </div>
                     <div id="selected-customer"></div>
