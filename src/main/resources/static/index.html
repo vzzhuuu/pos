@@ -7,6 +7,21 @@
         <link rel="stylesheet" href="css/style.css">
     </head>
     <body>
+        <div id="login-screen">
+            <div id="login-box">
+                <h2>POS Systems</h2>
+                <label>Username</label>
+                <input type="text" id="login-username" autocomplete="off"/>
+
+                <label>Password</label>
+                <input type="password" id="login-password" autocomplete="off" onkeydown="if(event.key === 'Enter') login()"/>
+
+                <p id="login-error" style="color: var(--color-danger); font-size: 12px; margin-top: 8px;"></p>
+
+                <button onclick="login()" style="margin-top: 16px; width: 100%;">Login</button>
+            </div>
+        </div>
+
         <div id="app">
             <!-- Top Header -->
             <div id="header">
@@ -46,6 +61,7 @@
 
         <!-- Scripts -->
         <script src="js/api.js"></script>
+        <script src="js/auth.js"></script>
         <script src="js/salesState.js"></script>
         <script src="js/pages/dashboard.js"></script>
         <script src="js/pages/products.js"></script>
@@ -59,5 +75,6 @@
         <script src="js/pages/purchases.js"></script>
         <script src="js/pages/reports.js"></script>
         <script src="js/router.js"></script>
+        <script>checkSession();</script>
     </body>
 </html>

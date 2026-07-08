@@ -222,6 +222,7 @@ input[type="text"],
 input[type="number"],
 input[type="date"],
 input[type="datetime-local"],
+input[type="password"],
 select {
     padding: 8px 12px;
     border: 1px solid var(--color-border);
@@ -535,4 +536,41 @@ label {
 #selected-customer button {
     padding: 4px 10px;
     font-size: 12px;
+}
+
+/* ============================================
+   LOGIN SCREEN
+   ============================================ */
+#login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    background: var(--color-bg);
+}
+
+#login-box {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    padding: 32px;
+    width: 320px;
+}
+
+#login-box h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+#login-box label {
+    margin-top: 16px;
+}
+
+#login-box input {
+    width: 100%;
+    box-sizing: border-box;
 }
