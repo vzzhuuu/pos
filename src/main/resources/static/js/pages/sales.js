@@ -358,7 +358,7 @@ async function saveSale() {
 
     const payload = {
         sale: {
-            user: { id: 1 },
+            user: { id: currentUser.id },
             customer: activeTab.selectedCustomer ? { id: activeTab.selectedCustomer.id } : null,
             total: subtotal,
             discount: discount + customerDiscount,

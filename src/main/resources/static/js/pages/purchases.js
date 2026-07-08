@@ -214,7 +214,7 @@ async function savePurchase() {
     const payload = {
         purchase: {
             supplier: { id: selectedSupplier.id },
-            user: { id: 1 },
+            user: { id: currentUser.id },
             totalAmount: total,
             date: new Date().toISOString()
         },
