@@ -1,7 +1,9 @@
 const API_BASE = 'http://localhost:8080';
 
 async function apiGet(endpoint) {
-    const response = await fetch(`${API_BASE}${endpoint}`);
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+        credentials: 'include'
+    });
     const result = await response.json();
     if (!response.ok) {
         throw new Error(result.error || 'Request failed');
@@ -13,6 +15,7 @@ async function apiPost(endpoint, data) {
     const response = await fetch(`${API_BASE}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(data)
     });
     const result = await response.json();
@@ -26,6 +29,7 @@ async function apiPut(endpoint, data) {
     const response = await fetch(`${API_BASE}${endpoint}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(data)
     });
     const result = await response.json();
@@ -36,7 +40,10 @@ async function apiPut(endpoint, data) {
 }
 
 async function apiDelete(endpoint) {
-    const response = await fetch(`${API_BASE}${endpoint}`, { method: 'DELETE' });
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'DELETE',
+        credentials: 'include'
+    });
     if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || 'Request failed');
