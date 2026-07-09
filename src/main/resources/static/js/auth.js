@@ -4,6 +4,7 @@ function checkSession() {
     const saved = localStorage.getItem('currentUser');
     if (saved) {
         currentUser = JSON.parse(saved);
+        loadSalesState();
         showApp();
     } else {
         showLogin();

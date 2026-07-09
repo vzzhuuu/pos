@@ -126,6 +126,7 @@ function selectCustomer(id, name, priceTier, discount) {
         <small>${priceTier} · ${discount}% discount</small>
         <button onclick="clearCustomer()">Change</button>
     `;
+    saveSalesState();
 }
 
 function clearCustomer() {
@@ -138,6 +139,7 @@ function clearCustomer() {
     activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
     document.getElementById('selected-customer').innerHTML = '';
+    saveSalesState();
 }
 
 async function searchProducts(query) {
@@ -204,6 +206,7 @@ async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stoc
 
     document.getElementById('search-results').innerHTML = '';
     document.getElementById('product-search').value = '';
+    saveSalesState();
     renderCart();
 }
 
@@ -282,7 +285,7 @@ async function changeUnit(index, unitId) {
             item.unitPrice = basePrice * unit.conversionFactor;
         }
     }
-
+    saveSalesState();
     renderCart();
 }
 
@@ -297,13 +300,14 @@ function updateCartItem(index, field, value) {
             activeTab.cart[index].qty = activeTab.cart[index].stock;
         }
     }
-
+    saveSalesState();
     renderCart();
 }
 
 function removeFromCart(index) {
     const activeTab = getActiveTab();
     activeTab.cart.splice(index, 1);
+    saveSalesState();
     renderCart();
 }
 
@@ -325,6 +329,7 @@ function clearSale() {
     activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
     document.getElementById('selected-customer').innerHTML = '';
+    saveSalesState();
     renderCart();
 }
 

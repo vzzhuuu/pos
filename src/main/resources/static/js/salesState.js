@@ -13,11 +13,13 @@ function createNewTab() {
     const newTab = { id: `tab-${tabCounter}`, label: `Sale ${tabCounter}`, cart: [], selectedCustomer: null };
     openSales.push(newTab);
     activeTabId = newTab.id;
+    saveSalesState();
     renderSales();
 }
 
 function switchTab(tabId) {
     activeTabId = tabId;
+    saveSalesState();
     renderSales();
 }
 
@@ -31,5 +33,24 @@ function closeTab(tabId) {
     if (activeTabId === tabId) {
         activeTabId = openSales[0].id;
     }
+    saveSalesState();
     renderSales();
+}
+
+function saveSalesState() {
+    localStorage.setItem('openSales', JSON.stringify(openSales));
+    localStorage.setItem('activeTabId', activeTabId);
+    localStorage.setItem('tabCounter', tabCounter);
+}
+
+function loadSalesState() {
+    const savedSales = localStorage.getItem('openSales');
+    const savedActiveTab = localStorage.getItem('activeTabId');
+    const savedCounter = localStorage.getItem('tabCounter');
+
+    if (savedSales) {
+        openSales = JSON.parse(savedSales);
+        activeTabId = savedActiveTab;
+        tabCounter = parseInt(savedCounter) || 1;
+    }
 }
