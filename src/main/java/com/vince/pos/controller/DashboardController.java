@@ -7,6 +7,7 @@ import com.vince.pos.model.Debt;
 import com.vince.pos.repository.ProductRepository;
 import com.vince.pos.repository.SaleRepository;
 import com.vince.pos.repository.DebtRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/dashboard")
+@PreAuthorize("hasRole('ADMIN')")
 public class DashboardController {
 
     private final SaleRepository saleRepository;

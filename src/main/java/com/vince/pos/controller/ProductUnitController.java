@@ -2,12 +2,14 @@ package com.vince.pos.controller;
 
 import com.vince.pos.model.ProductUnit;
 import com.vince.pos.service.ProductUnitService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/product_units")
+@PreAuthorize("hasRole('ADMIN')")
 public class ProductUnitController {
 
     private final ProductUnitService productUnitService;

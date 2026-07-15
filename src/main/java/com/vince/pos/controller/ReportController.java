@@ -9,6 +9,7 @@ import com.vince.pos.repository.SaleRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/reports")
+@PreAuthorize("hasRole('ADMIN')")
 public class ReportController {
 
     private final SaleRepository saleRepository;

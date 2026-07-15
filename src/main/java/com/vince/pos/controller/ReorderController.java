@@ -4,6 +4,7 @@ import com.vince.pos.model.Product;
 import com.vince.pos.repository.ProductRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import com.vince.pos.repository.SettingsRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/reorder")
+@PreAuthorize("hasRole('ADMIN')")
 public class ReorderController {
 
     private final ProductRepository productRepository;

@@ -2,12 +2,14 @@ package com.vince.pos.controller;
 
 import com.vince.pos.model.Settings;
 import com.vince.pos.service.SettingsService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/settings")
+@PreAuthorize("hasRole('ADMIN')")
 public class SettingsController {
 
     private final SettingsService settingsService;

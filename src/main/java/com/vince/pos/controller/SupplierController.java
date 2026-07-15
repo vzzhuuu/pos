@@ -3,6 +3,7 @@ package com.vince.pos.controller;
 import com.vince.pos.model.Supplier;
 import com.vince.pos.service.SupplierService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -27,16 +28,19 @@ public class SupplierController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public Supplier post(@RequestBody Supplier supplier) {
         return supplierService.create(supplier);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Supplier put(@PathVariable Long id, @RequestBody Supplier supplier) {
         return supplierService.update(id, supplier);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         supplierService.delete(id);
     }

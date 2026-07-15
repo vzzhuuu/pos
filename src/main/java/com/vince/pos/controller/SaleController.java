@@ -4,9 +4,9 @@ import com.vince.pos.dto.EditSaleRequestDTO;
 import com.vince.pos.dto.ReturnRequestDTO;
 import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.model.Sale;
-import com.vince.pos.model.SaleItem;
 import com.vince.pos.service.SaleService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
@@ -37,11 +37,13 @@ public class SaleController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Sale put(@PathVariable Long id, @RequestBody Sale sale) {
         return saleService.update(id, sale);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         saleService.delete(id);
     }
@@ -52,16 +54,19 @@ public class SaleController {
     }
 
     @GetMapping("/{id}/return-info")
+    @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> getReturnInfo(@PathVariable Long id) {
         return saleService.getReturnInfo(id);
     }
 
     @PostMapping("/return")
+    @PreAuthorize("hasRole('ADMIN')")
     public Sale processReturn(@RequestBody ReturnRequestDTO request) {
         return saleService.processReturn(request);
     }
 
     @PostMapping("/edit")
+    @PreAuthorize("hasRole('ADMIN')")
     public Sale editSale(@RequestBody EditSaleRequestDTO request) {
         return saleService.editSale(request);
     }
