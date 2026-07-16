@@ -40,16 +40,37 @@
                 </div>
                 <nav>
                     <a href="#" data-role="ADMIN" onclick="navigate('dashboard')">Dashboard</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('products')">Products</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('categories')">Categories</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('suppliers')">Suppliers</a>
+
+                    <div class="nav-group">
+                        <div class="nav-group-header" onclick="toggleNavGroup('sales-group')">Sales</div>
+                        <div class="nav-group-items" id="sales-group">
+                            <a href="#" data-role="ALL" onclick="navigate('sales')">New Sale</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('salesHistory')">Sales History</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('returns')">Returns</a>
+                        </div>
+                    </div>
+
+                    <div class="nav-group">
+                        <div class="nav-group-header" onclick="toggleNavGroup('inventory-group')">Inventory</div>
+                        <div class="nav-group-items" id="inventory-group">
+                            <a href="#" data-role="ADMIN" onclick="navigate('products')">Products</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('categories')">Categories</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('suppliers')">Suppliers</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('stockExpiry')">Stock & Expiry</a>
+                        </div>
+                    </div>
+
                     <a href="#" data-role="ALL" onclick="navigate('customers')">Customers</a>
-                    <a href="#" data-role="ALL" onclick="navigate('sales')">Sales</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('salesHistory')">Sales History</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('returns')">Returns</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('debts')">Debts</a>
                     <a href="#" data-role="ADMIN" onclick="navigate('purchases')">Purchases</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('reports')">Reports</a>
+
+                    <div class="nav-group">
+                        <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
+                        <div class="nav-group-items" id="finance-group">
+                            <a href="#" data-role="ADMIN" onclick="navigate('debts')">Debts</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('reports')">Reports</a>
+                            <a href="#" data-role="ADMIN" onclick="navigate('analytics')">Analytics</a>
+                        </div>
+                    </div>
                 </nav>
             </div>
 

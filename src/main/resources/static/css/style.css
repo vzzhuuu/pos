@@ -113,6 +113,47 @@ nav a.active {
 }
 
 /* ============================================
+   SIDEBAR — GROUPED NAV
+   ============================================ */
+.nav-group-header {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-group-header:hover {
+    color: var(--color-accent);
+}
+
+.nav-group-header::after {
+    content: '▸';
+    font-size: 10px;
+    transition: transform 0.15s;
+}
+
+.nav-group-items {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 8px;
+}
+
+.nav-group-items.expanded {
+    display: flex;
+}
+
+.nav-group.expanded .nav-group-header::after {
+    transform: rotate(90deg);
+}
+
+/* ============================================
    TOP HEADER
    ============================================ */
 #header {

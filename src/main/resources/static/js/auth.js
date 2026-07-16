@@ -39,7 +39,7 @@ async function login() {
         localStorage.setItem('currentUser', JSON.stringify(user));
         showApp();
     } catch (error) {
-        document.getElementById('login-error').textContent = 'Invalid username or password';
+        document.getElementById('login-error').textContent = 'Error: ' + error.message;
     }
 }
 

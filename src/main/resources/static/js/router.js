@@ -31,3 +31,10 @@ function navigate(page) {
     else if (page === 'purchases') renderPurchases();
     else if (page === 'reports') renderReports();
 }
+
+function toggleNavGroup(groupId) {
+    const items = document.getElementById(groupId);
+    const group = items.closest('.nav-group');
+    group.classList.toggle('expanded');
+    items.classList.toggle('expanded');
+}
