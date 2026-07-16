@@ -60,3 +60,9 @@ function applyRoleVisibility() {
         }
     });
 }
+
+function handleSessionExpired() {
+    localStorage.removeItem('currentUser');
+    currentUser = null;
+    showLogin();
+}

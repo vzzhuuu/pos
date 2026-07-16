@@ -4,6 +4,10 @@ async function apiGet(endpoint) {
     const response = await fetch(`${API_BASE}${endpoint}`, {
         credentials: 'include'
     });
+    if (response.status === 403 || response.status === 401) {
+        handleSessionExpired();
+        throw new Error('session expired');
+    }
     const result = await response.json();
     if (!response.ok) {
         throw new Error(result.error || 'Request failed');
@@ -18,6 +22,10 @@ async function apiPost(endpoint, data) {
         credentials: 'include',
         body: JSON.stringify(data)
     });
+    if (response.status === 403 || response.status === 401) {
+        handleSessionExpired();
+        throw new Error('session expired');
+    }
     const result = await response.json();
     if (!response.ok) {
         throw new Error(result.error || 'Request failed');
@@ -32,6 +40,10 @@ async function apiPut(endpoint, data) {
         credentials: 'include',
         body: JSON.stringify(data)
     });
+    if (response.status === 403 || response.status === 401) {
+        handleSessionExpired();
+        throw new Error('session expired');
+    }
     const result = await response.json();
     if (!response.ok) {
         throw new Error(result.error || 'Request failed');
@@ -44,6 +56,10 @@ async function apiDelete(endpoint) {
         method: 'DELETE',
         credentials: 'include'
     });
+    if (response.status === 403 || response.status === 401) {
+        handleSessionExpired();
+        throw new Error('session expired');
+    }
     if (!response.ok) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || 'Request failed');
