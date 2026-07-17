@@ -3,6 +3,7 @@ package com.vince.pos.controller;
 import com.vince.pos.repository.DebtRepository;
 import com.vince.pos.repository.PurchaseItemRepository;
 import com.vince.pos.repository.SaleItemRepository;
+import com.vince.pos.repository.SaleRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -18,12 +19,14 @@ import java.util.Map;
 public class AnalyticsController {
 
     private final SaleItemRepository saleItemRepository;
+    private final SaleRepository saleRepository;
     private final DebtRepository debtRepository;
     private final PurchaseItemRepository purchaseItemRepository;
 
-    public AnalyticsController(SaleItemRepository saleItemRepository,
+    public AnalyticsController(SaleItemRepository saleItemRepository, SaleRepository saleRepository,
                                DebtRepository debtRepository, PurchaseItemRepository purchaseItemRepository) {
         this.saleItemRepository = saleItemRepository;
+        this.saleRepository = saleRepository;
         this.debtRepository = debtRepository;
         this.purchaseItemRepository = purchaseItemRepository;
     }
@@ -160,6 +163,21 @@ public class AnalyticsController {
             item.put("purchaseDate", row[3]);
             result.add(item);
         }
+
+        return result;
+    }
+
+    @GetMapping("/tax-collected")
+    public Map<String, Object> getTaxCollected(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
+
+        List<com.vince.pos.model.Sale> sales = saleRepository.findByDateBetween(start, end);
+        double totalTax = sales.stream().mapToDouble(com.vince.pos.model.Sale::getTax).sum();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalTaxCollected", totalTax);
+        result.put("salesCount", sales.size());
 
         return result;
     }
