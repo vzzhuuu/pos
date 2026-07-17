@@ -1,5 +1,6 @@
 package com.vince.pos.controller;
 
+import com.vince.pos.repository.DebtRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,9 +17,11 @@ import java.util.Map;
 public class AnalyticsController {
 
     private final SaleItemRepository saleItemRepository;
+    private final DebtRepository debtRepository;
 
-    public AnalyticsController(SaleItemRepository saleItemRepository) {
+    public AnalyticsController(SaleItemRepository saleItemRepository, DebtRepository debtRepository) {
         this.saleItemRepository = saleItemRepository;
+        this.debtRepository = debtRepository;
     }
 
     @GetMapping("/summary")
@@ -78,6 +81,42 @@ public class AnalyticsController {
             item.put("profit", revenue - cost);
             result.add(item);
         }
+        return result;
+    }
+
+    @GetMapping("/debt-aging")
+    public Map<String, Object> getDebtAging() {
+        List<com.vince.pos.model.Debt> allDebts = debtRepository.findByPaymentStatusNot(com.vince.pos.model.PaymentStatus.SETTLED);
+        LocalDateTime now = LocalDateTime.now();
+
+        Map<String, List<com.vince.pos.model.Debt>> buckets = new HashMap<>();
+        buckets.put("current", new java.util.ArrayList<>());
+        buckets.put("0-30", new java.util.ArrayList<>());
+        buckets.put("30-60", new java.util.ArrayList<>());
+        buckets.put("60-90", new java.util.ArrayList<>());
+        buckets.put("90+", new java.util.ArrayList<>());
+
+        for (com.vince.pos.model.Debt debt : allDebts) {
+            if (debt.getDueDate() == null) continue;
+            long daysOverdue = java.time.temporal.ChronoUnit.DAYS.between(debt.getDueDate(), now);
+
+            if (daysOverdue < 0) buckets.get("current").add(debt);
+            else if (daysOverdue <= 30) buckets.get("0-30").add(debt);
+            else if (daysOverdue <= 60) buckets.get("30-60").add(debt);
+            else if (daysOverdue <= 90) buckets.get("60-90").add(debt);
+            else buckets.get("90+").add(debt);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        for (Map.Entry<String, List<com.vince.pos.model.Debt>> entry : buckets.entrySet()) {
+            double total = entry.getValue().stream().mapToDouble(com.vince.pos.model.Debt::getAmountOwed).sum();
+            Map<String, Object> bucketInfo = new HashMap<>();
+            bucketInfo.put("count", entry.getValue().size());
+            bucketInfo.put("totalOwed", total);
+            bucketInfo.put("debts", entry.getValue());
+            result.put(entry.getKey(), bucketInfo);
+        }
+
         return result;
     }
 }
