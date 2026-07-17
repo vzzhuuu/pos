@@ -1,6 +1,7 @@
 package com.vince.pos.controller;
 
 import com.vince.pos.repository.DebtRepository;
+import com.vince.pos.repository.PurchaseItemRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,10 +19,13 @@ public class AnalyticsController {
 
     private final SaleItemRepository saleItemRepository;
     private final DebtRepository debtRepository;
+    private final PurchaseItemRepository purchaseItemRepository;
 
-    public AnalyticsController(SaleItemRepository saleItemRepository, DebtRepository debtRepository) {
+    public AnalyticsController(SaleItemRepository saleItemRepository,
+                               DebtRepository debtRepository, PurchaseItemRepository purchaseItemRepository) {
         this.saleItemRepository = saleItemRepository;
         this.debtRepository = debtRepository;
+        this.purchaseItemRepository = purchaseItemRepository;
     }
 
     @GetMapping("/summary")
@@ -138,6 +142,23 @@ public class AnalyticsController {
                 item.put("quantitySold", qtySold);
                 result.add(item);
             }
+        }
+
+        return result;
+    }
+
+    @GetMapping("/purchase-price-trend")
+    public List<Map<String, Object>> getPurchasePriceTrend(@RequestParam Long productId) {
+        List<Object[]> rows = purchaseItemRepository.getPurchasePriceHistory(productId);
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+
+        for (Object[] row : rows) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("productName", row[0]);
+            item.put("supplierName", row[1]);
+            item.put("buyPrice", row[2]);
+            item.put("purchaseDate", row[3]);
+            result.add(item);
         }
 
         return result;
