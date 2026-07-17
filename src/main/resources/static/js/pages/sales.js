@@ -18,7 +18,7 @@ async function renderSales() {
             <div id="sales-left">
                 <div class="search-wrapper">
                     <input type="text" id="product-search" placeholder="Search product by name or code..."
-                           oninput="searchProducts(this.value)"
+                           oninput="searchProducts(this.value, '')"
                            onkeydown="handleSearchKeydown(event, 'product-search', 'search-results')"
                            autocomplete="off"/>
                     <div id="search-results" class="search-results-dropdown"></div>
@@ -149,10 +149,10 @@ function clearCustomer() {
         saveSalesState();
 }
 
-async function searchProducts(query) {
-    const activeTab = getActiveTab();
+async function searchProducts(query, contextId) {
+    const context = getContextById(contextId);
 
-    if (!activeTab.selectedCustomer) {
+    if (!context.selectedCustomer) {
         document.getElementById('search-results').innerHTML =
             `<div class="search-no-results">Please select a customer first</div>`;
         return;
@@ -179,7 +179,7 @@ async function searchProducts(query) {
     }
 
     resultsDiv.innerHTML = filtered.map(p => `
-        <div class="search-result-item" onclick="addToCart(${p.id}, '${p.code}', '${p.name}', '${p.unit}', ${p.priceRetail}, ${p.priceWholesale}, ${p.stock})">
+        <div class="search-result-item" onclick="addToCart(${p.id}, '${p.code}', '${p.name}', '${p.unit}', ${p.priceRetail}, ${p.priceWholesale}, ${p.stock}, '${contextId || ''}')">
             <span class="result-code">${p.code}</span>
             <span class="result-name">${p.name}</span>
             <span class="result-stock">Stock: ${p.stock}</span>
@@ -187,16 +187,16 @@ async function searchProducts(query) {
     `).join('');
 }
 
-async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock) {
-    const activeTab = getActiveTab();
-    const existing = activeTab.cart.find(item => item.id === id);
-    const price = activeTab.selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
+async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock, contextId) {
+    const context = getContextById(contextId);
+    const existing = context.cart.find(item => item.id === id);
+    const price = context.selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
     const units = await apiGet(`/api/product_units/product/${id}`);
 
     if (existing) {
         existing.qty += 1;
     } else {
-        activeTab.cart.push({
+        context.cart.push({
             id, code, name,
             unit: unit,
             availableUnits: units,
@@ -213,8 +213,8 @@ async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stoc
 
     document.getElementById('search-results').innerHTML = '';
     document.getElementById('product-search').value = '';
-    saveSalesState();
-    renderCart();
+    if (contextId) saveEditingCartState(); else saveSalesState();
+    renderCart(context);
 }
 
 function renderCart(context) {
@@ -487,5 +487,10 @@ async function loadShopSettings() {
 
 function getContextById(contextId) {
     if (!contextId) return getActiveTab();
-    return window[contextId];
+    if (contextId === 'editingSaleContext') return editingSaleContext;
+    return getActiveTab();
+}
+
+function saveEditingCartState() {
+    // Editing sessions don't need localStorage persistence - intentional no-op
 }

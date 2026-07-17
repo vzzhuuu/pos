@@ -1,4 +1,6 @@
 let currentSalesHistoryDate = [];
+let editingSaleContext = null;
+let editingRemovedItemIds = [];
 
 function renderSalesHistory() {
     document.getElementById('main-content').innerHTML = `
@@ -141,65 +143,108 @@ let editingNewItems = [];
 
 async function editSaleView(saleId) {
     editingRemovedItemIds = [];
-    editingNewItems = [];
     const sale = await apiGet(`/api/sales/${saleId}`);
     const allItems = await apiGet('/api/sale_items');
     const items = allItems.filter(item => item.sale.id === saleId);
 
+    const cartItems = [];
+    for (const item of items) {
+        const units = await apiGet(`/api/product_units/product/${item.product.id}`);
+        cartItems.push({
+            saleItemId: item.id,
+            id: item.product.id,
+            code: item.product.code,
+            name: item.product.name,
+            unit: item.product.unit,
+            availableUnits: units,
+            selectedUnitId: item.productUnit ? item.productUnit.id : null,
+            qty: item.quantity,
+            unitPrice: item.unitPrice,
+            baseRetailPrice: item.product.priceRetail,
+            baseWholesalePrice: item.product.priceWholesale,
+            discount: item.discount,
+            discountType: 'dollar',
+            stock: item.product.stock
+        });
+    }
+
+    editingSaleContext = {
+        contextId: 'editingSaleContext',
+        saleId: saleId,
+        originalDate: sale.date,
+        selectedCustomer: sale.customer ? {
+            id: sale.customer.id,
+            name: sale.customer.name,
+            priceTier: sale.customer.priceTier,
+            discount: sale.customer.discountPercentage
+        } : null,
+        cart: cartItems
+    };
+
+    renderEditSalePage(sale);
+}
+
+function renderEditSalePage(sale) {
     document.getElementById('main-content').innerHTML = `
-        <div>
-            <h1>Editing Sale ${sale.saleCode}</h1>
-            <p>Customer: ${sale.customer?.name || 'Walk-in'} (cannot be changed)</p>
+        <h1>Editing Sale ${sale.saleCode}</h1>
+        <div id="sales-container">
+            <div id="sales-left">
+                <div class="search-wrapper">
+                    <input type="text" id="product-search" placeholder="Search product by name or code..."
+                           oninput="searchProducts(this.value, 'editingSaleContext')"
+                           onkeydown="handleSearchKeydown(event, 'product-search', 'search-results')"
+                           autocomplete="off"/>
+                    <div id="search-results" class="search-results-dropdown"></div>
+                </div>
 
-            <label>Payment Status</label>
-            <select id="edit-payment-status">
-                <option value="SETTLED" ${sale.paymentStatus === 'SETTLED' ? 'selected' : ''}>Settled</option>
-                <option value="PENDING" ${sale.paymentStatus === 'PENDING' ? 'selected' : ''}>Pending</option>
-                <option value="PARTIAL" ${sale.paymentStatus === 'PARTIAL' ? 'selected' : ''}>Partial</option>
-            </select>
+                <table id="cart-table" class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Code</th>
+                            <th>Product</th>
+                            <th>Unit</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Discount</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-tbody">
+                        <tr><td colspan="10" id="cart-empty">No items in cart</td></tr>
+                    </tbody>
+                </table>
+            </div>
 
-            <label>Overall Discount</label>
-            <input type="number" id="edit-discount" value="${sale.discount}"/>
+            <div id="sales-right">
+                <div id="customer-section">
+                    <label>Customer</label>
+                    <input type="text" id="customer-search" value="${sale.customer?.name || 'Walk-in'}" disabled/>
+                </div>
 
-            <label>Tax</label>
-            <input type="number" id="edit-tax" value="${sale.tax}"/>
+                <div id="date-section">
+                    <label>Date</label>
+                    <input type="text" id="sale-date" value="${sale.date}" readonly/>
+                </div>
+
+                <div id="summary-section">
+                    <div class="summary-row"><span>Subtotal</span><span id="summary-subtotal">0</span></div>
+                    <div class="summary-row"><span>Discount</span><span id="summary-discount">0</span></div>
+                    <div class="summary-row"><span>Tax</span><span id="summary-tax">0</span></div>
+                    <div class="summary-row total-row"><span>Total</span><span id="summary-total">0</span></div>
+                </div>
+
+                <div id="sales-actions">
+                    <button onclick="saveEditedSale()">Save</button>
+                    <button onclick="printSaleReceipt(${sale.id})">Print</button>
+                </div>
+            </div>
         </div>
-
-        <div class="search-wrapper">
-            <input type="text" id="edit-add-product-search" placeholder="Search product to add..."
-                oninput="searchProductToAdd(this.value)"
-                onkeydown="handleSearchKeydown(event, 'edit-add-product-search', 'edit-add-product-results')"
-                autocomplete="off"/>
-            <div id="edit-add-product-results" class="search-results-dropdown"></div>
-        </div>
-
-        <table class="data-table" id="edit-items-table">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Qty</th>
-                    <th>Unit Price</th>
-                    <th>Discount</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody id="edit-items-tbody">
-                ${items.map(item => `
-                    <tr data-item-id="${item.id}">
-                        <td>${item.product.name}</td>
-                        <td><input type="number" class="edit-qty" value="${item.quantity}" min="0"/></td>
-                        <td><input type="number" class="edit-price" value="${item.unitPrice}"/></td>
-                        <td><input type="number" class="edit-item-discount" value="${item.discount}"/></td>
-                        <td><button onclick="markItemRemoved(${item.id}, this)">Remove</button></td>
-                    </tr>
-                `).join('')}
-            </tbody>
-            <tbody id="edit-new-items-tbody"></tbody>
-        </table>
-
-        <button onclick="saveEditedSale(${saleId})">Save Changes</button>
-        <button onclick="viewSale(${saleId})">Cancel</button>
     `;
+
+    renderCart(editingSaleContext);
 }
 
 function markItemRemoved(itemId, buttonEl) {
@@ -207,57 +252,66 @@ function markItemRemoved(itemId, buttonEl) {
     buttonEl.closest('tr').style.display = 'none';
 }
 
-async function saveEditedSale(saleId) {
+async function saveEditedSale() {
+    const saleId = editingSaleContext.saleId;
     const sale = await apiGet(`/api/sales/${saleId}`);
 
-    const rows = document.querySelectorAll('#edit-items-tbody tr');
     const updatedItems = [];
+    const newItems = [];
 
-     rows.forEach(row => {
-        // skip removed items
-        if (row.style.display === 'none') return;
+    editingSaleContext.cart.forEach(item => {
+        const itemDiscountAmount = item.discountType === 'percent'
+            ? (item.qty * item.unitPrice) * (item.discount / 100)
+            : item.discount;
+        const itemPayload = {
+            product: { id: item.id },
+            productUnit: item.selectedUnitId ? { id: item.selectedUnitId } : null,
+            quantity: item.qty,
+            unitPrice: item.unitPrice,
+            discount: itemDiscountAmount,
+            subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
+        };
 
-        const itemId = parseInt(row.dataset.itemId);
-        const qty = parseInt(row.querySelector('.edit-qty').value);
-        const price = parseFloat(row.querySelector('.edit-price').value);
-        const discount = parseFloat(row.querySelector('.edit-item-discount').value);
+        if (item.saleItemId) {
+            updatedItems.push({ id: item.saleItemId, ...itemPayload });
+        } else {
+            newItems.push(itemPayload);
+        }
+    });
 
-        updatedItems.push({
-            id: itemId,
-            quantity: qty,
-            unitPrice: price,
-            discount: discount
-        });
-     });
+    const subtotal = editingSaleContext.cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
+    const totalItemDiscount = editingSaleContext.cart.reduce((sum, item) => {
+        const itemDiscountAmount = item.discountType === 'percent'
+            ? (item.qty * item.unitPrice) * (item.discount / 100)
+            : item.discount;
+        return sum + itemDiscountAmount;
+    }, 0);
+    const customerDiscount = editingSaleContext.selectedCustomer
+        ? (subtotal - totalItemDiscount) * editingSaleContext.selectedCustomer.discount / 100
+        : 0;
+    const amountAfterDiscount = subtotal - totalItemDiscount - customerDiscount;
+    const tax = amountAfterDiscount * (shopTaxPercentage / 100);
 
-     const newItems = editingNewItems.map(item => ({
-         product: { id: item.productId },
-         quantity: item.quantity,
-         unitPrice: item.unitPrice,
-         discount: item.discount,
-         subtotal: (item.quantity * item.unitPrice) - item.discount
-     }));
-
-     const payload = {
+    const payload = {
         saleId: saleId,
         updatedSale: {
-            discount: parseFloat(document.getElementById('edit-discount').value),
-            tax: parseFloat(document.getElementById('edit-tax').value),
-            paymentStatus: document.getElementById('edit-payment-status').value,
+            discount: totalItemDiscount + customerDiscount,
+            tax: tax,
+            paymentStatus: sale.paymentStatus,
             paymentTerm: sale.paymentTerm
         },
         removedItemIds: editingRemovedItemIds,
         updatedItems: updatedItems,
         newItems: newItems
-     };
+    };
 
-     try {
-         await apiPost('/api/sales/edit', payload);
-         alert('Sale updated!');
-         viewSale(saleId);
-     } catch (error) {
-         alert('Error: ' + error.message);
-     }
+    try {
+        await apiPost('/api/sales/edit', payload);
+        alert('Sale updated!');
+        viewSale(saleId);
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 async function searchProductToAdd(query) {
