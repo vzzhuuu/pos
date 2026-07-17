@@ -49,4 +49,16 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
     List<Object[]> getProfitByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     List<SaleItem> findBySaleId(Long saleId);
+
+    @Query("SELECT si.product.category.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.quantity * si.batch.buyPrice) " +
+            "FROM SaleItem si " +
+            "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL " +
+            "GROUP BY si.product.category.id")
+    List<Object[]> getProfitByCategory(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT si.sale.customer.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.quantity * si.batch.buyPrice) " +
+            "FROM SaleItem si " +
+            "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL AND si.sale.customer IS NOT NULL " +
+            "GROUP BY si.sale.customer.id")
+    List<Object[]> getProfitByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }
