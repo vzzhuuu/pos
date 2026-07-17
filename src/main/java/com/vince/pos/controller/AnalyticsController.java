@@ -1,0 +1,53 @@
+package com.vince.pos.controller;
+
+import com.vince.pos.repository.SaleItemRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/analytics")
+@PreAuthorize("hasRole('ADMIN')")
+public class AnalyticsController {
+
+    private final SaleItemRepository saleItemRepository;
+
+    public AnalyticsController(SaleItemRepository saleItemRepository) {
+        this.saleItemRepository = saleItemRepository;
+    }
+
+    @GetMapping("/summary")
+    public Map<String, Object> getSummary(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
+
+        List<Object[]> rows = saleItemRepository.getProfitByProduct(start, end);
+
+        double totalRevenue = 0;
+        double totalCost = 0;
+        int totalQuantity = 0;
+
+        for (Object[] row : rows) {
+            totalQuantity += ((Number) row[1]).intValue();
+            totalRevenue += ((Number) row[2]).doubleValue();
+            totalCost += ((Number) row[3]).doubleValue();
+        }
+
+        double totalProfit = totalRevenue - totalCost;
+        double profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalRevenue", totalRevenue);
+        result.put("totalCost", totalCost);
+        result.put("totalProfit", totalProfit);
+        result.put("profitMargin", profitMargin);
+        result.put("totalQuantitySold", totalQuantity);
+
+        return result;
+    }
+}
