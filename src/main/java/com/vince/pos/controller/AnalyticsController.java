@@ -119,4 +119,27 @@ public class AnalyticsController {
 
         return result;
     }
+
+    @GetMapping("/slow-moving")
+    public List<Map<String, Object>> getSlowMovingProducts(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end,
+            @RequestParam(defaultValue = "5") int threshold) {
+
+        List<Object[]> rows = saleItemRepository.getProductSalesVolume(start, end);
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+
+        for (Object[] row : rows) {
+            int qtySold = ((Number) row[2]).intValue();
+            if (qtySold <= threshold) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("productId", row[0]);
+                item.put("productName", row[1]);
+                item.put("quantitySold", qtySold);
+                result.add(item);
+            }
+        }
+
+        return result;
+    }
 }

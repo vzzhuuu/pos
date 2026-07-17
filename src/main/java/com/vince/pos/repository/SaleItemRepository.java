@@ -61,4 +61,10 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL AND si.sale.customer IS NOT NULL " +
             "GROUP BY si.sale.customer.id")
     List<Object[]> getProfitByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT p.id, p.name, COALESCE(SUM(si.quantity), 0) FROM Product p " +
+            "LEFT JOIN SaleItem si ON si.product.id = p.id AND si.sale.date BETWEEN :start AND :end " +
+            "GROUP BY p.id " +
+            "ORDER BY COALESCE(SUM(si.quantity), 0) ASC")
+    List<Object[]> getProductSalesVolume(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }
