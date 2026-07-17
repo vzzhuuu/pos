@@ -1,4 +1,6 @@
-function renderSales() {
+let shopTaxPercentage = 0;
+
+async function renderSales() {
     const activeTab = getActiveTab();
 
     document.getElementById('main-content').innerHTML = `
@@ -87,6 +89,7 @@ function renderSales() {
         `;
     }
 
+    await loadShopSettings();
     renderCart();
 }
 
@@ -263,7 +266,13 @@ function renderCart() {
             : item.discount;
         return sum + itemDiscountAmount;
     }, 0);
-    updateSummary(subtotal, totalItemDiscount, 0);
+
+    const activeTabForTax = getActiveTab();
+    const customerDiscountForTax = activeTabForTax.selectedCustomer ? (subtotal - totalItemDiscount) * activeTabForTax.selectedCustomer.discount / 100 : 0;
+    const amountAfterDiscount = subtotal - totalItemDiscount - customerDiscountForTax;
+    const tax = amountAfterDiscount * (shopTaxPercentage / 100);
+
+    updateSummary(subtotal, totalItemDiscount, tax);
 }
 
 async function changeUnit(index, unitId) {
@@ -358,8 +367,10 @@ async function saveSale() {
         return sum + itemDiscountAmount;
     }, 0);
     const customerDiscount = activeTab.selectedCustomer ? (subtotal - discount) * activeTab.selectedCustomer.discount / 100 : 0;
-    const tax = 0;
-    const finalAmount = subtotal - discount - customerDiscount + tax;
+
+    const amountAfterDiscount = subtotal - discount - customerDiscount;
+    const tax = amountAfterDiscount * (shopTaxPercentage / 100);
+    const finalAmount = amountAfterDiscount + tax;
 
     const payload = {
         sale: {
@@ -465,4 +476,9 @@ function printReceipt() {
         items,
         total
     );
+}
+
+async function loadShopSettings() {
+    const settingsData = await apiGet('/api/settings');
+    shopTaxPercentage = settingsData.length > 0 ? settingsData[0].taxPercentage : 0;
 }
