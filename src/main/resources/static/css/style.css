@@ -369,7 +369,7 @@ label {
 }
 
 #sales-tabs button.tab-active {
-    background: var(--color-accent);
+    background: var(--color-accent-hover);
     color: #FFFFFF;
 }
 
