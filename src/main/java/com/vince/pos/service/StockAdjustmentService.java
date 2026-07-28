@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.StockAdjustment;
 import com.vince.pos.repository.StockAdjustmentRepository;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,12 @@ public class StockAdjustmentService {
     }
 
     public StockAdjustment create(StockAdjustment stockAdjustment) {
+        validateStockAdjustment(stockAdjustment);
         return stockAdjustmentRepository.save(stockAdjustment);
     }
 
     public StockAdjustment update(Long id, StockAdjustment updated) {
+        validateStockAdjustment(updated);
         StockAdjustment existing = getById(id);
         existing.setProduct(updated.getProduct());
         existing.setBatch(updated.getBatch());
@@ -41,5 +44,10 @@ public class StockAdjustmentService {
 
     public void delete(Long id) {
         stockAdjustmentRepository.deleteById(id);
+    }
+
+    private void validateStockAdjustment(StockAdjustment adjustment) {
+        if (adjustment.getQuantityChange() == 0)
+            throw new ValidationException("Quantity change cannot be zero");
     }
 }

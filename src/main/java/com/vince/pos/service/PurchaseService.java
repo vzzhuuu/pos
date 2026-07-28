@@ -1,6 +1,7 @@
 package com.vince.pos.service;
 
 import com.vince.pos.dto.PurchaseRequestDTO;
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.Product;
 import com.vince.pos.model.ProductBatch;
 import com.vince.pos.model.Purchase;
@@ -42,6 +43,10 @@ public class PurchaseService {
     }
 
     public Purchase createWithItems(PurchaseRequestDTO request) {
+        for (PurchaseItem item : request.getItems()) {
+            validatePurchaseItemData(item);
+        }
+
         Purchase purchase = purchaseRepository.save(request.getPurchase());
 
         for (PurchaseItem item : request.getItems()) {
@@ -78,5 +83,12 @@ public class PurchaseService {
 
     public void delete(Long id) {
         purchaseRepository.deleteById(id);
+    }
+
+    public void validatePurchaseItemData(PurchaseItem item) {
+        if (item.getQuantity() <= 0)
+            throw new ValidationException("Quantity must be greater than 0");
+        if (item.getBuyPrice() <= 0)
+            throw new ValidationException("Buy price cannot be negative");
     }
 }

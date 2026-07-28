@@ -103,6 +103,11 @@ public class SaleService {
     }
 
     public Sale createWithItems(SaleRequestDTO request) {
+        validateSale(request.getSale());
+        for (SaleItem item : request.getItems()) {
+            validateSaleItemData(item);
+        }
+
         // Generate sale code
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startOfMonth = now.withDayOfMonth(1).toLocalDate().atStartOfDay();
@@ -247,6 +252,14 @@ public class SaleService {
     }
 
     public Sale editSale(EditSaleRequestDTO request) {
+        validateSale(request.getUpdatedSale());
+        for (SaleItem item : request.getUpdatedItems()) {
+            validateSaleItemData(item);
+        }
+        for (SaleItem item : request.getNewItems()) {
+            validateSaleItemData(item);
+        }
+
         Sale sale = getById(request.getSaleId());
 
         // Handle removed items - restore full quantity to their batch
@@ -321,4 +334,26 @@ public class SaleService {
         productRepository.save(product);
     }
 
+    private void validateSale(Sale sale) {
+        if (sale.getDiscount() < 0)
+            throw new ValidationException("Sale discount cannot be negative");
+        if (sale.getTax() < 0)
+            throw new ValidationException("Tax cannot be negative");
+        if (sale.getDiscount() > sale.getTotal())
+            throw new ValidationException("Total discount cannot exceed sale subtotal");
+    }
+
+    private void validateSaleItemData(SaleItem item) {
+        if (item.getQuantity() < 0)
+            throw new ValidationException("Quantity must be greater than 0");
+        if (item.getUnitPrice() < 0)
+            throw new ValidationException("Unit price cannot be negative");
+        if (item.getDiscount() < 0)
+            throw new ValidationException("Discount cannot be negative");
+
+        double itemTotal = item.getQuantity() * item.getUnitPrice();
+        if (item.getDiscount() > itemTotal)
+            throw new ValidationException("Discount cannot exceed item price for " +
+                    (item.getProduct() != null ? item.getProduct().getName() : "item"));
+    }
 }

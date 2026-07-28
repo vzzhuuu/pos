@@ -28,6 +28,7 @@ public class UserService {
     }
 
     public User create(User user) {
+        validateUser(user);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         return userRepository.save(user);
     }
@@ -53,5 +54,12 @@ public class UserService {
         }
 
         return user;
+    }
+
+    private void validateUser(User user) {
+        if (user.getUsername() == null || user.getUsername().trim().isEmpty())
+            throw new ValidationException("Username cannot be empty");
+        if (user.getPassword() == null || user.getPassword().trim().isEmpty())
+            throw new ValidationException("Password cannot be empty");
     }
 }

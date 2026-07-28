@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.Debt;
 import com.vince.pos.repository.DebtRepository;
 import org.springframework.stereotype.Service;
@@ -23,11 +24,13 @@ public class DebtService {
         return debtRepository.findById(id).orElseThrow();
     }
 
-    public Debt create(Debt Debt) {
-        return debtRepository.save(Debt);
+    public Debt create(Debt debt) {
+        validateDebt(debt);
+        return debtRepository.save(debt);
     }
 
     public Debt update(Long id, Debt updated) {
+        validateDebt(updated);
         Debt existing = getById(id);
         existing.setSale(updated.getSale());
         existing.setCustomer(updated.getCustomer());
@@ -40,5 +43,14 @@ public class DebtService {
 
     public void delete(Long id) {
         debtRepository.deleteById(id);
+    }
+
+    private void validateDebt(Debt debt) {
+        if (debt.getAmountOwed() < 0)
+            throw new ValidationException("Amount owed cannot be negative");
+        if (debt.getAmountPaid() < 0)
+            throw new ValidationException("Amount paid cannot be negative");
+        if (debt.getAmountPaid() > debt.getAmountOwed())
+            throw new ValidationException("Amount paid cannot exceed amount owed");
     }
 }

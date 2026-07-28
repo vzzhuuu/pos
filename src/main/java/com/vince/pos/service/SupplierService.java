@@ -1,5 +1,6 @@
 package com.vince.pos.service;
 
+import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.Supplier;
 import com.vince.pos.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
@@ -24,10 +25,12 @@ public class SupplierService {
     }
 
     public Supplier create(Supplier supplier) {
+        validateSupplier(supplier);
         return supplierRepository.save(supplier);
     }
 
     public Supplier update(Long id, Supplier updated) {
+        validateSupplier(updated);
         Supplier existing = getById(id);
         existing.setName(updated.getName());
         existing.setPhone(updated.getPhone());
@@ -37,5 +40,10 @@ public class SupplierService {
 
     public void delete(Long id) {
         supplierRepository.deleteById(id);
+    }
+
+    private void validateSupplier(Supplier supplier) {
+        if (supplier.getName() == null || supplier.getName().trim().isEmpty())
+            throw new ValidationException("Supplier name cannot be empty");
     }
 }
