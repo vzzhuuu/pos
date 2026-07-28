@@ -35,6 +35,7 @@ public class PurchaseItem {
     private double supplierDiscount;
     private String discountType;
     private double buyPrice;
+    private double tax;
     private double subtotal;
     private LocalDateTime expiryDate;
 }

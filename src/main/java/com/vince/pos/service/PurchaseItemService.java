@@ -40,6 +40,7 @@ public class PurchaseItemService {
         existing.setDiscountType(updated.getDiscountType());
         existing.setQuantity(updated.getQuantity());
         existing.setBuyPrice(updated.getBuyPrice());
+        existing.setTax(updated.getTax());
         existing.setSubtotal(updated.getSubtotal());
         existing.setExpiryDate(updated.getExpiryDate());
         return purchaseItemRepository.save(existing);
