@@ -34,6 +34,10 @@ public class PurchaseItemService {
         PurchaseItem existing = getById(id);
         existing.setPurchase(updated.getPurchase());
         existing.setProduct(updated.getProduct());
+        existing.setProductUnit(updated.getProductUnit());
+        existing.setBasePrice(updated.getBasePrice());
+        existing.setSupplierDiscount(updated.getSupplierDiscount());
+        existing.setDiscountType(updated.getDiscountType());
         existing.setQuantity(updated.getQuantity());
         existing.setBuyPrice(updated.getBuyPrice());
         existing.setSubtotal(updated.getSubtotal());

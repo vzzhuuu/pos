@@ -26,7 +26,14 @@ public class PurchaseItem {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    @ManyToOne
+    @JoinColumn(name = "product_unit_id")
+    private ProductUnit productUnit;
+
     private int quantity;
+    private double basePrice;
+    private double supplierDiscount;
+    private String discountType;
     private double buyPrice;
     private double subtotal;
     private LocalDateTime expiryDate;

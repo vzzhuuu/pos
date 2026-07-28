@@ -2,14 +2,8 @@ package com.vince.pos.service;
 
 import com.vince.pos.dto.PurchaseRequestDTO;
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.Product;
-import com.vince.pos.model.ProductBatch;
-import com.vince.pos.model.Purchase;
-import com.vince.pos.model.PurchaseItem;
-import com.vince.pos.repository.ProductBatchRepository;
-import com.vince.pos.repository.ProductRepository;
-import com.vince.pos.repository.PurchaseItemRepository;
-import com.vince.pos.repository.PurchaseRepository;
+import com.vince.pos.model.*;
+import com.vince.pos.repository.*;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,13 +15,16 @@ public class PurchaseService {
     private final PurchaseItemRepository purchaseItemRepository;
     private final ProductBatchRepository productBatchRepository;
     private final ProductRepository productRepository;
+    private final ProductUnitRepository productUnitRepository;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
-                           ProductBatchRepository productBatchRepository, ProductRepository productRepository) {
+                           ProductBatchRepository productBatchRepository, ProductRepository productRepository,
+                           ProductUnitRepository productUnitRepository) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
         this.productRepository = productRepository;
+        this.productUnitRepository = productUnitRepository;
     }
 
     public List<Purchase> getAll() {
@@ -51,14 +48,22 @@ public class PurchaseService {
 
         for (PurchaseItem item : request.getItems()) {
             item.setPurchase(purchase);
+
+            int baseUnitsQuantity = item.getQuantity();
+            if (item.getProductUnit() != null && item.getProductUnit().getId() != null) {
+                ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
+                baseUnitsQuantity = item.getQuantity() * fullUnit.getConversionFactor();
+                item.setProductUnit(fullUnit);
+            }
+
             purchaseItemRepository.save(item);
 
             // Create a new product batch
             ProductBatch batch = new ProductBatch();
             batch.setProduct(item.getProduct());
             batch.setSupplier(purchase.getSupplier());
-            batch.setQuantity(item.getQuantity());
-            batch.setQuantityRemaining(item.getQuantity());
+            batch.setQuantity(baseUnitsQuantity);
+            batch.setQuantityRemaining(baseUnitsQuantity);
             batch.setBuyPrice(item.getBuyPrice());
             batch.setPurchaseDate(purchase.getDate());
             batch.setExpiryDate(item.getExpiryDate());
@@ -66,7 +71,7 @@ public class PurchaseService {
 
             // Update product stock
             Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
-            product.setStock(product.getStock() + item.getQuantity());
+            product.setStock(product.getStock() + baseUnitsQuantity);
             productRepository.save(product);
         }
         return purchase;

@@ -6,6 +6,7 @@ import com.vince.pos.repository.*;
 import com.vince.pos.service.PurchaseService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,19 +20,22 @@ public class DataSeeder implements CommandLineRunner {
     private final ProductRepository productRepository;
     private final PurchaseService purchaseService;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(CategoryRepository categoryRepository,
                       SupplierRepository supplierRepository,
                       CustomerRepository customerRepository,
                       ProductRepository productRepository,
                       PurchaseService purchaseService,
-                      UserRepository userRepository) {
+                      UserRepository userRepository,
+                      PasswordEncoder passwordEncoder) {
         this.categoryRepository = categoryRepository;
         this.supplierRepository = supplierRepository;
         this.customerRepository = customerRepository;
         this.productRepository = productRepository;
         this.purchaseService = purchaseService;
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -55,11 +59,6 @@ public class DataSeeder implements CommandLineRunner {
         customerRepository.save(new Customer(null, "Bayside Clinic", "0413222333", "Sydney", "", 8.0, CustomerType.WHOLESALE, LocalDateTime.now()));
         customerRepository.save(new Customer(null, "Walk-in", null, null, "", 0.0, CustomerType.RETAIL, LocalDateTime.now()));
 
-        // User for purchase records
-        User admin = userRepository.findAll().isEmpty()
-                ? userRepository.save(new User(null, "admin", "$2a$10$dummy", Role.ADMIN, LocalDateTime.now()))
-                : userRepository.findAll().get(0);
-
         // Products (without stock - stock comes from purchases)
         Product coke = productRepository.save(new Product(null, beverages, "Coca Cola 1.25L", "BEV0001", "bottle", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
         Product chips = productRepository.save(new Product(null, snacks, "Smiths Chips BBQ", "SNK0002", "bag", 3.0, 2.0, 0, 10, true, 5, LocalDateTime.now()));
@@ -71,6 +70,13 @@ public class DataSeeder implements CommandLineRunner {
         Product doritos = productRepository.save(new Product(null, snacks, "Doritos Cheese", "SNK0008", "bag", 3.5, 2.5, 0, 10, true, 5, LocalDateTime.now()));
         Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", 6.0, 4.5, 0, 10, true, 3, LocalDateTime.now()));
         Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", 5.0, 3.5, 0, 10, true, 4, LocalDateTime.now()));
+
+        User admin = new User();
+        admin.setUsername("admin");
+        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setRole(Role.ADMIN);
+        userRepository.save(admin);
+        System.out.println("Created admin user with password hash: " + admin.getPassword());
 
         // Purchase batches for each product to establish stock
         seedPurchase(supplier1, admin, coke, 50, 3.0);
