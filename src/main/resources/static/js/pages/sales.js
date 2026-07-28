@@ -65,7 +65,17 @@ async function renderSales() {
 
                 <div id="summary-section">
                     <div class="summary-row"><span>Subtotal</span><span id="summary-subtotal">0</span></div>
-                    <div class="summary-row"><span>Discount</span><span id="summary-discount">0</span></div>
+                    <div class="summary-row"><span>Item + Customer Discount</span><span id="summary-discount">0</span></div>
+                        <div class="summary-row">
+                            <span>Overall Discount</span>
+                            <span>
+                                <input type="number" id="overall-discount" value="0" min="0" style="width:60px" onchange="renderCart()"/>
+                                <select id="overall-discount-type" onchange="renderCart()">
+                                    <option value="dollar">$</option>
+                                    <option value="percent">%</option>
+                                </select>
+                            </span>
+                        </div>
                     <div class="summary-row"><span>Tax</span><span id="summary-tax">0</span></div>
                     <div class="summary-row total-row"><span>Total</span><span id="summary-total">0</span></div>
                 </div>
@@ -325,11 +335,24 @@ function removeFromCart(index, contextId) {
 
 function updateSummary(context, subtotal, itemDiscount, tax) {
     const customerDiscount = context.selectedCustomer ? (subtotal - itemDiscount) * context.selectedCustomer.discount / 100 : 0;
-    const totalDiscount = itemDiscount + customerDiscount;
+
+    const amountAfterFirstTwoLayers = subtotal - itemDiscount - customerDiscount;
+    const overallDiscountInput = document.getElementById('overall-discount');
+    const overallDiscountType = document.getElementById('overall-discount-type');
+
+    let overallDiscount = 0;
+    if (overallDiscountInput && overallDiscountType) {
+        const rawValue = parseFloat(overallDiscountInput.value) || 0;
+        overallDiscount = overallDiscountType.value === 'percent'
+            ? amountAfterFirstTwoLayers * (rawValue / 100)
+            : rawValue;
+    }
+
+    const totalDiscount = itemDiscount + customerDiscount + overallDiscount;
     const total = subtotal - totalDiscount + tax;
 
     document.getElementById('summary-subtotal').textContent = subtotal.toLocaleString();
-    document.getElementById('summary-discount').textContent = totalDiscount.toLocaleString();
+    document.getElementById('summary-discount').textContent = (itemDiscount + customerDiscount).toLocaleString();
     document.getElementById('summary-tax').textContent = tax.toLocaleString();
     document.getElementById('summary-total').textContent = total.toLocaleString();
 }
@@ -370,16 +393,28 @@ async function saveSale() {
     }, 0);
     const customerDiscount = activeTab.selectedCustomer ? (subtotal - discount) * activeTab.selectedCustomer.discount / 100 : 0;
 
-    const amountAfterDiscount = subtotal - discount - customerDiscount;
-    const tax = amountAfterDiscount * (shopTaxPercentage / 100);
-    const finalAmount = amountAfterDiscount + tax;
+    const amountAfterFirstTwoLayers = subtotal - discount - customerDiscount;
+    const overallDiscountInput = document.getElementById('overall-discount');
+    const overallDiscountType = document.getElementById('overall-discount-type');
+
+    let overallDiscount = 0;
+    if (overallDiscountInput && overallDiscountType) {
+        const rawValue = parseFloat(overallDiscountInput.value) || 0;
+        overallDiscount = overallDiscountType.value === 'percent'
+        ? amountAfterFirstTwoLayers * (rawValue / 100)
+        : rawValue;
+    }
+
+    const amountAfterAllDiscount = amountAfterFirstTwoLayers - overallDiscount;
+    const tax = amountAfterAllDiscount * (shopTaxPercentage / 100);
+    const finalAmount = amountAfterAllDiscount + tax;
 
     const payload = {
         sale: {
             user: { id: currentUser.id },
             customer: activeTab.selectedCustomer ? { id: activeTab.selectedCustomer.id } : null,
             total: subtotal,
-            discount: discount + customerDiscount,
+            discount: discount + customerDiscount + overallDiscount,
             tax: tax,
             finalAmount: finalAmount,
             paymentStatus: paymentStatus,

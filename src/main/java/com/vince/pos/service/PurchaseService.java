@@ -5,6 +5,7 @@ import com.vince.pos.exception.ValidationException;
 import com.vince.pos.model.*;
 import com.vince.pos.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -39,6 +40,7 @@ public class PurchaseService {
         return purchaseRepository.save(purchase);
     }
 
+    @Transactional
     public Purchase createWithItems(PurchaseRequestDTO request) {
         for (PurchaseItem item : request.getItems()) {
             validatePurchaseItemData(item);

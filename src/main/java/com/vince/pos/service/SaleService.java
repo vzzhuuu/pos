@@ -8,6 +8,7 @@ import com.vince.pos.model.*;
 import com.vince.pos.repository.*;
 import org.springframework.security.access.method.P;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -72,6 +73,7 @@ public class SaleService {
         saleRepository.deleteById(id);
     }
 
+    @Transactional
     private ProductBatch deductStock(Long productId, int quantity) {
         List<ProductBatch> batches = productBatchRepository
                 .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
@@ -102,6 +104,7 @@ public class SaleService {
         return firstBatchUsed;
     }
 
+    @Transactional
     public Sale createWithItems(SaleRequestDTO request) {
         validateSale(request.getSale());
         for (SaleItem item : request.getItems()) {
@@ -165,6 +168,7 @@ public class SaleService {
         return LocalDateTime.now();
     }
 
+    @Transactional
     public Sale processReturn(ReturnRequestDTO request) {
         SaleItem item = saleItemRepository.findById(request.getSaleItemId()).orElseThrow();
 
@@ -251,6 +255,7 @@ public class SaleService {
         return result;
     }
 
+    @Transactional
     public Sale editSale(EditSaleRequestDTO request) {
         validateSale(request.getUpdatedSale());
         for (SaleItem item : request.getUpdatedItems()) {
@@ -324,6 +329,7 @@ public class SaleService {
         return sale;
     }
 
+    @Transactional
     private void restoreToBatch(ProductBatch batch, int quantity) {
         if (batch == null) return;
         batch.setQuantityRemaining(batch.getQuantityRemaining() + quantity);
