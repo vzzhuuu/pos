@@ -362,6 +362,7 @@ function clearSale() {
     activeTab.cart = [];
     activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
+    document.getElementById('customer-search').disabled = false;
     document.getElementById('selected-customer').innerHTML = '';
     saveSalesState();
     renderCart();
