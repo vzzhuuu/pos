@@ -69,7 +69,9 @@ async function renderSales() {
                         <div class="summary-row">
                             <span>Overall Discount</span>
                             <span>
-                                <input type="number" id="overall-discount" value="0" min="0" style="width:60px" onchange="renderCart()"/>
+                                <input type="number" id="overall-discount" value="0" min="0" style="width:60px"
+                                       onchange="renderCart()"
+                                       onblur="this.value = formatDiscount(this.value); renderCart();"/>
                                 <select id="overall-discount-type" onchange="renderCart()">
                                     <option value="dollar">$</option>
                                     <option value="percent">%</option>
@@ -260,13 +262,16 @@ function renderCart(context) {
             <td><input type="number" value="${item.qty}" min="1" onchange="updateCartItem(${index}, 'qty', this.value, '${context.contextId || ''}')" style="width:60px"/></td>
             <td><input type="number" value="${item.unitPrice}" onchange="updateCartItem(${index}, 'unitPrice', this.value, '${context.contextId || ''}')" style="width:80px"/></td>
             <td>
-                <input type="number" value="${item.discount}" onchange="updateCartItem(${index}, 'discount', this.value, '${context.contextId || ''}')" style="width:50px"/>
+                <input type="number" value="${item.discount}"
+                       onchange="updateCartItem(${index}, 'discount', this.value, '${context.contextId || ''}')"
+                       onblur="this.value = formatDiscount(this.value)"
+                       style="width:50px"/>
                 <select onchange="updateCartItem(${index}, 'discountType', this.value, '${context.contextId || ''}')">
                     <option value="dollar" ${item.discountType === 'dollar' ? 'selected' : ''}>$</option>
                     <option value="percent" ${item.discountType === 'percent' ? 'selected' : ''}>%</option>
                 </select>
             </td>
-            <td>${itemSubtotal.toLocaleString()}</td>
+            <td>${formatMoney(itemSubtotal)}</td>
             <td><button onclick="showPriceHistory(${item.id}, '${context.contextId || ''}')">History</button></td>
             <td><button onclick="removeFromCart(${index}, '${context.contextId || ''}')">✕</button></td>
         </tr>
@@ -351,10 +356,10 @@ function updateSummary(context, subtotal, itemDiscount, tax) {
     const totalDiscount = itemDiscount + customerDiscount + overallDiscount;
     const total = subtotal - totalDiscount + tax;
 
-    document.getElementById('summary-subtotal').textContent = subtotal.toLocaleString();
-    document.getElementById('summary-discount').textContent = (itemDiscount + customerDiscount).toLocaleString();
-    document.getElementById('summary-tax').textContent = tax.toLocaleString();
-    document.getElementById('summary-total').textContent = total.toLocaleString();
+    document.getElementById('summary-subtotal').textContent = formatMoney(subtotal);
+    document.getElementById('summary-discount').textContent = formatDiscount(itemDiscount + customerDiscount);
+    document.getElementById('summary-tax').textContent = formatMoney(tax);
+    document.getElementById('summary-total').textContent = formatMoney(total);
 }
 
 function clearSale() {
@@ -472,7 +477,7 @@ async function showPriceHistory(productId) {
                                 <td>${h.sale.date}</td>
                                 <td>${h.quantity}</td>
                                 <td>${h.productUnit?.unitName || 'base unit'}</td>
-                                <td>${h.unitPrice}</td>
+                                <td>${formatMoney(h.unitPrice)}</td>
                             </tr>
                         `).join('')}
                     </tbody>

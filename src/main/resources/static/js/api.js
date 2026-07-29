@@ -157,3 +157,14 @@ function highlightItem(items, index) {
     items[index].classList.add('highlighted');
     items[index].scrollIntoView({ block: 'nearest' });
 }
+
+// Always shows 2 decimals, even for whole numbers - used for discounts
+function formatDiscount(value) {
+    return Number(value || 0).toFixed(2);
+}
+
+// Only trims to 2 decimals if needed, otherwise shows the number as-is
+function formatMoney(value) {
+    const num = Number(value || 0);
+    return num % 1 === 0 ? num.toString() : num.toFixed(2);
+}
