@@ -62,8 +62,10 @@ public class ReportController {
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long supplierId,
+            @RequestParam(required = false) Boolean isTaxed,
             @RequestParam(required = false) PaymentStatus paymentStatus) {
-        return saleItemRepository.getFilteredSaleItems(start, end, customerId, productId, categoryId, paymentStatus);
+        return saleItemRepository.getFilteredSaleItemsFull(start, end, customerId, productId, categoryId, supplierId, isTaxed, paymentStatus);
     }
 
     @GetMapping("/price-history")

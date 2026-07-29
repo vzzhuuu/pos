@@ -24,6 +24,10 @@ public class ProductBatch {
     @JoinColumn(name = "supplier_id")
     private Supplier supplier;
 
+    @ManyToOne
+    @JoinColumn(name = "purchase_item_id")
+    private PurchaseItem purchaseItem;
+
     private int quantity;
     private int quantityRemaining;
     private double buyPrice;

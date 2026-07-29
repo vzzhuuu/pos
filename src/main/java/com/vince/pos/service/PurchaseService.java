@@ -64,6 +64,7 @@ public class PurchaseService {
             ProductBatch batch = new ProductBatch();
             batch.setProduct(item.getProduct());
             batch.setSupplier(purchase.getSupplier());
+            batch.setPurchaseItem(item);
             batch.setQuantity(baseUnitsQuantity);
             batch.setQuantityRemaining(baseUnitsQuantity);
             batch.setBuyPrice(item.getBuyPrice());
