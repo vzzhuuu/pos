@@ -45,6 +45,23 @@ async function renderReports() {
                 </div>
                 <input type="hidden" id="filter-category-id" value=""/>
 
+                <label>Supplier</label>
+                <div class="search-wrapper">
+                    <input type="text" id="filter-supplier-search" placeholder="All Suppliers"
+                           oninput="searchReportSuppliers(this.value)"
+                           onkeydown="handleSearchKeydown(event, 'filter-supplier-search', 'filter-supplier-results')"
+                           autocomplete="off"/>
+                    <div id="filter-supplier-results" class="search-results-dropdown"></div>
+                </div>
+                <input type="hidden" id="filter-supplier-id" value=""/>
+
+                <label>Tax Status</label>
+                <select id="filter-tax-status">
+                    <option value="">All</option>
+                    <option value="true">Taxed</option>
+                    <option value="false">Not Taxed</option>
+                </select>
+
                 <label>Payment Status</label>
                 <select id="filter-payment-status">
                     <option value="">All</option>
@@ -138,12 +155,38 @@ function selectReportCategory(id, name) {
     document.getElementById('filter-category-results').innerHTML = '';
 }
 
+async function searchReportSuppliers(query) {
+    const resultsDiv = document.getElementById('filter-supplier-results');
+    if (query.length < 1) {
+        resultsDiv.innerHTML = '';
+        document.getElementById('filter-supplier-id').value = '';
+        return;
+    }
+
+    const suppliers = await apiGet('/api/suppliers');
+    const filtered = suppliers.filter(s => s.name && s.name.toLowerCase().includes(query.toLowerCase()));
+
+    resultsDiv.innerHTML = filtered.map(s => `
+        <div class="search-result-item" onclick="selectReportSupplier(${s.id}, '${s.name}')">
+            <span>${s.name}</span>
+        </div>
+    `).join('');
+}
+
+function selectReportSupplier(id, name) {
+    document.getElementById('filter-supplier-search').value = name;
+    document.getElementById('filter-supplier-id').value = id;
+    document.getElementById('filter-supplier-results').innerHTML = '';
+}
+
 async function runReport() {
     const startDate = document.getElementById('report-start').value;
     const endDate = document.getElementById('report-end').value;
     const customerId = document.getElementById('filter-customer-id').value;
     const productId = document.getElementById('filter-product-id').value;
     const categoryId = document.getElementById('filter-category-id').value;
+    const supplierId = document.getElementById('filter-supplier-id').value;
+    const isTaxed = document.getElementById('filter-tax-status').value;
     const paymentStatus = document.getElementById('filter-payment-status').value;
     const groupBy = document.getElementById('group-by').value;
 
@@ -159,6 +202,8 @@ async function runReport() {
     if (customerId) url += `&customerId=${customerId}`;
     if (productId) url += `&productId=${productId}`;
     if (categoryId) url += `&categoryId=${categoryId}`;
+    if (supplierId) url += `&supplierId=${supplierId}`;
+    if (isTaxed) url += `&isTaxed=${isTaxed}`;
     if (paymentStatus) url += `&paymentStatus=${paymentStatus}`;
 
     const data = await apiGet(url);
@@ -199,8 +244,8 @@ function renderRawResults(data) {
                         <td>${item.sale.customer?.name || 'Walk-in'}</td>
                         <td>${item.product.name}</td>
                         <td>${item.quantity}</td>
-                        <td>${item.unitPrice.toLocaleString()}</td>
-                        <td>${item.subtotal.toLocaleString()}</td>
+                        <td>${formatMoney(item.unitPrice)}</td>
+                        <td>${formatMoney(item.subtotal)}</td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -233,7 +278,7 @@ function renderGroupedByProduct(data) {
                     <tr>
                         <td>${name}</td>
                         <td>${val.qty}</td>
-                        <td>${val.revenue.toLocaleString()}</td>
+                        <td>${formatMoney(val.revenue)}</td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -266,7 +311,7 @@ function renderGroupedByCustomer(data) {
                     <tr>
                         <td>${name}</td>
                         <td>${val.transactions.size}</td>
-                        <td>${val.revenue.toLocaleString()}</td>
+                        <td>${formatMoney(val.revenue)}</td>
                     </tr>
                 `).join('')}
             </tbody>

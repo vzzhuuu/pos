@@ -54,14 +54,16 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
     List<Object[]> getProductSalesVolume(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("SELECT si FROM SaleItem si " +
+            "LEFT JOIN si.batch b " +
+            "LEFT JOIN b.purchaseItem pi " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "AND (:customerId IS NULL OR si.sale.customer.id = :customerId) " +
             "AND (:productId IS NULL OR si.product.id = :productId) " +
             "AND (:categoryId IS NULL OR si.product.category.id = :categoryId) " +
-            "AND (:supplierId IS NULL OR si.batch.supplier.id = :supplierId) " +
+            "AND (:supplierId IS NULL OR b.supplier.id = :supplierId) " +
             "AND (:isTaxed IS NULL OR " +
-            "(:isTaxed = true AND si.batch.purchaseItem.tax > 0) OR " +
-            "(:isTaxed = false AND (si.batch.purchaseItem.tax = 0 OR si.batch.purchaseItem IS NULL))) " +
+            "(:isTaxed = true AND pi.tax > 0) OR " +
+            "(:isTaxed = false AND (pi.tax = 0 OR pi IS NULL))) " +
             "AND (:paymentStatus IS NULL OR si.sale.paymentStatus = :paymentStatus)")
     List<SaleItem> getFilteredSaleItemsFull(
             @Param("start") LocalDateTime start,

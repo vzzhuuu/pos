@@ -57,8 +57,8 @@ function renderDebtsRows(data) {
         <tr>
             <td>${debt.id}</td>
             <td>${debt.customer?.name}</td>
-            <td>${debt.amountOwed}</td>
-            <td>${debt.amountPaid}</td>
+            <td>${formatMoney(debt.amountOwed)}</td>
+            <td>${formatMoney(debt.amountPaid)}</td>
             <td>${debt.dueDate}</td>
             <td>${debt.paymentStatus}</td>
             <td>
