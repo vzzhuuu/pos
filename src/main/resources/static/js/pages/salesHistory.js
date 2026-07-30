@@ -1,4 +1,4 @@
-let currentSalesHistoryDate = [];
+let currentSalesHistoryData = [];
 let editingSaleContext = null;
 let editingRemovedItemIds = [];
 
@@ -44,11 +44,10 @@ async function loadSalesHistory() {
     if (monthValue) {
         filtered = history.filter(hist => hist.date && hist.date.startsWith(monthValue));
     }
-     currentSalesHistoryDate = filtered;
-     renderSalesHistoryRows(filtered);
-}
 
-let currentSalesHistoryData = [];
+    currentSalesHistoryData = filtered;
+    renderSalesHistoryRows(filtered);
+}
 
 async function loadSalesHistory() {
     const monthValue = document.getElementById('sales-history-month').value;
@@ -73,7 +72,7 @@ function renderSalesHistoryRows(data) {
         <tr>
             <td>${hist.id}</td>
             <td>${hist.customer?.name}</td>
-            <td>${hist.finalAmount}</td>
+            <td>${formatMoney(hist.finalAmount)}</td>
             <td>${hist.paymentStatus}</td>
             <td>${hist.date}</td>
             <td>${hist.modified}</td>
@@ -128,14 +127,14 @@ async function viewSale(saleId) {
                         <td>${item.product.name}</td>
                         <td>${item.productUnit?.unitName || item.product.unit}</td>
                         <td>${item.quantity}</td>
-                        <td>${item.unitPrice.toLocaleString()}</td>
-                        <td>${item.discount.toLocaleString()}</td>
-                        <td>${item.subtotal.toLocaleString()}</td>
+                        <td>${formatMoney(item.unitPrice)}</td>
+                        <td>${formatDiscount(item.discount)}</td>
+                        <td>${formatMoney(item.subtotal)}</td>
                     </tr>
                 `).join('')}
             </tbody>
         </table>
-        <p>Total: ${sale.finalAmount.toLocaleString()}</p>
+        <p>Total: ${formatMoney(sale.finalAmount)}</p>
     `;
 }
 
