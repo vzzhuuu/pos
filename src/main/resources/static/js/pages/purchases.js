@@ -18,15 +18,19 @@ function renderPurchases() {
                         <tr>
                             <th>Code</th>
                             <th>Product</th>
+                            <th>Unit</th>
                             <th>Qty</th>
+                            <th>Base Price</th>
+                            <th>Discount</th>
                             <th>Buy Price</th>
+                            <th>Tax</th>
                             <th>Expiry Date</th>
                             <th>Subtotal</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody id="purchase-cart-tbody">
-                        <tr><td colspan="7">No items</td></tr>
+                        <tr><td colspan="11">No items</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -87,6 +91,7 @@ function selectSupplier(id, name) {
     selectedSupplier = { id, name };
     document.getElementById('supplier-results').innerHTML = '';
     document.getElementById('supplier-search').value = name;
+    document.getElementById('supplier-search').disabled = true;
     document.getElementById('selected-supplier').innerHTML = `
         <small>Selected</small>
         <button onclick="clearSupplier()">Change</button>
@@ -101,6 +106,7 @@ function clearSupplier() {
     }
     selectedSupplier = null;
     document.getElementById('supplier-search').value = '';
+    document.getElementById('supplier-search').disabled = false;
     document.getElementById('selected-supplier').innerHTML = '';
 }
 
@@ -137,16 +143,23 @@ async function searchPurchaseProducts(query) {
     `).join('');
 }
 
-function addToPurchaseCart(id, code, name) {
+async function addToPurchaseCart(id, code, name) {
     const existing = purchaseCart.find(item => item.id === id);
 
     if (existing) {
         existing.qty += 1;
     } else {
+        const units = await apiGet(`/api/product_units/product/${id}`);
         purchaseCart.push({
             id, code, name,
+            unit: 'base',
+            availableUnits: units,
+            selectedUnitId: null,
             qty: 1,
-            buyPrice: 0,
+            basePrice: 0,
+            supplierDiscount: 0,
+            discountType: 'dollar',
+            tax: 0,
             expiryDate: ''
         });
     }
@@ -160,29 +173,67 @@ function renderPurchaseCart() {
     const tbody = document.getElementById('purchase-cart-tbody');
 
     if (purchaseCart.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7">No items</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11">No items</td></tr>`;
         document.getElementById('purchase-total').textContent = '0';
         return;
     }
 
-    tbody.innerHTML = purchaseCart.map((item, index) => `
+    tbody.innerHTML = purchaseCart.map((item, index) => {
+        const discountAmount = item.discountType === 'percent'
+            ? item.basePrice * (item.supplier / 100)
+            : item.supplierDiscount;
+        const buyPrice = item.basePrice - discountAmount;
+        const itemSubtotal = (item.qty * buyPrice) + item.tax;
+
+    return `
         <tr>
             <td>${item.code}</td>
             <td>${item.name}</td>
-            <td><input type="number" value="${item.qty}" min="1" onchange="updatePurchaseItem(${index}, 'qty', this.value)" style="width:60px"/></td>
-            <td><input type="number" value="${item.buyPrice}" onchange="updatePurchaseItem(${index}, 'buyPrice', this.value)" style="width:80px"/></td>
+            <td>
+                <select onchange="updatePurchaseItem(${index}, 'selectedUnitId', this.value)">
+                    <option value="" ${!item.selectedUnitId ? 'selected' : ''}>base</option>
+                    ${item.availableUnits.map(u => `
+                        <option value="${u.id}" ${item.selectedUnitId === u.id ? 'selected' : ''}>${u.unitName}</option>
+                    `).join('')}
+                </select>
+            </td>
+            <td><input type="number" value="${item.qty}" min="1" onchange="updatePurchaseItem(${index}, 'qty', this.value)" style="width:50px"/></td>
+            <td><input type="number" value="${item.basePrice}" onchange="updatePurchaseItem(${index}, 'basePrice', this.value)" style="width:70px"/></td>
+            <td>
+                <input type="number" value="${item.supplierDiscount}" onchange="updatePurchaseItem(${index}, 'supplierDiscount', this.value)" style="width:50px"/>
+                <select onchange="updatePurchaseItem(${index}, 'discountType', this.value)">
+                    <option value="dollar" ${item.discountType === 'dollar' ? 'selected' : ''}>$</option>
+                    <option value="percent" ${item.discountType === 'percent' ? 'selected' : ''}>%</option>
+                </select>
+            </td>
+            <td>${formatMoney(buyPrice)}</td>
+            <td>$<input type="number" value="${item.tax}" onchange="updatePurchaseItem(${index}, 'tax', this.value)" style="width:50px"/></td>
             <td><input type="date" onblur="updatePurchaseItem(${index}, 'expiryDate', this.value)"/></td>
-            <td>${(item.qty * item.buyPrice).toLocaleString()}</td>
+            <td>${formatMoney(itemSubtotal)}</td>
             <td><button onclick="removeFromPurchaseCart(${index})">✕</button></td>
         </tr>
-    `).join('');
+        `;
+    }).join('');
 
-    const total = purchaseCart.reduce((sum, item) => sum + (item.qty * item.buyPrice), 0);
-    document.getElementById('purchase-total').textContent = total.toLocaleString();
+    const total = purchaseCart.reduce((sum, item) => {
+        const discountAmount = item.discountType === 'percent'
+            ? item.basePrice * (item.supplierDiscount / 100)
+            : item.supplierDiscount;
+        const buyPrice = item.basePrice - discountAmount;
+        return sum + (item.qty * buyPrice) + item.tax;
+    }, 0);
+    document.getElementById('purchase-total').textContent = formatMoney(total);
 }
 
 function updatePurchaseItem(index, field, value) {
-    purchaseCart[index][field] = field === 'qty' || field === 'buyPrice' ? parseFloat(value) : value;
+    const numericFields =['qty', 'basePrice', 'supplierDiscount', 'tax'];
+    if (field === 'selectedUnitId') {
+        purchaseCart[index][field] = value ? parseInt(value) : null;
+    } else if (numericFields.includes(field)) {
+        purchaseCart[index][field] = parseFloat(value) || 0;
+    } else {
+        purchaseCart[index][field] = numericFields.includes(field) ? parseFloat(value) : value;
+    }
     renderPurchaseCart();
 }
 
@@ -195,6 +246,7 @@ function clearPurchase() {
     purchaseCart = []
     selectedSupplier = null;
     document.getElementById('supplier-search').value = '';
+    document.getElementById('supplier-search').disabled = false;
     document.getElementById('selected-supplier').innerHTML = '';
     renderPurchaseCart();
 }
@@ -209,7 +261,13 @@ async function savePurchase() {
         return;
     }
 
-    const total = purchaseCart.reduce((sum, item) => sum + (item.qty * item.buyPrice), 0);
+    const total = purchaseCart.reduce((sum, item) => {
+        const discountAmount = item.discountType === 'percent'
+            ? item.basePrice * (item.supplierDiscount / 100)
+            : item.supplierDiscount;
+        const buyPrice = item.basePrice - discountAmount;
+        return sum + (item.qty * buyPrice) + item.tax;
+    }, 0);
 
     const payload = {
         purchase: {
@@ -218,13 +276,26 @@ async function savePurchase() {
             totalAmount: total,
             date: new Date().toISOString()
         },
-        items: purchaseCart.map(item => ({
-            product: { id: item.id },
-            quantity: item.qty,
-            buyPrice: item.buyPrice,
-            subtotal: item.qty * item.buyPrice,
-            expiryDate: item.expiryDate ? item.expiryDate + 'T00:00:00' : null
-        }))
+        items: purchaseCart.map(item => {
+            const discountAmount = item.discountType === 'percent'
+                ? item.basePrice * (item.supplierDiscount / 100)
+                : item.supplierDiscount;
+            const buyPrice = item.basePrice - discountAmount;
+            const itemSubtotal = (item.qty * buyPrice) + item.tax;
+
+            return {
+                product: { id: item.id },
+                productUnit: item.selectedUnitId ? { id: item.selectedUnitId } : null,
+                quantity: item.qty,
+                basePrice: item.basePrice,
+                supplierDiscount: item.supplierDiscount,
+                discountType: item.discountType,
+                buyPrice: buyPrice,
+                tax: item.tax,
+                subtotal: itemSubtotal,
+                expiryDate: item.expiryDate ? item.expiryDate + 'T00:00:00' : null
+            };
+        })
     };
 
     try {
