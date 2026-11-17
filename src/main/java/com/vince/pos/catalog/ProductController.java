@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.catalog;
 
-import com.vince.pos.model.Product;
-import com.vince.pos.service.ProductService;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;

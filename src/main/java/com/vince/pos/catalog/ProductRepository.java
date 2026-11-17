@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.catalog;
 
-import com.vince.pos.model.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.domain.Page;

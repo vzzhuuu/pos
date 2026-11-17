@@ -1,10 +1,6 @@
-package com.vince.pos.service;
+package com.vince.pos.catalog;
 
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.Category;
-import com.vince.pos.model.Product;
-import com.vince.pos.repository.CategoryRepository;
-import com.vince.pos.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

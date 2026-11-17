@@ -1,7 +1,7 @@
 package com.vince.pos.controller;
 
-import com.vince.pos.model.Product;
-import com.vince.pos.repository.ProductRepository;
+import com.vince.pos.catalog.Product;
+import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.repository.SaleItemRepository;
 import com.vince.pos.settings.SettingsRepository;
 import org.springframework.security.access.prepost.PreAuthorize;

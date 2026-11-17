@@ -1,9 +1,6 @@
-package com.vince.pos.service;
+package com.vince.pos.catalog;
 
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.Product;
-import com.vince.pos.model.ProductUnit;
-import com.vince.pos.repository.ProductUnitRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

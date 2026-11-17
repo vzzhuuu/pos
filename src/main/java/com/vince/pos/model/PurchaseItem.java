@@ -1,6 +1,8 @@
 package com.vince.pos.model;
 
 
+import com.vince.pos.catalog.Product;
+import com.vince.pos.catalog.ProductUnit;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

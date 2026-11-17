@@ -1,5 +1,9 @@
 package com.vince.pos.config;
 
+import com.vince.pos.catalog.Category;
+import com.vince.pos.catalog.CategoryRepository;
+import com.vince.pos.catalog.Product;
+import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.dto.PurchaseRequestDTO;
 import com.vince.pos.model.*;
 import com.vince.pos.repository.*;

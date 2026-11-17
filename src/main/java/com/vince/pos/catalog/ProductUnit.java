@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.catalog;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
