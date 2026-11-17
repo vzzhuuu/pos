@@ -1,6 +1,6 @@
 package com.vince.pos.purchasing;
 
-import com.vince.pos.model.User;
+import com.vince.pos.identity.User;
 import com.vince.pos.partners.Supplier;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

@@ -1,7 +1,7 @@
 package com.vince.pos.inventory;
 
 import com.vince.pos.catalog.Product;
-import com.vince.pos.model.User;
+import com.vince.pos.identity.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

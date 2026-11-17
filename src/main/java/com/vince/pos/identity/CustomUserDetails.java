@@ -1,6 +1,5 @@
-package com.vince.pos.config;
+package com.vince.pos.identity;
 
-import com.vince.pos.model.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

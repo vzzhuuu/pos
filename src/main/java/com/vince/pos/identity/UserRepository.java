@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.identity;
 
-import com.vince.pos.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

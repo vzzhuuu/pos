@@ -1,8 +1,6 @@
-package com.vince.pos.service;
+package com.vince.pos.identity;
 
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.User;
-import com.vince.pos.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 

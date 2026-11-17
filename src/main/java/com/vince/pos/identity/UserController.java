@@ -1,8 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.identity;
 
-import com.vince.pos.config.CustomUserDetails;
-import com.vince.pos.model.User;
-import com.vince.pos.service.UserService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
