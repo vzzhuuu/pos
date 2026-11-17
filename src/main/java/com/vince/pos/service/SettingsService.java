@@ -34,6 +34,7 @@ public class SettingsService {
         existing.setLowStockDefaultThreshold(updated.getLowStockDefaultThreshold());
         existing.setReceiptFooter(updated.getReceiptFooter());
         existing.setReorderBufferDays(updated.getReorderBufferDays());
+        existing.setCurrencySymbol(updated.getCurrencySymbol());
         return settingsRepository.save(existing);
     }
 

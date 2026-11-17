@@ -20,6 +20,7 @@ function navigate(page) {
     document.getElementById('page-title').textContent = titles[page] || page;
 
     if (page === 'dashboard') renderDashboard();
+    else if (page === 'settings') renderSettings();
     else if (page === 'products') renderProducts();
     else if (page === 'categories') renderCategories();
     else if (page === 'suppliers') renderSuppliers();
