@@ -1,8 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.purchasing;
 
-import com.vince.pos.dto.PurchaseRequestDTO;
-import com.vince.pos.model.Purchase;
-import com.vince.pos.service.PurchaseService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 

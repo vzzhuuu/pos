@@ -1,10 +1,10 @@
 package com.vince.pos.controller;
 
 import com.vince.pos.sales.PaymentStatus;
-import com.vince.pos.model.PurchaseItem;
+import com.vince.pos.purchasing.PurchaseItem;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.sales.SaleItem;
-import com.vince.pos.repository.PurchaseItemRepository;
+import com.vince.pos.purchasing.PurchaseItemRepository;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.sales.SaleItemRepository;
 import org.springframework.format.annotation.DateTimeFormat;

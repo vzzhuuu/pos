@@ -1,7 +1,7 @@
 package com.vince.pos.inventory;
 
 import com.vince.pos.catalog.Product;
-import com.vince.pos.model.PurchaseItem;
+import com.vince.pos.purchasing.PurchaseItem;
 import com.vince.pos.partners.Supplier;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

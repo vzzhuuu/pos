@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.purchasing;
 
-import com.vince.pos.model.PurchaseItem;
-import com.vince.pos.service.PurchaseItemService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

@@ -1,7 +1,5 @@
-package com.vince.pos.dto;
+package com.vince.pos.purchasing;
 
-import com.vince.pos.model.Purchase;
-import com.vince.pos.model.PurchaseItem;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;

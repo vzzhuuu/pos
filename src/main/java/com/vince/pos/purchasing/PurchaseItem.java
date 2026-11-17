@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.purchasing;
 
 
 import com.vince.pos.catalog.Product;

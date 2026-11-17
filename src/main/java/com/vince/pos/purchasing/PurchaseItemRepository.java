@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.purchasing;
 
-import com.vince.pos.model.PurchaseItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

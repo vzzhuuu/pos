@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.purchasing;
 
-import com.vince.pos.model.Purchase;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
