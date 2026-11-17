@@ -1,7 +1,5 @@
-package com.vince.pos.service;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.SaleAdjustment;
-import com.vince.pos.repository.SaleAdjustmentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

@@ -1,12 +1,12 @@
 package com.vince.pos.controller;
 
-import com.vince.pos.model.PaymentStatus;
+import com.vince.pos.sales.PaymentStatus;
 import com.vince.pos.model.PurchaseItem;
-import com.vince.pos.model.Sale;
-import com.vince.pos.model.SaleItem;
+import com.vince.pos.sales.Sale;
+import com.vince.pos.sales.SaleItem;
 import com.vince.pos.repository.PurchaseItemRepository;
-import com.vince.pos.repository.SaleRepository;
-import com.vince.pos.repository.SaleItemRepository;
+import com.vince.pos.sales.SaleRepository;
+import com.vince.pos.sales.SaleItemRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;

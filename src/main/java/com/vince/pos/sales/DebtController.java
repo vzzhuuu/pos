@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.Debt;
-import com.vince.pos.service.DebtService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 

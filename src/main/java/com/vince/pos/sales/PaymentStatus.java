@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.sales;
 
 public enum PaymentStatus {
     SETTLED, PENDING, PARTIAL

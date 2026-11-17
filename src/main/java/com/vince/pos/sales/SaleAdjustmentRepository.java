@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.SaleAdjustment;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SaleAdjustmentRepository extends JpaRepository<SaleAdjustment, Long> {

@@ -1,10 +1,9 @@
-package com.vince.pos.repository;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.Debt;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
 public interface DebtRepository extends JpaRepository<Debt, Long> {
-    List<Debt>findByPaymentStatusNot(com.vince.pos.model.PaymentStatus status);
+    List<Debt>findByPaymentStatusNot(PaymentStatus status);
 }

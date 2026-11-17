@@ -1,7 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.PaymentStatus;
-import com.vince.pos.model.Sale;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

@@ -1,9 +1,7 @@
 package com.vince.pos.controller;
 
-import com.vince.pos.repository.DebtRepository;
+import com.vince.pos.sales.*;
 import com.vince.pos.repository.PurchaseItemRepository;
-import com.vince.pos.repository.SaleItemRepository;
-import com.vince.pos.repository.SaleRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -93,17 +91,17 @@ public class AnalyticsController {
 
     @GetMapping("/debt-aging")
     public Map<String, Object> getDebtAging() {
-        List<com.vince.pos.model.Debt> allDebts = debtRepository.findByPaymentStatusNot(com.vince.pos.model.PaymentStatus.SETTLED);
+        List<Debt> allDebts = debtRepository.findByPaymentStatusNot(PaymentStatus.SETTLED);
         LocalDateTime now = LocalDateTime.now();
 
-        Map<String, List<com.vince.pos.model.Debt>> buckets = new HashMap<>();
+        Map<String, List<Debt>> buckets = new HashMap<>();
         buckets.put("current", new java.util.ArrayList<>());
         buckets.put("0-30", new java.util.ArrayList<>());
         buckets.put("30-60", new java.util.ArrayList<>());
         buckets.put("60-90", new java.util.ArrayList<>());
         buckets.put("90+", new java.util.ArrayList<>());
 
-        for (com.vince.pos.model.Debt debt : allDebts) {
+        for (Debt debt : allDebts) {
             if (debt.getDueDate() == null) continue;
             long daysOverdue = java.time.temporal.ChronoUnit.DAYS.between(debt.getDueDate(), now);
 
@@ -115,8 +113,8 @@ public class AnalyticsController {
         }
 
         Map<String, Object> result = new HashMap<>();
-        for (Map.Entry<String, List<com.vince.pos.model.Debt>> entry : buckets.entrySet()) {
-            double total = entry.getValue().stream().mapToDouble(com.vince.pos.model.Debt::getAmountOwed).sum();
+        for (Map.Entry<String, List<Debt>> entry : buckets.entrySet()) {
+            double total = entry.getValue().stream().mapToDouble(Debt::getAmountOwed).sum();
             Map<String, Object> bucketInfo = new HashMap<>();
             bucketInfo.put("count", entry.getValue().size());
             bucketInfo.put("totalOwed", total);
@@ -172,8 +170,8 @@ public class AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
 
-        List<com.vince.pos.model.Sale> sales = saleRepository.findByDateBetween(start, end);
-        double totalTax = sales.stream().mapToDouble(com.vince.pos.model.Sale::getTax).sum();
+        List<Sale> sales = saleRepository.findByDateBetween(start, end);
+        double totalTax = sales.stream().mapToDouble(Sale::getTax).sum();
 
         Map<String, Object> result = new HashMap<>();
         result.put("totalTaxCollected", totalTax);

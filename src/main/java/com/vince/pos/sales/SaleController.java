@@ -1,10 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.sales;
 
-import com.vince.pos.dto.EditSaleRequestDTO;
-import com.vince.pos.dto.ReturnRequestDTO;
-import com.vince.pos.dto.SaleRequestDTO;
-import com.vince.pos.model.Sale;
-import com.vince.pos.service.SaleService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 

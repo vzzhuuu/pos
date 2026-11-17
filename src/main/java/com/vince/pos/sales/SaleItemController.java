@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.sales;
 
-import com.vince.pos.model.SaleItem;
-import com.vince.pos.service.SaleItemService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

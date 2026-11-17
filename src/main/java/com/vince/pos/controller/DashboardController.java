@@ -1,12 +1,12 @@
 package com.vince.pos.controller;
 
-import com.vince.pos.model.PaymentStatus;
+import com.vince.pos.sales.PaymentStatus;
 import com.vince.pos.catalog.Product;
-import com.vince.pos.model.Sale;
-import com.vince.pos.model.Debt;
+import com.vince.pos.sales.Sale;
+import com.vince.pos.sales.Debt;
 import com.vince.pos.catalog.ProductRepository;
-import com.vince.pos.repository.SaleRepository;
-import com.vince.pos.repository.DebtRepository;
+import com.vince.pos.sales.SaleRepository;
+import com.vince.pos.sales.DebtRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 

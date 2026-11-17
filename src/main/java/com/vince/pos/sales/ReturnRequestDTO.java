@@ -1,4 +1,4 @@
-package com.vince.pos.dto;
+package com.vince.pos.sales;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

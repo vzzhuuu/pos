@@ -1,6 +1,6 @@
-package com.vince.pos.model;
+package com.vince.pos.sales;
 
-import com.vince.pos.partners.Customer;
+import com.vince.pos.model.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -9,11 +9,11 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "debts")
+@Table(name = "sale_adjustments")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Debt {
+public class SaleAdjustment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -23,11 +23,9 @@ public class Debt {
     private Sale sale;
 
     @ManyToOne
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+    @JoinColumn(name = "user_id")
+    private User user;
 
-    private double amountOwed;
-    private double amountPaid;
-    private LocalDateTime dueDate;
-    private PaymentStatus paymentStatus;
+    private String reason;
+    private LocalDateTime adjustedAt = LocalDateTime.now();
 }

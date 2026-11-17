@@ -1,8 +1,6 @@
-package com.vince.pos.service;
+package com.vince.pos.sales;
 
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.Debt;
-import com.vince.pos.repository.DebtRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
