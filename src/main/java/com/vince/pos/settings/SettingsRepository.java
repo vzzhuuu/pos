@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.settings;
 
-import com.vince.pos.model.Settings;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SettingsRepository extends JpaRepository<Settings, Long> {

@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.settings;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
