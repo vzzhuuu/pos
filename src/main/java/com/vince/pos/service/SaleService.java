@@ -8,6 +8,8 @@ import com.vince.pos.dto.EditSaleRequestDTO;
 import com.vince.pos.dto.SaleRequestDTO;
 import com.vince.pos.dto.ReturnRequestDTO;
 import com.vince.pos.exception.ValidationException;
+import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.model.*;
 import com.vince.pos.repository.*;
 import org.springframework.stereotype.Service;

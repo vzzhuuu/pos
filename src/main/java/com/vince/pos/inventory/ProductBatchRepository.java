@@ -1,8 +1,8 @@
-package com.vince.pos.repository;
+package com.vince.pos.inventory;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import com.vince.pos.model.ProductBatch;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long> {

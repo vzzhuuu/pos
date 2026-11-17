@@ -1,8 +1,6 @@
-package com.vince.pos.service;
+package com.vince.pos.inventory;
 
 import com.vince.pos.exception.ValidationException;
-import com.vince.pos.model.StockAdjustment;
-import com.vince.pos.repository.StockAdjustmentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

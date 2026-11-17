@@ -1,7 +1,7 @@
 package com.vince.pos.controller;
 
-import com.vince.pos.model.ProductBatch;
-import com.vince.pos.repository.ProductBatchRepository;
+import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.inventory.ProductBatchRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 

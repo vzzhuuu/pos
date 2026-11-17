@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.inventory;
 
-import com.vince.pos.model.ProductBatch;
-import com.vince.pos.service.ProductBatchService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
