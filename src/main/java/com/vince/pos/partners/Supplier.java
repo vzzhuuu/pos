@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.partners;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -9,22 +9,16 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
 @Entity
-@Table(name = "customers")
+@Table(name = "suppliers")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Customer {
+public class Supplier {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
     private String phone;
     private String address;
-    private String taxFileNumber;
-    private double discountPercentage;
-    private CustomerType priceTier;
-    private LocalDateTime createdAt = LocalDateTime.now();
 }

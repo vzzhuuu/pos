@@ -1,7 +1,5 @@
-package com.vince.pos.controller;
+package com.vince.pos.partners;
 
-import com.vince.pos.model.Customer;
-import com.vince.pos.service.CustomerService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 

@@ -1,4 +1,4 @@
-package com.vince.pos.model;
+package com.vince.pos.partners;
 
 public enum CustomerType {
     RETAIL, WHOLESALE

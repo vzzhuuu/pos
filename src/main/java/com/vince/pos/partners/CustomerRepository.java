@@ -1,6 +1,5 @@
-package com.vince.pos.repository;
+package com.vince.pos.partners;
 
-import com.vince.pos.model.Customer;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {

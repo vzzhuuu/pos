@@ -6,6 +6,7 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.dto.PurchaseRequestDTO;
 import com.vince.pos.model.*;
+import com.vince.pos.partners.*;
 import com.vince.pos.repository.*;
 import com.vince.pos.service.PurchaseService;
 import org.springframework.boot.CommandLineRunner;

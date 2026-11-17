@@ -1,5 +1,6 @@
 package com.vince.pos.model;
 
+import com.vince.pos.partners.Supplier;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
