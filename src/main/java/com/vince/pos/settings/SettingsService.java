@@ -1,7 +1,5 @@
-package com.vince.pos.service;
+package com.vince.pos.settings;
 
-import com.vince.pos.settings.Settings;
-import com.vince.pos.settings.SettingsRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

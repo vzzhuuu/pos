@@ -1,6 +1,5 @@
 package com.vince.pos.settings;
 
-import com.vince.pos.service.SettingsService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
