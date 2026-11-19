@@ -1,4 +1,4 @@
-package com.vince.pos.exception;
+package com.vince.pos.shared.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

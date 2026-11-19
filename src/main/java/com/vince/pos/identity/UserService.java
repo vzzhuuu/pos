@@ -1,6 +1,6 @@
 package com.vince.pos.identity;
 
-import com.vince.pos.exception.ValidationException;
+import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 

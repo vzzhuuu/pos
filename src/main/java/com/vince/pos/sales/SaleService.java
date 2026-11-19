@@ -4,7 +4,7 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
-import com.vince.pos.exception.ValidationException;
+import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import org.springframework.stereotype.Service;

@@ -1,4 +1,4 @@
-package com.vince.pos.config;
+package com.vince.pos.bootstrap;
 
 import com.vince.pos.catalog.Category;
 import com.vince.pos.catalog.CategoryRepository;

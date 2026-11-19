@@ -1,4 +1,4 @@
-package com.vince.pos.exception;
+package com.vince.pos.shared.exception;
 
 public class ValidationException extends RuntimeException {
     public

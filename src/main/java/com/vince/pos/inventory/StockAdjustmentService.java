@@ -1,6 +1,6 @@
 package com.vince.pos.inventory;
 
-import com.vince.pos.exception.ValidationException;
+import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
