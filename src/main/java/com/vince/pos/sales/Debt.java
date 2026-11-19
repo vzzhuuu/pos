@@ -29,5 +29,7 @@ public class Debt {
     private double amountOwed;
     private double amountPaid;
     private LocalDateTime dueDate;
+
+    @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
 }

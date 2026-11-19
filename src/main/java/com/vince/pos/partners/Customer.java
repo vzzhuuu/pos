@@ -5,6 +5,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,6 +27,8 @@ public class Customer {
     private String address;
     private String taxFileNumber;
     private double discountPercentage;
+
+    @Enumerated(EnumType.STRING)
     private CustomerType priceTier;
     private LocalDateTime createdAt = LocalDateTime.now();
 }

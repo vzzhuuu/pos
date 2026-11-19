@@ -30,9 +30,13 @@ public class Sale {
     private double tax;
     private double discount;
     private double finalAmount;
+
+    @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
     private LocalDateTime date;
     private boolean isModified;
+
+    @Enumerated(EnumType.STRING)
     private PaymentTerm paymentTerm;
     private String saleCode;
 }

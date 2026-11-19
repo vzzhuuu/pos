@@ -13,12 +13,14 @@ import com.vince.pos.purchasing.PurchaseRequestDTO;
 import com.vince.pos.partners.*;
 import com.vince.pos.purchasing.PurchaseService;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Profile("dev")
 @Component
 public class DataSeeder implements CommandLineRunner {
 
