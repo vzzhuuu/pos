@@ -1,4 +1,4 @@
-package com.vince.pos.controller;
+package com.vince.pos.reporting;
 
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;

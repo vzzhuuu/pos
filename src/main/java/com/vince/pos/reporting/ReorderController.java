@@ -1,4 +1,4 @@
-package com.vince.pos.controller;
+package com.vince.pos.reporting;
 
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
