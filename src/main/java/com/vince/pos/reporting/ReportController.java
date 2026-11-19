@@ -7,10 +7,12 @@ import com.vince.pos.sales.SaleItem;
 import com.vince.pos.purchasing.PurchaseItemRepository;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.sales.SaleItemRepository;
+import com.vince.pos.shared.Money;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -107,13 +109,13 @@ public class ReportController {
 
         for (Object[] row : rows) {
             Map<String, Object> item = new HashMap<>();
-            double revenue = ((Number) row[2]).doubleValue();
-            double cost = ((Number) row[3]).doubleValue();
+            BigDecimal revenue = Money.of(row[2]);
+            BigDecimal cost = Money.of(row[3]);
             item.put("productName", row[0]);
             item.put("quantitySold", row[1]);
             item.put("revenue", revenue);
             item.put("cost", cost);
-            item.put("profit", revenue - cost);
+            item.put("profit", revenue.subtract(cost));
             result.add(item);
         }
 

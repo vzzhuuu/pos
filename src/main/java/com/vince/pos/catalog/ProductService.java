@@ -64,9 +64,9 @@ public class ProductService {
     }
 
     private void validateProduct(Product product) {
-        if (product.getPriceRetail() < 0)
+        if (product.getPriceRetail().signum() < 0)
             throw new ValidationException("Retail price cannot be negative");
-        if (product.getPriceWholesale() < 0)
+        if (product.getPriceWholesale().signum() < 0)
             throw new ValidationException("Wholesale price cannot be negative");
         if (product.getStock() < 0)
             throw new ValidationException("Stock cannot be negative on creation");

@@ -3,6 +3,7 @@ package com.vince.pos.catalog;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -29,7 +30,7 @@ public class ProductUnitService {
     private void validateProductUnit(ProductUnit unit) {
         if (unit.getConversionFactor() <= 0)
             throw new ValidationException("Conversion factor must be greater than 0");
-        if (unit.getOverridePrice() != null && unit.getOverridePrice() < 0)
+        if (unit.getOverridePrice() != null && unit.getOverridePrice().signum() < 0)
             throw new ValidationException("Price cannot be negative");
     }
 
@@ -53,12 +54,12 @@ public class ProductUnitService {
     }
 
     // Calculate effective price for a unit given customer tier
-    public double getEffectivePrice(ProductUnit unit, boolean isWholesale) {
+    public BigDecimal getEffectivePrice(ProductUnit unit, boolean isWholesale) {
         if (unit.getOverridePrice() != null) {
             return unit.getOverridePrice();
         }
         Product product = unit.getProduct();
-        double basePrice = isWholesale ? product.getPriceWholesale() : product.getPriceRetail();
-        return basePrice * unit.getConversionFactor();
+        BigDecimal basePrice = isWholesale ? product.getPriceWholesale() : product.getPriceRetail();
+        return basePrice.multiply(BigDecimal.valueOf(unit.getConversionFactor()));
     }
 }

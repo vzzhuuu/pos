@@ -99,9 +99,9 @@ public class PurchaseService {
     public void validatePurchaseItemData(PurchaseItem item) {
         if (item.getQuantity() <= 0)
             throw new ValidationException("Quantity must be greater than 0");
-        if (item.getBuyPrice() <= 0)
+        if (item.getBuyPrice().signum() <= 0)
             throw new ValidationException("Buy price cannot be negative");
-        if (item.getTax() < 0)
+        if (item.getTax().signum() < 0)
             throw new ValidationException("Tax cannot be negative");
     }
 }

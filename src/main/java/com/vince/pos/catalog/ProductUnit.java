@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "product_units")
 @Data
@@ -22,5 +24,5 @@ public class ProductUnit {
 
     private String unitName;
     private int conversionFactor;
-    private Double overridePrice;
+    private BigDecimal overridePrice;
 }

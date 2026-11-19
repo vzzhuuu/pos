@@ -51,9 +51,9 @@ public class PurchaseItemService {
     private void validatePurchaseItem(PurchaseItem item) {
         if (item.getQuantity() <= 0)
             throw new ValidationException("Quantity must be greater than 0");
-        if (item.getBuyPrice() < 0)
+        if (item.getBuyPrice().signum() < 0)
             throw new ValidationException("Buy price cannot be negative");
-        if (item.getSubtotal() < 0)
+        if (item.getSubtotal().signum() < 0)
             throw new ValidationException("Subtotal cannot be negative");
     }
 }

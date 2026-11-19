@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -26,10 +28,10 @@ public class Sale {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    private double total;
-    private double tax;
-    private double discount;
-    private double finalAmount;
+    private BigDecimal total = BigDecimal.ZERO;
+    private BigDecimal tax = BigDecimal.ZERO;
+    private BigDecimal discount = BigDecimal.ZERO;
+    private BigDecimal finalAmount = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;

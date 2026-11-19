@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -26,8 +27,8 @@ public class Debt {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    private double amountOwed;
-    private double amountPaid;
+    private BigDecimal amountOwed = BigDecimal.ZERO;
+    private BigDecimal amountPaid = BigDecimal.ZERO;
     private LocalDateTime dueDate;
 
     @Enumerated(EnumType.STRING)

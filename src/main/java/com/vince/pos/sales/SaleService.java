@@ -7,6 +7,7 @@ import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.shared.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
 
 @Service
 public class SaleService {
@@ -73,7 +75,6 @@ public class SaleService {
         saleRepository.deleteById(id);
     }
 
-    @Transactional
     private ProductBatch deductStock(Long productId, int quantity) {
         List<ProductBatch> batches = productBatchRepository
                 .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
@@ -152,7 +153,7 @@ public class SaleService {
             debt.setSale(sale);
             debt.setCustomer(sale.getCustomer());
             debt.setAmountOwed(sale.getFinalAmount());
-            debt.setAmountPaid(0);
+            debt.setAmountPaid(BigDecimal.ZERO);
             debt.setPaymentStatus(PaymentStatus.PENDING);
             debt.setDueDate(dueDate);
             debtRepository.save(debt);
@@ -195,17 +196,17 @@ public class SaleService {
         }
 
         // Reduce the sale item quantity and subtotal
-        double unitPrice = item.getUnitPrice();
+        BigDecimal unitPrice = item.getUnitPrice();
         item.setQuantity(item.getQuantity() - request.getReturnQuantity());
-        item.setSubtotal(item.getQuantity() * unitPrice - item.getDiscount());
+        item.setSubtotal(Money.round(unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())).subtract(item.getDiscount())));
         saleItemRepository.save(item);
 
         // Recalculate sale totals
         Sale sale = item.getSale();
         List<SaleItem> allItems = saleItemRepository.findBySaleId(sale.getId());
-        double newTotal = allItems.stream().mapToDouble(SaleItem::getSubtotal).sum();
+        BigDecimal newTotal = allItems.stream().map(SaleItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         sale.setTotal(newTotal);
-        sale.setFinalAmount(newTotal - sale.getDiscount() + sale.getTax());
+        sale.setFinalAmount(Money.round(newTotal.subtract(sale.getDiscount()).add(sale.getTax())));
         sale.setModified(true);
         saleRepository.save(sale);
 
@@ -294,7 +295,9 @@ public class SaleService {
             existing.setQuantity(newQty);
             existing.setUnitPrice(updatedItem.getUnitPrice());
             existing.setDiscount(updatedItem.getDiscount());
-            existing.setSubtotal(newQty * updatedItem.getUnitPrice() - updatedItem.getDiscount());
+            existing.setSubtotal(Money.round(updatedItem.getUnitPrice()
+                    .multiply(BigDecimal.valueOf(newQty))
+                    .subtract(updatedItem.getDiscount())));
             saleItemRepository.save(existing);
         }
 
@@ -313,9 +316,9 @@ public class SaleService {
 
         // Recalculate totals from final item list
         List<SaleItem> finalItems = saleItemRepository.findBySaleId(sale.getId());
-        double newTotal = finalItems.stream().mapToDouble(SaleItem::getSubtotal).sum();
+        BigDecimal newTotal = finalItems.stream().map(SaleItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         sale.setTotal(newTotal);
-        sale.setFinalAmount(newTotal - sale.getDiscount() + sale.getTax());
+        sale.setFinalAmount(Money.round(newTotal.subtract(sale.getDiscount()).add(sale.getTax())));
         sale.setModified(true);
         saleRepository.save(sale);
 
@@ -329,7 +332,6 @@ public class SaleService {
         return sale;
     }
 
-    @Transactional
     private void restoreToBatch(ProductBatch batch, int quantity) {
         if (batch == null) return;
         batch.setQuantityRemaining(batch.getQuantityRemaining() + quantity);
@@ -341,24 +343,24 @@ public class SaleService {
     }
 
     private void validateSale(Sale sale) {
-        if (sale.getDiscount() < 0)
+        if (sale.getDiscount().signum() < 0)
             throw new ValidationException("Sale discount cannot be negative");
-        if (sale.getTax() < 0)
+        if (sale.getTax().signum() < 0)
             throw new ValidationException("Tax cannot be negative");
-        if (sale.getDiscount() > sale.getTotal())
+        if (sale.getDiscount().compareTo(sale.getTotal()) > 0)
             throw new ValidationException("Total discount cannot exceed sale subtotal");
     }
 
     private void validateSaleItemData(SaleItem item) {
         if (item.getQuantity() < 0)
             throw new ValidationException("Quantity must be greater than 0");
-        if (item.getUnitPrice() < 0)
+        if (item.getUnitPrice().signum() < 0)
             throw new ValidationException("Unit price cannot be negative");
-        if (item.getDiscount() < 0)
+        if (item.getDiscount().signum() < 0)
             throw new ValidationException("Discount cannot be negative");
 
-        double itemTotal = item.getQuantity() * item.getUnitPrice();
-        if (item.getDiscount() > itemTotal)
+        BigDecimal itemTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        if (item.getDiscount().compareTo(itemTotal) > 0)
             throw new ValidationException("Discount cannot exceed item price for " +
                     (item.getProduct() != null ? item.getProduct().getName() : "item"));
     }

@@ -3,6 +3,7 @@ package com.vince.pos.partners;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -44,9 +45,9 @@ public class CustomerService {
     }
 
     private void validateCustomer(Customer customer) {
-        if (customer.getDiscountPercentage() < 0)
+        if (customer.getDiscountPercentage().signum() < 0)
             throw new ValidationException("Discount cannot be negative");
-        if (customer.getDiscountPercentage() > 100)
+        if (customer.getDiscountPercentage().compareTo(BigDecimal.valueOf(100)) > 0)
             throw new ValidationException("Discount percentage cannot exceed 100");
     }
 }

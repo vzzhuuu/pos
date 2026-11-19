@@ -3,6 +3,7 @@ package com.vince.pos.catalog;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -47,7 +48,7 @@ public class ProductUnitController {
     }
 
     @GetMapping("/{id}/price")
-    public double getEffectivePrice(@PathVariable Long id, @RequestParam boolean wholesale) {
+    public BigDecimal getEffectivePrice(@PathVariable Long id, @RequestParam boolean wholesale) {
         ProductUnit unit = productUnitService.getById(id);
         return productUnitService.getEffectivePrice(unit, wholesale);
     }

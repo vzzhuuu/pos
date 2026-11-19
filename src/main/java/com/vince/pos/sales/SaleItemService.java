@@ -48,9 +48,9 @@ public class SaleItemService {
     private void validateSaleItem(SaleItem item) {
         if (item.getQuantity() <= 0)
             throw new ValidationException("Quantity must be greater than 0");
-        if (item.getUnitPrice() < 0)
+        if (item.getUnitPrice().signum() < 0)
             throw new ValidationException("Unit price cannot be negative");
-        if (item.getDiscount() < 0)
+        if (item.getDiscount().signum() < 0)
             throw new ValidationException("Discount cannot be negative");
     }
 }

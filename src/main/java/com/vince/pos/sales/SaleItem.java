@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "sale_items")
 @Data
@@ -35,7 +37,7 @@ public class SaleItem {
     private ProductBatch batch;
 
     private int quantity;
-    private double unitPrice;
-    private double discount;
-    private double subtotal;
+    private BigDecimal unitPrice = BigDecimal.ZERO;
+    private BigDecimal discount = BigDecimal.ZERO;
+    private BigDecimal subtotal = BigDecimal.ZERO;
 }

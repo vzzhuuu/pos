@@ -10,6 +10,7 @@ import com.vince.pos.sales.DebtRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +41,9 @@ public class DashboardController {
 
         List<Sale> todaySales = saleRepository.findByDateBetween(startOfToday, endOfDay);
 
-        double revenue = todaySales.stream().mapToDouble(Sale::getFinalAmount).sum();
+        BigDecimal revenue = todaySales.stream()
+                .map(Sale::getFinalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("salesCount", todaySales.size());

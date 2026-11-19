@@ -5,6 +5,7 @@ import com.vince.pos.inventory.ProductBatchRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +31,9 @@ public class StockController {
     @GetMapping("/valuation")
     public Map<String, Object> getStockValuation() {
         List<ProductBatch> batches = productBatchRepository.findAll();
-        double totalValue = batches.stream()
-                .mapToDouble(b -> b.getQuantityRemaining() * b.getBuyPrice())
-                .sum();
+        BigDecimal totalValue = batches.stream()
+                .map(b -> b.getBuyPrice().multiply(BigDecimal.valueOf(b.getQuantityRemaining())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> result = new HashMap<>();
         result.put("totalValue", totalValue);

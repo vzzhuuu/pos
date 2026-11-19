@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -27,6 +28,6 @@ public class Purchase {
     @JoinColumn(name = "user_id")
     private User user;
 
-    private double totalAmount;
+    private BigDecimal totalAmount = BigDecimal.ZERO;
     private LocalDateTime date;
 }

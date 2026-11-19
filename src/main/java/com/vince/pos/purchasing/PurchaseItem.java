@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,11 +34,11 @@ public class PurchaseItem {
     private ProductUnit productUnit;
 
     private int quantity;
-    private double basePrice;
-    private double supplierDiscount;
+    private BigDecimal basePrice = BigDecimal.ZERO;
+    private BigDecimal supplierDiscount = BigDecimal.ZERO;
     private String discountType;
-    private double buyPrice;
-    private double tax;
-    private double subtotal;
+    private BigDecimal buyPrice = BigDecimal.ZERO;
+    private BigDecimal tax = BigDecimal.ZERO;
+    private BigDecimal subtotal = BigDecimal.ZERO;
     private LocalDateTime expiryDate;
 }

@@ -44,11 +44,11 @@ public class DebtService {
     }
 
     private void validateDebt(Debt debt) {
-        if (debt.getAmountOwed() < 0)
+        if (debt.getAmountOwed().signum() < 0)
             throw new ValidationException("Amount owed cannot be negative");
-        if (debt.getAmountPaid() < 0)
+        if (debt.getAmountPaid().signum() < 0)
             throw new ValidationException("Amount paid cannot be negative");
-        if (debt.getAmountPaid() > debt.getAmountOwed())
+        if (debt.getAmountPaid().compareTo(debt.getAmountOwed()) > 0)
             throw new ValidationException("Amount paid cannot exceed amount owed");
     }
 }

@@ -2,10 +2,13 @@ package com.vince.pos.reporting;
 
 import com.vince.pos.sales.*;
 import com.vince.pos.purchasing.PurchaseItemRepository;
+import com.vince.pos.shared.Money;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -36,18 +39,20 @@ public class AnalyticsController {
 
         List<Object[]> rows = saleItemRepository.getProfitByProduct(start, end);
 
-        double totalRevenue = 0;
-        double totalCost = 0;
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
         int totalQuantity = 0;
 
         for (Object[] row : rows) {
             totalQuantity += ((Number) row[1]).intValue();
-            totalRevenue += ((Number) row[2]).doubleValue();
-            totalCost += ((Number) row[3]).doubleValue();
+            totalRevenue = totalRevenue.add(Money.of(row[2]));
+            totalCost = totalCost.add(Money.of(row[3]));
         }
 
-        double totalProfit = totalRevenue - totalCost;
-        double profitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+        BigDecimal totalProfit = totalRevenue.subtract(totalCost);
+        BigDecimal profitMargin = totalRevenue.signum() > 0
+                ? totalProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
 
         Map<String, Object> result = new HashMap<>();
         result.put("totalRevenue", totalRevenue);
@@ -77,13 +82,13 @@ public class AnalyticsController {
         List<Map<String, Object>> result = new java.util.ArrayList<>();
         for (Object[] row : rows) {
             Map<String, Object> item = new HashMap<>();
-            double revenue = ((Number) row[2]).doubleValue();
-            double cost = ((Number) row[3]).doubleValue();
+            BigDecimal revenue = Money.of(row[2]);
+            BigDecimal cost = Money.of(row[3]);
             item.put(labelKey, row[0]);
             item.put("quantitySold", row[1]);
             item.put("revenue", revenue);
             item.put("cost", cost);
-            item.put("profit", revenue - cost);
+            item.put("profit", revenue.subtract(cost));
             result.add(item);
         }
         return result;
@@ -114,8 +119,9 @@ public class AnalyticsController {
 
         Map<String, Object> result = new HashMap<>();
         for (Map.Entry<String, List<Debt>> entry : buckets.entrySet()) {
-            double total = entry.getValue().stream().mapToDouble(Debt::getAmountOwed).sum();
-            Map<String, Object> bucketInfo = new HashMap<>();
+            BigDecimal total = entry.getValue().stream()
+                    .map(Debt::getAmountOwed)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);            Map<String, Object> bucketInfo = new HashMap<>();
             bucketInfo.put("count", entry.getValue().size());
             bucketInfo.put("totalOwed", total);
             bucketInfo.put("debts", entry.getValue());
@@ -171,7 +177,9 @@ public class AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
 
         List<Sale> sales = saleRepository.findByDateBetween(start, end);
-        double totalTax = sales.stream().mapToDouble(Sale::getTax).sum();
+        BigDecimal totalTax = sales.stream()
+                .map(Sale::getTax)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> result = new HashMap<>();
         result.put("totalTaxCollected", totalTax);

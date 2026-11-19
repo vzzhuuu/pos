@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -26,7 +27,7 @@ public class Customer {
     private String phone;
     private String address;
     private String taxFileNumber;
-    private double discountPercentage;
+    private BigDecimal discountPercentage = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     private CustomerType priceTier;

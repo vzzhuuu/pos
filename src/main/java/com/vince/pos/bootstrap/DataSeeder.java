@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -48,6 +49,10 @@ public class DataSeeder implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
     }
 
+    private static BigDecimal m(String value) {
+        return new BigDecimal(value);
+    }
+
     @Override
     public void run(String... args) {
         if (categoryRepository.count() > 0) return;
@@ -64,22 +69,20 @@ public class DataSeeder implements CommandLineRunner {
         Supplier supplier2 = supplierRepository.save(new Supplier(null, "Terry White", "0387654321", "Sydney"));
         Supplier supplier3 = supplierRepository.save(new Supplier(null, "Priceline", "0356789012", "Brisbane"));
 
-        // Customers
-        customerRepository.save(new Customer(null, "City Medical Centre", "0412111222", "Melbourne", "", 5.0, CustomerType.WHOLESALE, LocalDateTime.now()));
-        customerRepository.save(new Customer(null, "Bayside Clinic", "0413222333", "Sydney", "", 8.0, CustomerType.WHOLESALE, LocalDateTime.now()));
-        customerRepository.save(new Customer(null, "Walk-in", null, null, "", 0.0, CustomerType.RETAIL, LocalDateTime.now()));
+        customerRepository.save(new Customer(null, "City Medical Centre", "0412111222", "Melbourne", "", m("5"), CustomerType.WHOLESALE, LocalDateTime.now()));
+        customerRepository.save(new Customer(null, "Bayside Clinic", "0413222333", "Sydney", "", m("8"), CustomerType.WHOLESALE, LocalDateTime.now()));
+        customerRepository.save(new Customer(null, "Walk-in", null, null, "", m("0"), CustomerType.RETAIL, LocalDateTime.now()));
 
-        // Products (without stock - stock comes from purchases)
-        Product coke = productRepository.save(new Product(null, beverages, "Coca Cola 1.25L", "BEV0001", "bottle", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product chips = productRepository.save(new Product(null, snacks, "Smiths Chips BBQ", "SNK0002", "bag", 3.0, 2.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product milk = productRepository.save(new Product(null, dairy, "Full Cream Milk 2L", "DRY0003", "carton", 5.0, 4.0, 0, 10, true, 3, LocalDateTime.now()));
-        Product timtams = productRepository.save(new Product(null, snacks, "Tim Tams Original", "SNK0004", "pack", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product dettol = productRepository.save(new Product(null, cleaning, "Dettol Spray", "CLN0005", "bottle", 8.0, 6.0, 0, 10, true, 4, LocalDateTime.now()));
-        Product headshoulders = productRepository.save(new Product(null, personalCare, "Head & Shoulders", "PRC0006", "bottle", 10.0, 8.0, 0, 10, true, 4, LocalDateTime.now()));
-        Product sprite = productRepository.save(new Product(null, beverages, "Sprite 1.25L", "BEV0007", "bottle", 4.0, 3.0, 0, 10, true, 5, LocalDateTime.now()));
-        Product doritos = productRepository.save(new Product(null, snacks, "Doritos Cheese", "SNK0008", "bag", 3.5, 2.5, 0, 10, true, 5, LocalDateTime.now()));
-        Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", 6.0, 4.5, 0, 10, true, 3, LocalDateTime.now()));
-        Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", 5.0, 3.5, 0, 10, true, 4, LocalDateTime.now()));
+        Product coke = productRepository.save(new Product(null, beverages, "Coca Cola 1.25L", "BEV0001", "bottle", m("4.00"), m("3.00"), 0, 10, true, 5, LocalDateTime.now()));
+        Product chips = productRepository.save(new Product(null, snacks, "Smiths Chips BBQ", "SNK0002", "bag", m("3.00"), m("2.00"), 0, 10, true, 5, LocalDateTime.now()));
+        Product milk = productRepository.save(new Product(null, dairy, "Full Cream Milk 2L", "DRY0003", "carton", m("5.00"), m("4.00"), 0, 10, true, 3, LocalDateTime.now()));
+        Product timtams = productRepository.save(new Product(null, snacks, "Tim Tams Original", "SNK0004", "pack", m("4.00"), m("3.00"), 0, 10, true, 5, LocalDateTime.now()));
+        Product dettol = productRepository.save(new Product(null, cleaning, "Dettol Spray", "CLN0005", "bottle", m("8.00"), m("6.00"), 0, 10, true, 4, LocalDateTime.now()));
+        Product headshoulders = productRepository.save(new Product(null, personalCare, "Head & Shoulders", "PRC0006", "bottle", m("10.00"), m("8.00"), 0, 10, true, 4, LocalDateTime.now()));
+        Product sprite = productRepository.save(new Product(null, beverages, "Sprite 1.25L", "BEV0007", "bottle", m("4.00"), m("3.00"), 0, 10, true, 5, LocalDateTime.now()));
+        Product doritos = productRepository.save(new Product(null, snacks, "Doritos Cheese", "SNK0008", "bag", m("3.50"), m("2.50"), 0, 10, true, 5, LocalDateTime.now()));
+        Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", m("6.00"), m("4.50"), 0, 10, true, 3, LocalDateTime.now()));
+        Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", m("5.00"), m("3.50"), 0, 10, true, 4, LocalDateTime.now()));
 
         User admin = new User();
         admin.setUsername("admin");
@@ -89,30 +92,32 @@ public class DataSeeder implements CommandLineRunner {
         System.out.println("Created admin user with password hash: " + admin.getPassword());
 
         // Purchase batches for each product to establish stock
-        seedPurchase(supplier1, admin, coke, 50, 3.0);
-        seedPurchase(supplier1, admin, chips, 40, 2.0);
-        seedPurchase(supplier2, admin, milk, 30, 4.0);
-        seedPurchase(supplier2, admin, timtams, 35, 3.0);
-        seedPurchase(supplier3, admin, dettol, 20, 6.0);
-        seedPurchase(supplier3, admin, headshoulders, 25, 8.0);
-        seedPurchase(supplier1, admin, sprite, 50, 3.0);
-        seedPurchase(supplier1, admin, doritos, 40, 2.5);
-        seedPurchase(supplier2, admin, yogurt, 20, 4.5);
-        seedPurchase(supplier3, admin, handwash, 30, 3.5);
+        seedPurchase(supplier1, admin, coke, 50, m("3.00"));
+        seedPurchase(supplier1, admin, chips, 40, m("2.00"));
+        seedPurchase(supplier2, admin, milk, 30, m("4.00"));
+        seedPurchase(supplier2, admin, timtams, 35, m("3.00"));
+        seedPurchase(supplier3, admin, dettol, 20, m("6.00"));
+        seedPurchase(supplier3, admin, headshoulders, 25, m("8.00"));
+        seedPurchase(supplier1, admin, sprite, 50, m("3.00"));
+        seedPurchase(supplier1, admin, doritos, 40, m("2.50"));
+        seedPurchase(supplier2, admin, yogurt, 20, m("4.50"));
+        seedPurchase(supplier3, admin, handwash, 30, m("3.50"));
     }
 
-    private void seedPurchase(Supplier supplier, User user, Product product, int quantity, double buyPrice) {
+    private void seedPurchase(Supplier supplier, User user, Product product, int quantity, BigDecimal buyPrice) {
+        BigDecimal total = buyPrice.multiply(BigDecimal.valueOf(quantity));
+
         Purchase purchase = new Purchase();
         purchase.setSupplier(supplier);
         purchase.setUser(user);
-        purchase.setTotalAmount(quantity * buyPrice);
+        purchase.setTotalAmount(total);
         purchase.setDate(LocalDateTime.now().minusDays(30));
 
         PurchaseItem item = new PurchaseItem();
         item.setProduct(product);
         item.setQuantity(quantity);
         item.setBuyPrice(buyPrice);
-        item.setSubtotal(quantity * buyPrice);
+        item.setSubtotal(total);
         item.setExpiryDate(LocalDateTime.now().plusYears(1));
 
         PurchaseRequestDTO dto = new PurchaseRequestDTO(purchase, List.of(item));

@@ -9,6 +9,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "settings")
 @Data
@@ -19,7 +21,7 @@ public class Settings {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String shopName;
-    private double taxPercentage;
+    private BigDecimal taxPercentage  = BigDecimal.ZERO;
     private int lowStockDefaultThreshold;
     private String receiptFooter;
     private int reorderBufferDays = 2;

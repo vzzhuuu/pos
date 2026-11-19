@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,7 +35,7 @@ public class ProductBatch {
 
     private int quantity;
     private int quantityRemaining;
-    private double buyPrice;
+    private BigDecimal buyPrice = BigDecimal.ZERO;
     private LocalDateTime purchaseDate;
     private LocalDateTime expiryDate;
 }
