@@ -1,8 +1,10 @@
 package com.vince.pos.inventory;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.purchasing.PurchaseItem;
 import com.vince.pos.partners.Supplier;
+import com.vince.pos.shared.Views;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,9 +35,11 @@ public class ProductBatch {
     @JoinColumn(name = "purchase_item_id")
     private PurchaseItem purchaseItem;
 
+    @JsonView(Views.Admin.class)
+    private BigDecimal buyPrice = BigDecimal.ZERO;
+
     private int quantity;
     private int quantityRemaining;
-    private BigDecimal buyPrice = BigDecimal.ZERO;
     private LocalDateTime purchaseDate;
     private LocalDateTime expiryDate;
 }

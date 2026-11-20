@@ -42,6 +42,7 @@ public class ProductUnitController {
         productUnitService.delete(id);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/product/{productId}")
     public List<ProductUnit> getByProduct(@PathVariable Long productId) {
         return productUnitService.getByProductId(productId);

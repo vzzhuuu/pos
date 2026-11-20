@@ -1,8 +1,10 @@
 package com.vince.pos.sales;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.shared.Views;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -36,9 +38,11 @@ public class SaleItem {
     @JoinColumn(name = "batch_id")
     private ProductBatch batch;
 
+    @JsonView(Views.Admin.class)
+    private BigDecimal cost = BigDecimal.ZERO;
+
     private int quantity;
     private BigDecimal unitPrice = BigDecimal.ZERO;
     private BigDecimal discount = BigDecimal.ZERO;
     private BigDecimal subtotal = BigDecimal.ZERO;
-    private BigDecimal cost = BigDecimal.ZERO;
 }

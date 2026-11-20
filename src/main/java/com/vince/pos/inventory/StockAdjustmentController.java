@@ -1,10 +1,12 @@
 package com.vince.pos.inventory;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/api/stock_adjustments")
 public class StockAdjustmentController {
 

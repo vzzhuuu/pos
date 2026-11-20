@@ -1,10 +1,12 @@
 package com.vince.pos.purchasing;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/api/purchase_items")
 public class PurchaseItemController {
 

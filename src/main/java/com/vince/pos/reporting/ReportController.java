@@ -70,6 +70,7 @@ public class ReportController {
         return saleItemRepository.getFilteredSaleItemsFull(start, end, customerId, productId, categoryId, supplierId, isTaxed, paymentStatus);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/price-history")
     public List<SaleItem> getPriceHistory(
             @RequestParam Long productId,
