@@ -4,9 +4,8 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.inventory.*;
 import com.vince.pos.shared.exception.ValidationException;
-import com.vince.pos.inventory.ProductBatch;
-import com.vince.pos.inventory.ProductBatchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,15 +21,17 @@ public class PurchaseService {
     private final ProductBatchRepository productBatchRepository;
     private final ProductRepository productRepository;
     private final ProductUnitRepository productUnitRepository;
+    private final InventoryMovementRepository inventoryMovementRepository;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
-                           ProductUnitRepository productUnitRepository) {
+                           ProductUnitRepository productUnitRepository, InventoryMovementRepository inventoryMovementRepository) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
         this.productRepository = productRepository;
         this.productUnitRepository = productUnitRepository;
+        this.inventoryMovementRepository = inventoryMovementRepository;
     }
 
     public List<Purchase> getAll() {
@@ -83,6 +84,17 @@ public class PurchaseService {
             Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
             product.setStock(product.getStock() + baseUnitsQuantity);
             productRepository.save(product);
+
+            InventoryMovement movement = new InventoryMovement();
+            movement.setProduct(product);
+            movement.setBatch(batch);
+            movement.setMovementType(MovementType.PURCHASE);
+            movement.setQuantityChange(baseUnitsQuantity);
+            movement.setUnitCost(batch.getBuyPrice());
+            movement.setReferenceType("PURCHASE_ITEM");
+            movement.setReferenceId(item.getId());
+            movement.setUser(purchase.getUser());
+            inventoryMovementRepository.save(movement);
         }
         return purchase;
     }

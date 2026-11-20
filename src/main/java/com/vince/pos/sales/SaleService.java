@@ -4,9 +4,8 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.inventory.*;
 import com.vince.pos.shared.exception.ValidationException;
-import com.vince.pos.inventory.ProductBatch;
-import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.shared.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +26,8 @@ public class SaleService {
     private final ProductBatchRepository productBatchRepository;
     private final ProductUnitRepository productUnitRepository;
     private final DebtRepository debtRepository;
+    private final SaleItemAllocationRepository saleItemAllocationRepository;
+    private final InventoryMovementRepository inventoryMovementRepository;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
@@ -34,7 +35,9 @@ public class SaleService {
                        ProductRepository productRepository,
                        ProductBatchRepository productBatchRepository,
                        ProductUnitRepository productUnitRepository,
-                       DebtRepository debtRepository) {
+                       DebtRepository debtRepository,
+                       SaleItemAllocationRepository saleItemAllocationRepository,
+                       InventoryMovementRepository inventoryMovementRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.saleAdjustmentRepository = saleAdjustmentRepository;
@@ -42,6 +45,8 @@ public class SaleService {
         this.productBatchRepository = productBatchRepository;
         this.productUnitRepository = productUnitRepository;
         this.debtRepository = debtRepository;
+        this.saleItemAllocationRepository = saleItemAllocationRepository;
+        this.inventoryMovementRepository = inventoryMovementRepository;
     }
 
     public List<Sale> getAll() {
@@ -75,34 +80,60 @@ public class SaleService {
         saleRepository.deleteById(id);
     }
 
-    private ProductBatch deductStock(Long productId, int quantity) {
-        List<ProductBatch> batches = productBatchRepository
-                .findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(productId, 0);
-        int remaining = quantity;
-        ProductBatch firstBatchUsed = null;
+    // Loads the full unit (the JSON only carries its id) and returns how many base units one sold unit is.
+    private int resolveConversionFactor(SaleItem item) {
+        if (item.getProductUnit() == null || item.getProductUnit().getId() == null) return 1;
+        ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
+        item.setProductUnit(fullUnit);
+        return fullUnit.getConversionFactor();
+    }
 
+    // Takes `quantity` base units for a sale line from sellable batches, earliest expiry first (FEFO).
+    // Writes one allocation (batch, quantity, cost) and one ledger movement per batch used.
+    // Blocks the sale if there isn't enough unexpired stock. The item must already be saved.
+    private void allocateStock(SaleItem item, int quantity) {
+        Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
+        List<ProductBatch> batches = productBatchRepository
+                .findSellableBatchesFefo(product.getId(), LocalDateTime.now());
+
+        int available = batches.stream().mapToInt(ProductBatch::getQuantityRemaining).sum();
+        if (available < quantity) {
+            throw new ValidationException("Not enough stock for " + product.getName()
+                    + ": need " + quantity + ", only " + available + " available (expired stock excluded)");
+        }
+
+        int remaining = quantity;
         for (ProductBatch batch : batches) {
             if (remaining <= 0) break;
 
-            if (firstBatchUsed == null) firstBatchUsed =batch;
-
-            int deduct = Math.min(remaining, batch.getQuantityRemaining());
-            batch.setQuantityRemaining(batch.getQuantityRemaining() - deduct);
+            int take = Math.min(remaining, batch.getQuantityRemaining());
+            batch.setQuantityRemaining(batch.getQuantityRemaining() - take);
             productBatchRepository.save(batch);
-            remaining -= deduct;
+
+            saleItemAllocationRepository.save(
+                    new SaleItemAllocation(null, item, batch, take, batch.getBuyPrice()));
+            recordSaleMovement(product, batch, item, -take);
+
+            // Keep the older single-batch field pointing at the first batch used (returns still read it until Step C).
+            if (item.getBatch() == null) item.setBatch(batch);
+            remaining -= take;
         }
 
-        // Update total stock on product
-        Product product = productRepository.findById(productId).orElseThrow();
         product.setStock(product.getStock() - quantity);
         productRepository.save(product);
+    }
 
-        // Warn if stock goes negative (handles on frontend, but log it)
-        if (product.getStock() < 0) {
-            System.out.println("Warning: stock for product " + productId + " is negative");
-        }
-
-        return firstBatchUsed;
+    private void recordSaleMovement(Product product, ProductBatch batch, SaleItem item, int quantityChange) {
+        InventoryMovement movement = new InventoryMovement();
+        movement.setProduct(product);
+        movement.setBatch(batch);
+        movement.setMovementType(MovementType.SALE);
+        movement.setQuantityChange(quantityChange);
+        movement.setUnitCost(batch.getBuyPrice());
+        movement.setReferenceType("SALE_ITEM");
+        movement.setReferenceId(item.getId());
+        movement.setUser(item.getSale().getUser());
+        inventoryMovementRepository.save(movement);
     }
 
     @Transactional
@@ -134,16 +165,11 @@ public class SaleService {
         for (SaleItem item : request.getItems()) {
             item.setSale(sale);
 
-            int baseUnitsToDeduct = item.getQuantity();
-            if (item.getProductUnit() != null && item.getProductUnit().getId() != null) {
-                ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
-                baseUnitsToDeduct = item.getQuantity() * fullUnit.getConversionFactor();
-                item.setProductUnit(fullUnit);
-            }
+            int baseUnitsToDeduct = item.getQuantity() * resolveConversionFactor(item);
 
-            ProductBatch batchUsed = deductStock(item.getProduct().getId(), baseUnitsToDeduct);
-            item.setBatch(batchUsed);
-            saleItemRepository.save(item);
+            saleItemRepository.save(item);            // save first: allocations need the item's id
+            allocateStock(item, baseUnitsToDeduct);
+            saleItemRepository.save(item);            // saves the first-batch reference set above
         }
 
         // auto create debt if not settled
@@ -271,7 +297,8 @@ public class SaleService {
         // Handle removed items - restore full quantity to their batch
         for (Long itemId : request.getRemovedItemIds()) {
             SaleItem item = saleItemRepository.findById(itemId).orElseThrow();
-            restoreToBatch(item.getBatch(), item.getQuantity());
+            int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
+            restoreToBatch(item.getBatch(), item.getQuantity() * factor);
             saleItemRepository.delete(item);
         }
 
@@ -282,14 +309,14 @@ public class SaleService {
             int newQty = updatedItem.getQuantity();
             int delta = newQty - oldQty;
 
+            int factor = existing.getProductUnit() != null ? existing.getProductUnit().getConversionFactor() : 1;
+
             if (delta > 0) {
-                // Quantity increased - deduct the extra via FIFO
-                ProductBatch newBatch = deductStock(existing.getProduct().getId(), delta);
-                // Keep existing batch reference if already set, otherwise use the new one
-                if (existing.getBatch() == null) existing.setBatch(newBatch);
+                // Quantity increased: take the extra from stock, in base units
+                allocateStock(existing, delta * factor);
             } else if (delta < 0) {
-                // Quantity decreased - restore the difference to original batch
-                restoreToBatch(existing.getBatch(), -delta);
+                // Quantity decreased: put the difference back (reworked properly in Step C)
+                restoreToBatch(existing.getBatch(), -delta * factor);
             }
 
             existing.setQuantity(newQty);
@@ -303,8 +330,9 @@ public class SaleService {
 
         for (SaleItem newItem : request.getNewItems()) {
             newItem.setSale(sale);
-            ProductBatch batch = deductStock(newItem.getProduct().getId(), newItem.getQuantity());
-            newItem.setBatch(batch);
+            int baseUnits = newItem.getQuantity() * resolveConversionFactor(newItem);
+            saleItemRepository.save(newItem);
+            allocateStock(newItem, baseUnits);
             saleItemRepository.save(newItem);
         }
 
