@@ -16,11 +16,13 @@ public class SettingsController {
         this.settingsService = settingsService;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public List<Settings> getAll() {
         return settingsService.getAll();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public Settings getById(@PathVariable Long id) {
         return settingsService.getById(id);

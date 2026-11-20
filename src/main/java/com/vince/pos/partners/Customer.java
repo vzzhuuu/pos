@@ -1,5 +1,7 @@
 package com.vince.pos.partners;
 
+import com.fasterxml.jackson.annotation.JsonView;
+import com.vince.pos.shared.Views;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -26,6 +28,8 @@ public class Customer {
     private String name;
     private String phone;
     private String address;
+
+    @JsonView(Views.Admin.class)
     private String taxFileNumber;
     private BigDecimal discountPercentage = BigDecimal.ZERO;
 

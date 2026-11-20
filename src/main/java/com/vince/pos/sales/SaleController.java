@@ -26,6 +26,7 @@ public class SaleController {
         return saleService.getById(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public Sale post(@RequestBody Sale sale) {
         return saleService.create(sale);
