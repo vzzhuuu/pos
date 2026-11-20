@@ -4,8 +4,17 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long> {
     List<ProductBatch> findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAsc(Long productId, int quantityRemaining);
     List<ProductBatch> findByExpiryDateBeforeAndQuantityRemainingGreaterThan(LocalDateTime cutoff, int quantity);
+
+    @Query("SELECT b FROM ProductBatch b " +
+            "WHERE b.product.id = :productId AND b.quantityRemaining > 0 " +
+            "AND (b.expiryDate IS NULL OR b.expiryDate > :now) " +
+            "ORDER BY b.expiryDate ASC NULLS LAST, b.purchaseDate ASC")
+    List<ProductBatch> findSellableBatchesFefo(@Param("productId") Long productId,
+                                               @Param("now") LocalDateTime now);
 }

@@ -1,0 +1,5 @@
+package com.vince.pos.inventory;
+
+public enum MovementType {
+    PURCHASE, SALE, RETURN, ADJUSTMENT, SALE_EDIT
+}
