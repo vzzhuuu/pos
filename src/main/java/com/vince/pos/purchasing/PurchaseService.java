@@ -10,6 +10,8 @@ import com.vince.pos.inventory.ProductBatchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -55,9 +57,11 @@ public class PurchaseService {
             item.setPurchase(purchase);
 
             int baseUnitsQuantity = item.getQuantity();
+            int conversionFactor = 1;
             if (item.getProductUnit() != null && item.getProductUnit().getId() != null) {
                 ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
-                baseUnitsQuantity = item.getQuantity() * fullUnit.getConversionFactor();
+                conversionFactor = fullUnit.getConversionFactor();
+                baseUnitsQuantity = item.getQuantity() * conversionFactor;
                 item.setProductUnit(fullUnit);
             }
 
@@ -70,7 +74,7 @@ public class PurchaseService {
             batch.setPurchaseItem(item);
             batch.setQuantity(baseUnitsQuantity);
             batch.setQuantityRemaining(baseUnitsQuantity);
-            batch.setBuyPrice(item.getBuyPrice());
+            batch.setBuyPrice(item.getBuyPrice().divide(BigDecimal.valueOf(conversionFactor), 4, RoundingMode.HALF_UP));
             batch.setPurchaseDate(purchase.getDate());
             batch.setExpiryDate(item.getExpiryDate());
             productBatchRepository.save(batch);

@@ -11,10 +11,11 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
 
     @Query("SELECT si.product.name, SUM(si.quantity), SUM(si.subtotal) FROM SaleItem si " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
-            "GROUP BY si.product.id")
+            "GROUP BY si.product.id, si.product.name")
     List<Object[]> getSalesByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
-    @Query("SELECT si.product.id, SUM(si.quantity) FROM SaleItem si " +
+    @Query("SELECT si.product.id, SUM(si.quantity * COALESCE(pu.conversionFactor, 1)) FROM SaleItem si " +
+            "LEFT JOIN si.productUnit pu " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "GROUP BY si.product.id")
     List<Object[]> getQuantitySoldByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
@@ -24,25 +25,33 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "ORDER BY si.sale.date DESC")
     List<SaleItem> getPriceHistoryByProductAndCustomer(@Param("productId") Long productId, @Param("customerId") Long customerId);
 
-    @Query("SELECT si.product.name, SUM(si.quantity), " +
-            "SUM(si.subtotal), SUM(si.quantity * si.batch.buyPrice) " +
+    @Query("SELECT si.product.name, SUM(si.quantity), SUM(si.subtotal), " +
+            "SUM(si.quantity * COALESCE(pu.conversionFactor, 1) * b.buyPrice) " +
             "FROM SaleItem si " +
-            "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL " +
-            "GROUP BY si.product.id")
+            "JOIN si.batch b " +
+            "LEFT JOIN si.productUnit pu " +
+            "WHERE si.sale.date BETWEEN :start AND :end " +
+            "GROUP BY si.product.id, si.product.name")
     List<Object[]> getProfitByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     List<SaleItem> findBySaleId(Long saleId);
 
-    @Query("SELECT si.product.category.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.quantity * si.batch.buyPrice) " +
+    @Query("SELECT si.product.category.name, SUM(si.quantity), SUM(si.subtotal), " +
+            "SUM(si.quantity * COALESCE(pu.conversionFactor, 1) * b.buyPrice) " +
             "FROM SaleItem si " +
-            "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL " +
-            "GROUP BY si.product.category.id")
+            "JOIN si.batch b " +
+            "LEFT JOIN si.productUnit pu " +
+            "WHERE si.sale.date BETWEEN :start AND :end " +
+            "GROUP BY si.product.category.id, si.product.category.name")
     List<Object[]> getProfitByCategory(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
-    @Query("SELECT si.sale.customer.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.quantity * si.batch.buyPrice) " +
+    @Query("SELECT si.sale.customer.name, SUM(si.quantity), SUM(si.subtotal), " +
+            "SUM(si.quantity * COALESCE(pu.conversionFactor, 1) * b.buyPrice) " +
             "FROM SaleItem si " +
-            "WHERE si.sale.date BETWEEN :start AND :end AND si.batch IS NOT NULL AND si.sale.customer IS NOT NULL " +
-            "GROUP BY si.sale.customer.id")
+            "JOIN si.batch b " +
+            "LEFT JOIN si.productUnit pu " +
+            "WHERE si.sale.date BETWEEN :start AND :end AND si.sale.customer IS NOT NULL " +
+            "GROUP BY si.sale.customer.id, si.sale.customer.name")
     List<Object[]> getProfitByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("SELECT p.id, p.name, COALESCE(SUM(si.quantity), 0) FROM Product p " +
