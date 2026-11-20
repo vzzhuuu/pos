@@ -110,7 +110,7 @@ public class ReportController {
         for (Object[] row : rows) {
             Map<String, Object> item = new HashMap<>();
             BigDecimal revenue = Money.of(row[2]);
-            BigDecimal cost = Money.of(row[3]);
+            BigDecimal cost = Money.round(Money.of(row[3]));
             item.put("productName", row[0]);
             item.put("quantitySold", row[1]);
             item.put("revenue", revenue);

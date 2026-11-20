@@ -112,6 +112,7 @@ public class SaleService {
 
             saleItemAllocationRepository.save(
                     new SaleItemAllocation(null, item, batch, take, batch.getBuyPrice()));
+            item.setCost(item.getCost().add(batch.getBuyPrice().multiply(BigDecimal.valueOf(take))));
             recordMovement(product, batch, item, MovementType.SALE, -take);
 
             // Keep the older single-batch field pointing at the first batch used (returns still read it until Step C).
@@ -165,6 +166,7 @@ public class SaleService {
 
         for (SaleItem item : request.getItems()) {
             item.setSale(sale);
+            item.setCost(BigDecimal.ZERO);   // never trust a cost sent from the browser
 
             int baseUnitsToDeduct = item.getQuantity() * resolveConversionFactor(item);
 
@@ -342,6 +344,7 @@ public class SaleService {
 
         for (SaleItem newItem : request.getNewItems()) {
             newItem.setSale(sale);
+            newItem.setCost(BigDecimal.ZERO);   // never trust a cost sent from the browser
             int baseUnits = newItem.getQuantity() * resolveConversionFactor(newItem);
             saleItemRepository.save(newItem);
             allocateStock(newItem, baseUnits);
@@ -398,6 +401,8 @@ public class SaleService {
                 productBatchRepository.save(batch);
                 recordMovement(product, batch, item, type, portion);
                 restocked += portion;
+                // cost leaves the line only when stock really goes back; refunded expired goods stay a loss
+                item.setCost(item.getCost().subtract(allocation.getUnitCost().multiply(BigDecimal.valueOf(portion))));
             }
 
             allocation.setQuantity(allocation.getQuantity() - portion);

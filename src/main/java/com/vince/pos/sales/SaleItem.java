@@ -40,4 +40,5 @@ public class SaleItem {
     private BigDecimal unitPrice = BigDecimal.ZERO;
     private BigDecimal discount = BigDecimal.ZERO;
     private BigDecimal subtotal = BigDecimal.ZERO;
+    private BigDecimal cost = BigDecimal.ZERO;
 }

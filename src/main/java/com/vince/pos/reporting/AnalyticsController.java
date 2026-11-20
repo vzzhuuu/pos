@@ -46,7 +46,7 @@ public class AnalyticsController {
         for (Object[] row : rows) {
             totalQuantity += ((Number) row[1]).intValue();
             totalRevenue = totalRevenue.add(Money.of(row[2]));
-            totalCost = totalCost.add(Money.of(row[3]));
+            totalCost = totalCost.add(Money.round(Money.of(row[3])));
         }
 
         BigDecimal totalProfit = totalRevenue.subtract(totalCost);
@@ -83,7 +83,7 @@ public class AnalyticsController {
         for (Object[] row : rows) {
             Map<String, Object> item = new HashMap<>();
             BigDecimal revenue = Money.of(row[2]);
-            BigDecimal cost = Money.of(row[3]);
+            BigDecimal cost = Money.round(Money.of(row[3]));
             item.put(labelKey, row[0]);
             item.put("quantitySold", row[1]);
             item.put("revenue", revenue);
