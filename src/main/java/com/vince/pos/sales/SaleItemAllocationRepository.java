@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface SaleItemAllocationRepository extends JpaRepository<SaleItemAllocation, Long> {
     List<SaleItemAllocation> findBySaleItemId(Long saleItemId);
+    List<SaleItemAllocation> findBySaleItemIdOrderByIdDesc(Long saleItemId);
 }

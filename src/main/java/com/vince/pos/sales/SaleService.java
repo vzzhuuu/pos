@@ -112,7 +112,7 @@ public class SaleService {
 
             saleItemAllocationRepository.save(
                     new SaleItemAllocation(null, item, batch, take, batch.getBuyPrice()));
-            recordSaleMovement(product, batch, item, -take);
+            recordMovement(product, batch, item, MovementType.SALE, -take);
 
             // Keep the older single-batch field pointing at the first batch used (returns still read it until Step C).
             if (item.getBatch() == null) item.setBatch(batch);
@@ -123,11 +123,12 @@ public class SaleService {
         productRepository.save(product);
     }
 
-    private void recordSaleMovement(Product product, ProductBatch batch, SaleItem item, int quantityChange) {
+    private void recordMovement(Product product, ProductBatch batch, SaleItem item,
+                                MovementType type, int quantityChange) {
         InventoryMovement movement = new InventoryMovement();
         movement.setProduct(product);
         movement.setBatch(batch);
-        movement.setMovementType(MovementType.SALE);
+        movement.setMovementType(type);
         movement.setQuantityChange(quantityChange);
         movement.setUnitCost(batch.getBuyPrice());
         movement.setReferenceType("SALE_ITEM");
@@ -199,26 +200,26 @@ public class SaleService {
     public Sale processReturn(ReturnRequestDTO request) {
         SaleItem item = saleItemRepository.findById(request.getSaleItemId()).orElseThrow();
 
+        if (request.getReturnQuantity() <= 0) {
+            throw new ValidationException("Return quantity must be greater than 0");
+        }
         if (request.getReturnQuantity() > item.getQuantity()) {
             throw new ValidationException("Cannot return more than was sold");
         }
 
-        ProductBatch batch = item.getBatch();
-        boolean isExpired = batch != null && batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(LocalDateTime.now());
+        int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
+        int returnedBaseUnits = request.getReturnQuantity() * factor;
+
+        int restocked = restoreFromAllocations(item, returnedBaseUnits, MovementType.RETURN, true);
 
         String restockNote;
-        if (batch != null && !isExpired) {
-            // Restore stock to the batch
-            batch.setQuantityRemaining(batch.getQuantityRemaining() + request.getReturnQuantity());
-            productBatchRepository.save(batch);
-
-            Product product = item.getProduct();
-            product.setStock(product.getStock() + request.getReturnQuantity());
-            productRepository.save(product);
-
-            restockNote = "Restocked to batch " + batch.getId();
+        if (restocked == returnedBaseUnits) {
+            restockNote = "Restocked " + restocked + " units";
+        } else if (restocked == 0) {
+            restockNote = "Not restocked (expired batch or no batch record) - refund only";
         } else {
-            restockNote = batch == null ? "No batch reference - not restocked" : "Batch expired - refund only, not restocked";
+            restockNote = "Restocked " + restocked + " of " + returnedBaseUnits
+                    + " units (the rest came from expired batches) - refund only for those";
         }
 
         // Reduce the sale item quantity and subtotal
@@ -270,6 +271,18 @@ public class SaleService {
                 info.put("batchExpiryDate", null);
             }
 
+            List<Map<String, Object>> allocationInfos = saleItemAllocationRepository
+                    .findBySaleItemId(item.getId()).stream().map(a -> {
+                        Map<String, Object> ai = new HashMap<>();
+                        ai.put("batchId", a.getBatch().getId());
+                        ai.put("quantity", a.getQuantity());
+                        ai.put("batchExpiryDate", a.getBatch().getExpiryDate());
+                        ai.put("expired", a.getBatch().getExpiryDate() != null
+                                && a.getBatch().getExpiryDate().isBefore(LocalDateTime.now()));
+                        return ai;
+                    }).toList();
+            info.put("allocations", allocationInfos);
+
             return info;
         }).toList();
 
@@ -298,7 +311,7 @@ public class SaleService {
         for (Long itemId : request.getRemovedItemIds()) {
             SaleItem item = saleItemRepository.findById(itemId).orElseThrow();
             int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
-            restoreToBatch(item.getBatch(), item.getQuantity() * factor);
+            restoreFromAllocations(item, item.getQuantity() * factor, MovementType.SALE_EDIT, false);
             saleItemRepository.delete(item);
         }
 
@@ -315,8 +328,7 @@ public class SaleService {
                 // Quantity increased: take the extra from stock, in base units
                 allocateStock(existing, delta * factor);
             } else if (delta < 0) {
-                // Quantity decreased: put the difference back (reworked properly in Step C)
-                restoreToBatch(existing.getBatch(), -delta * factor);
+                restoreFromAllocations(existing, -delta * factor, MovementType.SALE_EDIT, false);
             }
 
             existing.setQuantity(newQty);
@@ -360,14 +372,46 @@ public class SaleService {
         return sale;
     }
 
-    private void restoreToBatch(ProductBatch batch, int quantity) {
-        if (batch == null) return;
-        batch.setQuantityRemaining(batch.getQuantityRemaining() + quantity);
-        productBatchRepository.save(batch);
+    // Puts `baseUnits` of a sale line back into the batches it came from, last-allocated first.
+// skipExpired = true is for customer returns: goods from an expired batch are refunded but not restocked.
+// Edits and removed lines pass false, because the goods never really left.
+// Allocations shrink by what was put back, so cost reports stay correct.
+// Returns how many base units were actually restocked.
+    private int restoreFromAllocations(SaleItem item, int baseUnits, MovementType type, boolean skipExpired) {
+        Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
+        List<SaleItemAllocation> allocations =
+                saleItemAllocationRepository.findBySaleItemIdOrderByIdDesc(item.getId());
+        LocalDateTime now = LocalDateTime.now();
 
-        Product product = batch.getProduct();
-        product.setStock(product.getStock() + quantity);
+        int remaining = baseUnits;
+        int restocked = 0;
+
+        for (SaleItemAllocation allocation : allocations) {
+            if (remaining <= 0) break;
+
+            int portion = Math.min(remaining, allocation.getQuantity());
+            ProductBatch batch = allocation.getBatch();
+            boolean expired = batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(now);
+
+            if (!(skipExpired && expired)) {
+                batch.setQuantityRemaining(batch.getQuantityRemaining() + portion);
+                productBatchRepository.save(batch);
+                recordMovement(product, batch, item, type, portion);
+                restocked += portion;
+            }
+
+            allocation.setQuantity(allocation.getQuantity() - portion);
+            if (allocation.getQuantity() == 0) {
+                saleItemAllocationRepository.delete(allocation);
+            } else {
+                saleItemAllocationRepository.save(allocation);
+            }
+            remaining -= portion;
+        }
+
+        product.setStock(product.getStock() + restocked);
         productRepository.save(product);
+        return restocked;
     }
 
     private void validateSale(Sale sale) {
