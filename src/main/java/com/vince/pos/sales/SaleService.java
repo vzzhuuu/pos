@@ -7,6 +7,8 @@ import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.inventory.*;
+import com.vince.pos.shared.DocumentNumberService;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.Money;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ public class SaleService {
     private final SaleItemAllocationRepository saleItemAllocationRepository;
     private final InventoryMovementRepository inventoryMovementRepository;
     private final AuditService auditService;
+    private final DocumentNumberService documentNumberService;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
@@ -41,7 +44,8 @@ public class SaleService {
                        DebtRepository debtRepository,
                        SaleItemAllocationRepository saleItemAllocationRepository,
                        InventoryMovementRepository inventoryMovementRepository,
-                       AuditService auditService) {
+                       AuditService auditService,
+                       DocumentNumberService documentNumberService) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.saleAdjustmentRepository = saleAdjustmentRepository;
@@ -52,6 +56,7 @@ public class SaleService {
         this.saleItemAllocationRepository = saleItemAllocationRepository;
         this.inventoryMovementRepository = inventoryMovementRepository;
         this.auditService = auditService;
+        this.documentNumberService = documentNumberService;
     }
 
     public List<Sale> getAll() {
@@ -150,22 +155,11 @@ public class SaleService {
             validateSaleItemData(item);
         }
 
-        // Generate sale code
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime startOfMonth = now.withDayOfMonth(1).toLocalDate().atStartOfDay();
-        LocalDateTime startOfNextMonth = startOfMonth.plusMonths(1);
-
-        String maxCode = saleRepository.getMaxSaleCodeThisMonth(startOfMonth, startOfNextMonth);
-        int nextNumber = 1;
-        if (maxCode != null) {
-            String[] parts = maxCode.split("-");
-            nextNumber = Integer.parseInt(parts[1]) + 1;
-        }
-
-        String saleCode = now.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
-                + "-" + String.format("%04d", nextNumber);
-
-        request.getSale().setSaleCode(saleCode);
+        // Number and status are decided by the server, never by the browser
+        Sale newSale = request.getSale();
+        newSale.setSaleCode(documentNumberService.nextSaleCode(LocalDateTime.now()));
+        newSale.setStatus(DocumentStatus.POSTED);
+        newSale.setReversalOfId(null);
 
         Sale sale = saleRepository.save(request.getSale());
 

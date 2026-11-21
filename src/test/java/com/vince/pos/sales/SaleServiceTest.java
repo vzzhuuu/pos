@@ -8,6 +8,8 @@ import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.shared.DocumentNumberService;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,7 @@ class SaleServiceTest {
     @Mock private SaleItemAllocationRepository saleItemAllocationRepository;
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
+    @Mock private DocumentNumberService documentNumberService;
 
     @InjectMocks private SaleService saleService;
 
@@ -170,5 +173,23 @@ class SaleServiceTest {
         assertThatThrownBy(() -> saleService.processReturn(new ReturnRequestDTO(1L, 10L, 4, "faulty")))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("more than was sold");
+    }
+
+    @Test
+    void newSalesAreAlwaysPostedWithTheNextNumberWhateverTheBrowserSent() {
+        stubSaleAndProduct();
+        when(documentNumberService.nextSaleCode(any(LocalDateTime.class))).thenReturn("20261121-0001");
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(batch(1, 10, "2.00")));
+
+        SaleRequestDTO request = requestFor(1);
+        request.getSale().setStatus(DocumentStatus.REVERSED);   // a cheating browser
+        request.getSale().setReversalOfId(99L);
+
+        Sale saved = saleService.createWithItems(request);
+
+        assertThat(saved.getSaleCode()).isEqualTo("20261121-0001");
+        assertThat(saved.getStatus()).isEqualTo(DocumentStatus.POSTED);
+        assertThat(saved.getReversalOfId()).isNull();
     }
 }

@@ -11,6 +11,7 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.shared.DocumentNumberService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +45,7 @@ class SaleServiceAdjustmentsTest {
     @Mock private SaleItemAllocationRepository saleItemAllocationRepository;
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
+    @Mock private DocumentNumberService documentNumberService;
 
     @InjectMocks private SaleService saleService;
 
