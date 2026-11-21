@@ -1,0 +1,148 @@
+package com.vince.pos.sales;
+
+import com.vince.pos.catalog.Product;
+import com.vince.pos.catalog.ProductRepository;
+import com.vince.pos.catalog.ProductUnit;
+import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.inventory.InventoryMovementRepository;
+import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.shared.exception.ValidationException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SaleServiceTest {
+
+    @Mock private SaleRepository saleRepository;
+    @Mock private SaleItemRepository saleItemRepository;
+    @Mock private SaleAdjustmentRepository saleAdjustmentRepository;
+    @Mock private ProductRepository productRepository;
+    @Mock private ProductBatchRepository productBatchRepository;
+    @Mock private ProductUnitRepository productUnitRepository;
+    @Mock private DebtRepository debtRepository;
+    @Mock private SaleItemAllocationRepository saleItemAllocationRepository;
+    @Mock private InventoryMovementRepository inventoryMovementRepository;
+
+    @InjectMocks private SaleService saleService;
+
+    private Product product;
+
+    @BeforeEach
+    void setUp() {
+        product = new Product();
+        product.setId(1L);
+        product.setName("Coca Cola 1.25L");
+        product.setStock(100);
+    }
+
+    private ProductBatch batch(long id, int remaining, String cost) {
+        ProductBatch b = new ProductBatch();
+        b.setId(id);
+        b.setProduct(product);
+        b.setQuantity(remaining);
+        b.setQuantityRemaining(remaining);
+        b.setBuyPrice(new BigDecimal(cost));
+        return b;
+    }
+
+    private SaleRequestDTO requestFor(int quantity) {
+        Sale sale = new Sale();
+        sale.setPaymentStatus(PaymentStatus.SETTLED);   // skips the debt logic
+
+        SaleItem item = new SaleItem();
+        item.setProduct(product);
+        item.setQuantity(quantity);
+        item.setUnitPrice(new BigDecimal("4.00"));
+
+        return new SaleRequestDTO(sale, List.of(item));
+    }
+
+    private void stubSaleAndProduct() {
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+    }
+
+    @Test
+    void sellsFromTheEarliestExpiringBatchFirstAndRecordsCost() {
+        stubSaleAndProduct();
+        ProductBatch soon = batch(1, 5, "2.00");
+        ProductBatch later = batch(2, 10, "3.00");
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(soon, later));
+
+        SaleRequestDTO request = requestFor(8);
+        saleService.createWithItems(request);
+
+        assertThat(soon.getQuantityRemaining()).isEqualTo(0);
+        assertThat(later.getQuantityRemaining()).isEqualTo(7);
+        assertThat(product.getStock()).isEqualTo(92);
+
+        ArgumentCaptor<SaleItemAllocation> captor = ArgumentCaptor.forClass(SaleItemAllocation.class);
+        verify(saleItemAllocationRepository, times(2)).save(captor.capture());
+        List<SaleItemAllocation> allocations = captor.getAllValues();
+        assertThat(allocations).extracting(SaleItemAllocation::getQuantity).containsExactly(5, 3);
+        assertThat(allocations).extracting(a -> a.getBatch().getId()).containsExactly(1L, 2L);
+
+        // 5 x 2.00 + 3 x 3.00
+        assertThat(request.getItems().get(0).getCost()).isEqualByComparingTo("19.00");
+    }
+
+    @Test
+    void rejectsASaleWhenThereIsNotEnoughSellableStock() {
+        stubSaleAndProduct();
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(batch(1, 5, "2.00")));
+
+        assertThatThrownBy(() -> saleService.createWithItems(requestFor(8)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("Not enough stock");
+
+        verify(productBatchRepository, never()).save(any());
+        verify(saleItemAllocationRepository, never()).save(any());
+        assertThat(product.getStock()).isEqualTo(100);
+    }
+
+    @Test
+    void sellingByTheCartonDeductsBaseUnits() {
+        stubSaleAndProduct();
+        ProductUnit carton = new ProductUnit();
+        carton.setId(7L);
+        carton.setConversionFactor(12);
+        when(productUnitRepository.findById(7L)).thenReturn(Optional.of(carton));
+
+        ProductBatch b = batch(1, 100, "1.00");
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(b));
+
+        SaleRequestDTO request = requestFor(2);              // 2 cartons
+        ProductUnit reference = new ProductUnit();           // the browser only sends the id
+        reference.setId(7L);
+        request.getItems().get(0).setProductUnit(reference);
+
+        saleService.createWithItems(request);
+
+        assertThat(b.getQuantityRemaining()).isEqualTo(76);  // 24 bottles taken
+        assertThat(product.getStock()).isEqualTo(76);
+        assertThat(request.getItems().get(0).getCost()).isEqualByComparingTo("24.00");
+    }
+}
