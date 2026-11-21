@@ -2,6 +2,7 @@ package com.vince.pos.reporting;
 
 import com.vince.pos.sales.*;
 import com.vince.pos.purchasing.PurchaseItemRepository;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.Money;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -176,7 +177,7 @@ public class AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
 
-        List<Sale> sales = saleRepository.findByDateBetween(start, end);
+        List<Sale> sales = saleRepository.findByDateBetweenAndStatus(start, end, DocumentStatus.POSTED);
         BigDecimal totalTax = sales.stream()
                 .map(Sale::getTax)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

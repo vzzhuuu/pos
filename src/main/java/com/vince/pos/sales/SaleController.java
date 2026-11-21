@@ -66,4 +66,10 @@ public class SaleController {
     public Sale editSale(@RequestBody EditSaleRequestDTO request) {
         return saleService.editSale(request);
     }
+
+    @PostMapping("/{id}/reverse")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> reverse(@PathVariable Long id, @RequestBody ReverseSaleRequestDTO request) {
+        return saleService.reverseSale(id, request.getReason());
+    }
 }

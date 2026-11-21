@@ -7,6 +7,7 @@ import com.vince.pos.sales.Debt;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.sales.DebtRepository;
+import com.vince.pos.shared.DocumentStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,7 +40,7 @@ public class DashboardController {
         LocalDateTime startOfToday = LocalDateTime.now().toLocalDate().atStartOfDay();
         LocalDateTime endOfDay = startOfToday.plusDays(1);
 
-        List<Sale> todaySales = saleRepository.findByDateBetween(startOfToday, endOfDay);
+        List<Sale> todaySales = saleRepository.findByDateBetweenAndStatus(startOfToday, endOfDay, DocumentStatus.POSTED);
 
         BigDecimal revenue = todaySales.stream()
                 .map(Sale::getFinalAmount)

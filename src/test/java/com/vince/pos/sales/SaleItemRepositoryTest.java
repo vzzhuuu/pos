@@ -3,6 +3,7 @@ package com.vince.pos.sales;
 import com.vince.pos.catalog.Category;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductUnit;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.Money;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,5 +113,24 @@ class SaleItemRepositoryTest {
 
         assertThat(rows).hasSize(1);
         assertThat(((Number) rows.get(0)[1]).intValue()).isEqualTo(27);
+    }
+
+    @Test
+    void reversedSalesDoNotCountInProfitOrQuantityReports() {
+        Product cola = product("Cola", category("Drinks"));
+        Sale posted = sale();
+        Sale reversed = sale();
+        reversed.setStatus(DocumentStatus.REVERSED);
+        line(posted, cola, null, 2, "8.00", "4.00");
+        line(reversed, cola, null, 10, "40.00", "20.00");
+        em.flush();
+
+        List<Object[]> profit = saleItemRepository.getProfitByProduct(start, end);
+        assertThat(profit).hasSize(1);
+        assertThat(((Number) profit.get(0)[1]).intValue()).isEqualTo(2);
+        assertThat(Money.of(profit.get(0)[2])).isEqualByComparingTo("8.00");
+
+        List<Object[]> quantity = saleItemRepository.getQuantitySoldByProduct(start, end);
+        assertThat(((Number) quantity.get(0)[1]).intValue()).isEqualTo(2);
     }
 }

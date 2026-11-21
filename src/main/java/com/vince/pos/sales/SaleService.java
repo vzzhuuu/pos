@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.math.BigDecimal;
+import java.util.Optional;
 
 @Service
 public class SaleService {
@@ -208,6 +209,8 @@ public class SaleService {
             throw new ValidationException("Cannot return more than was sold");
         }
 
+        requirePosted(item.getSale());
+
         int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
         int returnedBaseUnits = request.getReturnQuantity() * factor;
 
@@ -309,6 +312,7 @@ public class SaleService {
         }
 
         Sale sale = getById(request.getSaleId());
+        requirePosted(sale);
 
         // Handle removed items - restore full quantity to their batch
         for (Long itemId : request.getRemovedItemIds()) {
@@ -445,5 +449,61 @@ public class SaleService {
         if (item.getDiscount().compareTo(itemTotal) > 0)
             throw new ValidationException("Discount cannot exceed item price for " +
                     (item.getProduct() != null ? item.getProduct().getName() : "item"));
+    }
+
+    @Transactional
+    public Map<String, Object> reverseSale(Long saleId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ValidationException("A reason is required to reverse a sale");
+        }
+        Sale sale = getById(saleId);
+        if (sale.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted sale can be reversed");
+        }
+
+        // The sale never happened: everything goes back on the shelf, expired or not
+        for (SaleItem item : saleItemRepository.findBySaleId(saleId)) {
+            int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
+            restoreFromAllocations(item, item.getQuantity() * factor, MovementType.SALE_REVERSAL, false);
+            saleItemRepository.save(item);
+        }
+
+        // Money the shop now owes back to the customer
+        BigDecimal refundDue = BigDecimal.ZERO;
+        if (sale.getPaymentStatus() == PaymentStatus.SETTLED) {
+            refundDue = sale.getFinalAmount();
+        }
+        Optional<Debt> debt = debtRepository.findBySaleId(saleId);
+        if (debt.isPresent()) {
+            Debt d = debt.get();
+            refundDue = d.getAmountPaid();            // only what they already paid
+            d.setAmountOwed(d.getAmountPaid());       // nothing outstanding any more
+            d.setPaymentStatus(PaymentStatus.SETTLED);
+            debtRepository.save(d);
+        }
+
+        sale.setStatus(DocumentStatus.REVERSED);
+        saleRepository.save(sale);
+
+        SaleAdjustment adjustment = new SaleAdjustment();
+        adjustment.setSale(sale);
+        adjustment.setUser(sale.getUser());
+        adjustment.setReason("Sale reversed - " + reason);
+        saleAdjustmentRepository.save(adjustment);
+
+        auditService.record(AuditAction.SALE_REVERSED, "Sale", saleId, reason,
+                "Sale " + sale.getSaleCode() + " reversed, refund due " + refundDue);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("saleCode", sale.getSaleCode());
+        result.put("status", sale.getStatus());
+        result.put("refundDue", refundDue);
+        return result;
+    }
+
+    private void requirePosted(Sale sale) {
+        if (sale.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted sale can be changed");
+        }
     }
 }

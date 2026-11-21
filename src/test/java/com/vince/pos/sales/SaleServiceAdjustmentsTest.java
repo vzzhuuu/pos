@@ -12,6 +12,8 @@ import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.shared.DocumentNumberService;
+import com.vince.pos.shared.DocumentStatus;
+import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,14 +25,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SaleServiceAdjustmentsTest {
@@ -277,5 +278,114 @@ class SaleServiceAdjustmentsTest {
         assertThat(sale.getTotal()).isEqualByComparingTo("8.00");
         assertThat(sale.getDiscount()).isEqualByComparingTo("1.00");
         assertThat(sale.getFinalAmount()).isEqualByComparingTo("7.50");
+    }
+
+    // ---------- reversal ----------
+
+    @Test
+    void reversingPutsEveryUnitBackAndKeepsTheRecord() {
+        ProductBatch a = batch(1, 7, "2.00", now.plusDays(30));
+        ProductBatch b = batch(2, 8, "3.00", now.plusDays(60));
+        SaleItem line = soldLine(10, 5, "4.00", "12.00");
+        sale.setFinalAmount(new BigDecimal("20.00"));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+        givenAllocations(line, allocation(2, line, b, 2, "3.00"), allocation(1, line, a, 3, "2.00"));
+
+        Map<String, Object> result = saleService.reverseSale(100L, "wrong customer");
+
+        assertThat(a.getQuantityRemaining()).isEqualTo(10);
+        assertThat(b.getQuantityRemaining()).isEqualTo(10);
+        assertThat(product.getStock()).isEqualTo(95);
+        assertThat(sale.getStatus()).isEqualTo(DocumentStatus.REVERSED);
+        assertThat(line.getQuantity()).isEqualTo(5);                       // history still shows what was sold
+        assertThat((BigDecimal) result.get("refundDue")).isEqualByComparingTo("20.00");
+
+        ArgumentCaptor<InventoryMovement> movements = ArgumentCaptor.forClass(InventoryMovement.class);
+        verify(inventoryMovementRepository, times(2)).save(movements.capture());
+        assertThat(movements.getAllValues()).allSatisfy(m ->
+                assertThat(m.getMovementType()).isEqualTo(MovementType.SALE_REVERSAL));
+
+        verify(auditService).record(eq(AuditAction.SALE_REVERSED), eq("Sale"), eq(100L),
+                eq("wrong customer"), anyString());
+    }
+
+    @Test
+    void reversalNeedsAReason() {
+        assertThatThrownBy(() -> saleService.reverseSale(100L, "  "))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("reason");
+
+        verify(auditService, never()).record(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void aSaleCannotBeReversedTwice() {
+        sale.setStatus(DocumentStatus.REVERSED);
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+
+        assertThatThrownBy(() -> saleService.reverseSale(100L, "again"))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("posted");
+
+        verify(saleItemRepository, never()).findBySaleId(any());
+    }
+
+    @Test
+    void reversingACreditSaleClearsTheDebtAndOwesBackOnlyWhatWasPaid() {
+        sale.setPaymentStatus(PaymentStatus.PENDING);
+        sale.setFinalAmount(new BigDecimal("50.00"));
+        Debt debt = new Debt();
+        debt.setSale(sale);
+        debt.setAmountOwed(new BigDecimal("50.00"));
+        debt.setAmountPaid(new BigDecimal("20.00"));
+        debt.setPaymentStatus(PaymentStatus.PENDING);
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of());
+        when(debtRepository.findBySaleId(100L)).thenReturn(Optional.of(debt));
+
+        Map<String, Object> result = saleService.reverseSale(100L, "customer cancelled");
+
+        assertThat(debt.getAmountOwed()).isEqualByComparingTo("20.00");   // nothing left outstanding
+        assertThat(debt.getPaymentStatus()).isEqualTo(PaymentStatus.SETTLED);
+        assertThat((BigDecimal) result.get("refundDue")).isEqualByComparingTo("20.00");
+    }
+
+    @Test
+    void reversingAnUnpaidCreditSaleOwesNothingBack() {
+        sale.setPaymentStatus(PaymentStatus.PENDING);
+        sale.setFinalAmount(new BigDecimal("50.00"));
+        Debt debt = new Debt();
+        debt.setSale(sale);
+        debt.setAmountOwed(new BigDecimal("50.00"));
+        debt.setAmountPaid(BigDecimal.ZERO);
+        debt.setPaymentStatus(PaymentStatus.PENDING);
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of());
+        when(debtRepository.findBySaleId(100L)).thenReturn(Optional.of(debt));
+
+        Map<String, Object> result = saleService.reverseSale(100L, "customer cancelled");
+
+        assertThat(debt.getAmountOwed()).isEqualByComparingTo("0.00");
+        assertThat((BigDecimal) result.get("refundDue")).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    void aReversedSaleCannotBeReturnedAgainstOrEdited() {
+        sale.setStatus(DocumentStatus.REVERSED);
+        SaleItem line = soldLine(10, 2, "4.00", "4.00");
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+
+        assertThatThrownBy(() -> saleService.processReturn(new ReturnRequestDTO(100L, 10L, 1, "x")))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("posted");
+
+        assertThatThrownBy(() -> saleService.editSale(new EditSaleRequestDTO(
+                100L, updatedSale("0.00", "0.00", "0.00"), List.of(), List.of(), List.of())))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("posted");
+
+        verify(productBatchRepository, never()).save(any());
     }
 }

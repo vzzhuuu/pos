@@ -6,5 +6,6 @@ public enum AuditAction {
     STOCK_ADJUSTED,
     USER_CREATED,
     USER_UPDATED,
-    SETTINGS_CHANGED
+    SETTINGS_CHANGED,
+    SALE_REVERSED
 }

@@ -7,6 +7,7 @@ import com.vince.pos.sales.SaleItem;
 import com.vince.pos.purchasing.PurchaseItemRepository;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.sales.SaleItemRepository;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.Money;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -40,7 +41,7 @@ public class ReportController {
     public List<Sale> getSalesByPeriod(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
-        return saleRepository.findByDateBetween(start, end);
+        return saleRepository.findByDateBetweenAndStatus(start, end, DocumentStatus.POSTED);
     }
 
     @GetMapping("/by-product")
