@@ -1,5 +1,7 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
@@ -28,6 +30,7 @@ public class SaleService {
     private final DebtRepository debtRepository;
     private final SaleItemAllocationRepository saleItemAllocationRepository;
     private final InventoryMovementRepository inventoryMovementRepository;
+    private final AuditService auditService;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
@@ -37,7 +40,8 @@ public class SaleService {
                        ProductUnitRepository productUnitRepository,
                        DebtRepository debtRepository,
                        SaleItemAllocationRepository saleItemAllocationRepository,
-                       InventoryMovementRepository inventoryMovementRepository) {
+                       InventoryMovementRepository inventoryMovementRepository,
+                       AuditService auditService) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.saleAdjustmentRepository = saleAdjustmentRepository;
@@ -47,6 +51,7 @@ public class SaleService {
         this.debtRepository = debtRepository;
         this.saleItemAllocationRepository = saleItemAllocationRepository;
         this.inventoryMovementRepository = inventoryMovementRepository;
+        this.auditService = auditService;
     }
 
     public List<Sale> getAll() {
@@ -246,6 +251,8 @@ public class SaleService {
         adjustment.setReason("Return: " + request.getReturnQuantity() + "x " + item.getProduct().getName()
                 + " - " + restockNote + " - " + request.getReason());
         saleAdjustmentRepository.save(adjustment);
+        auditService.record(AuditAction.SALE_RETURNED, "Sale", sale.getId(), request.getReason(),
+                request.getReturnQuantity() + "x " + item.getProduct().getName() + " - " + restockNote);
 
         return sale;
     }
@@ -371,6 +378,10 @@ public class SaleService {
         adjustment.setUser(sale.getUser());
         adjustment.setReason("Sale manually edited by staff");
         saleAdjustmentRepository.save(adjustment);
+        auditService.record(AuditAction.SALE_EDITED, "Sale", sale.getId(), null,
+                "removed " + request.getRemovedItemIds().size()
+                        + ", changed " + request.getUpdatedItems().size()
+                        + ", added " + request.getNewItems().size() + " lines");
 
         return sale;
     }

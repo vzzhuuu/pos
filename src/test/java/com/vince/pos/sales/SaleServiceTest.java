@@ -1,5 +1,6 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.audit.AuditService;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
@@ -42,6 +43,7 @@ class SaleServiceTest {
     @Mock private DebtRepository debtRepository;
     @Mock private SaleItemAllocationRepository saleItemAllocationRepository;
     @Mock private InventoryMovementRepository inventoryMovementRepository;
+    @Mock private AuditService auditService;
 
     @InjectMocks private SaleService saleService;
 

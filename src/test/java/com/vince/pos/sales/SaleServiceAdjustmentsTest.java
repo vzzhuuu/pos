@@ -1,5 +1,7 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
@@ -23,8 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,6 +43,7 @@ class SaleServiceAdjustmentsTest {
     @Mock private DebtRepository debtRepository;
     @Mock private SaleItemAllocationRepository saleItemAllocationRepository;
     @Mock private InventoryMovementRepository inventoryMovementRepository;
+    @Mock private AuditService auditService;
 
     @InjectMocks private SaleService saleService;
 
@@ -144,6 +146,9 @@ class SaleServiceAdjustmentsTest {
         ArgumentCaptor<SaleAdjustment> adjustment = ArgumentCaptor.forClass(SaleAdjustment.class);
         verify(saleAdjustmentRepository).save(adjustment.capture());
         assertThat(adjustment.getValue().getReason()).contains("Return").contains("faulty");
+
+        verify(auditService).record(eq(AuditAction.SALE_RETURNED), eq("Sale"), eq(100L),
+                eq("faulty"), anyString());
     }
 
     @Test
