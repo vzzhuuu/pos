@@ -145,4 +145,28 @@ class SaleServiceTest {
         assertThat(product.getStock()).isEqualTo(76);
         assertThat(request.getItems().get(0).getCost()).isEqualByComparingTo("24.00");
     }
+
+    @Test
+    void returnOfZeroOrLessIsRejected() {
+        SaleItem sold = new SaleItem();
+        sold.setId(10L);
+        sold.setQuantity(3);
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(sold));
+
+        assertThatThrownBy(() -> saleService.processReturn(new ReturnRequestDTO(1L, 10L, 0, "changed mind")))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("greater than 0");
+    }
+
+    @Test
+    void cannotReturnMoreThanWasSold() {
+        SaleItem sold = new SaleItem();
+        sold.setId(10L);
+        sold.setQuantity(3);
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(sold));
+
+        assertThatThrownBy(() -> saleService.processReturn(new ReturnRequestDTO(1L, 10L, 4, "faulty")))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("more than was sold");
+    }
 }

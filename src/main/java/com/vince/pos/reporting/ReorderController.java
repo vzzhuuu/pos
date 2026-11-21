@@ -42,7 +42,7 @@ public class ReorderController {
         }
 
         Map<Long, Integer> recentMap = new HashMap<>();
-        for (Object[] row : longTermSales) {
+        for (Object[] row : recentSales) {
             recentMap.put((Long) row[0], ((Number) row[1]).intValue());
         }
 
