@@ -354,7 +354,7 @@ public class SaleService {
 // Edits and removed lines pass false, because the goods never really left.
 // Allocations shrink by what was put back, so cost reports stay correct.
 // Returns how many base units were actually restocked.
-    private int restoreFromAllocations(SaleItem it   em, int baseUnits, MovementType type, boolean skipExpired) {
+    private int restoreFromAllocations(SaleItem item, int baseUnits, MovementType type, boolean skipExpired) {
         Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
         List<SaleItemAllocation> allocations =
                 saleItemAllocationRepository.findBySaleItemIdOrderByIdDesc(item.getId());
