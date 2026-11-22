@@ -35,9 +35,16 @@ public class UserService {
 
     public User update(Long id, User updated) {
         User existing = getById(id);
-        existing.setPassword(passwordEncoder.encode(updated.getPassword()));
+        if (updated.getUsername() == null || updated.getUsername().trim().isEmpty())
+            throw new ValidationException("Username cannot be empty");
+        requireKnownRole(updated.getRole());
+
+        existing.setUsername(updated.getUsername().trim());
         existing.setRole(updated.getRole());
-        existing.setUsername(updated.getUsername());
+        // A blank password means "leave it as it is"
+        if (updated.getPassword() != null && !updated.getPassword().trim().isEmpty()) {
+            existing.setPassword(passwordEncoder.encode(updated.getPassword()));
+        }
         return userRepository.save(existing);
     }
 
