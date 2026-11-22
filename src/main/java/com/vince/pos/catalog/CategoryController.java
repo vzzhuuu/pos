@@ -26,19 +26,19 @@ public class CategoryController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public Category post(@RequestBody Category category) {
         return categoryService.create(category);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public Category put(@PathVariable Long id, @RequestBody Category category) {
         return categoryService.update(id, category);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public void delete(@PathVariable Long id) {
         categoryService.delete(id);
     }

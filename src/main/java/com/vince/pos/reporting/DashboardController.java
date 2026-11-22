@@ -19,7 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/dashboard")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('VIEW_REPORTS')")
 public class DashboardController {
 
     private final SaleRepository saleRepository;

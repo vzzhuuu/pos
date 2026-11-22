@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('VIEW_AUDIT_LOG')")
 @RequestMapping("/api/sale_adjustments")
 public class SaleAdjustmentController {
     private final SaleAdjustmentService saleAdjustmentService;

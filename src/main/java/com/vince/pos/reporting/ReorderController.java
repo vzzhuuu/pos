@@ -12,7 +12,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/reorder")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('VIEW_REPORTS')")
 public class ReorderController {
 
     private final ProductRepository productRepository;

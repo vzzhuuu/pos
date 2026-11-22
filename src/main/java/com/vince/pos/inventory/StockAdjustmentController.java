@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('ADJUST_STOCK')")
 @RequestMapping("/api/stock_adjustments")
 public class StockAdjustmentController {
 

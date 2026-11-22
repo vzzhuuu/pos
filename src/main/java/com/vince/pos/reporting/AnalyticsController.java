@@ -17,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/analytics")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('VIEW_REPORTS')")
 public class AnalyticsController {
 
     private final SaleItemRepository saleItemRepository;

@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('MANAGE_PURCHASES')")
 @RequestMapping("/api/purchase_items")
 public class PurchaseItemController {
 

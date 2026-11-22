@@ -78,14 +78,6 @@ public class SaleService {
         return saleRepository.findById(id).orElseThrow();
     }
 
-    public Sale create(Sale sale) {
-        return saleRepository.save(sale);
-    }
-
-    public void delete(Long id) {
-        saleRepository.deleteById(id);
-    }
-
     // Loads the full unit (the JSON only carries its id) and returns how many base units one sold unit is.
     private int resolveConversionFactor(SaleItem item) {
         if (item.getProductUnit() == null || item.getProductUnit().getId() == null) return 1;

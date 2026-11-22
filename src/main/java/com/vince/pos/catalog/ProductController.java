@@ -27,19 +27,19 @@ public class ProductController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public Product post(@RequestBody Product product) {
         return productService.create(product);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public Product put(@PathVariable Long id, @RequestBody Product product) {
         return productService.update(id, product);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
     public void delete(@PathVariable Long id) {
         productService.delete(id);
     }

@@ -25,19 +25,19 @@ public class CustomerController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_CUSTOMERS')")
     public Customer post(@RequestBody Customer customer) {
         return customerService.create(customer);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_CUSTOMERS')")
     public Customer put(@PathVariable Long id, @RequestBody Customer customer) {
         return customerService.update(id, customer);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('MANAGE_CUSTOMERS')")
     public void delete(@PathVariable Long id) {
         customerService.delete(id);
     }

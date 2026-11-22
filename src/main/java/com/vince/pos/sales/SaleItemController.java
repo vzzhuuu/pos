@@ -24,22 +24,4 @@ public class SaleItemController {
     public SaleItem getById(@PathVariable Long id) {
         return saleItemService.getById(id);
     }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping
-    public SaleItem post(@RequestBody SaleItem saleItem) {
-        return saleItemService.create(saleItem);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/{id}")
-    public SaleItem put(@PathVariable Long id, @RequestBody SaleItem saleItem) {
-        return saleItemService.update(id, saleItem);
-    }
-
-    @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        saleItemService.delete(id);
-    }
 }

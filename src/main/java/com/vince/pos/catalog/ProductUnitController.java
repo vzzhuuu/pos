@@ -8,7 +8,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/product_units")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
 public class ProductUnitController {
 
     private final ProductUnitService productUnitService;

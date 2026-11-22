@@ -26,18 +26,6 @@ public class SaleController {
         return saleService.getById(id);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping
-    public Sale post(@RequestBody Sale sale) {
-        return saleService.create(sale);
-    }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public void delete(@PathVariable Long id) {
-        saleService.delete(id);
-    }
-
     @PostMapping("/complete")
     public Sale createComplete(@RequestBody SaleRequestDTO request) {
         return saleService.createWithItems(request);
@@ -50,7 +38,7 @@ public class SaleController {
     }
 
     @PostMapping("/return")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SALE_RETURN')")
     public Sale processReturn(@RequestBody ReturnRequestDTO request) {
         return saleService.processReturn(request);
     }

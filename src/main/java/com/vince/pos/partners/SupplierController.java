@@ -6,7 +6,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('MANAGE_SUPPLIERS')")
 @RequestMapping("/api/suppliers")
 public class SupplierController {
 
@@ -27,19 +27,16 @@ public class SupplierController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public Supplier post(@RequestBody Supplier supplier) {
         return supplierService.create(supplier);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public Supplier put(@PathVariable Long id, @RequestBody Supplier supplier) {
         return supplierService.update(id, supplier);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         supplierService.delete(id);
     }

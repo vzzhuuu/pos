@@ -6,6 +6,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAuthority('MANAGE_PURCHASES')")
 @RequestMapping("/api/purchases")
 public class PurchaseController {
 
@@ -26,25 +27,21 @@ public class PurchaseController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
     public Purchase post(@RequestBody Purchase purchase) {
         return purchaseService.create(purchase);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public Purchase put(@PathVariable Long id, @RequestBody Purchase purchase) {
         return purchaseService.update(id, purchase);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {
         purchaseService.delete(id);
     }
 
     @PostMapping("/complete")
-    @PreAuthorize("hasRole('ADMIN')")
     public Purchase createComplete(@RequestBody PurchaseRequestDTO request) {
         return purchaseService.createWithItems(request);
     }
