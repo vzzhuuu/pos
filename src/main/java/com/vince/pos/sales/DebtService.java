@@ -1,17 +1,27 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
+import com.vince.pos.shared.DocumentStatus;
+import com.vince.pos.shared.Money;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class DebtService {
 
     private final DebtRepository debtRepository;
+    private final SaleRepository saleRepository;
+    private final AuditService auditService;
 
-    public DebtService(DebtRepository debtRepository) {
+    public DebtService(DebtRepository debtRepository, SaleRepository saleRepository, AuditService auditService) {
         this.debtRepository = debtRepository;
+        this.saleRepository = saleRepository;
+        this.auditService = auditService;
     }
 
     public List<Debt> getAll() {
@@ -22,33 +32,35 @@ public class DebtService {
         return debtRepository.findById(id).orElseThrow();
     }
 
-    public Debt create(Debt debt) {
-        validateDebt(debt);
-        return debtRepository.save(debt);
-    }
+    /** Records money received against a debt. The last payment settles the debt and its sale. */
+    @Transactional
+    public Debt recordPayment(Long debtId, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new ValidationException("Payment must be greater than 0");
+        }
+        Debt debt = getById(debtId);
+        Sale sale = debt.getSale();
+        if (sale.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("This sale was reversed, so nothing can be paid on it");
+        }
 
-    public Debt update(Long id, Debt updated) {
-        validateDebt(updated);
-        Debt existing = getById(id);
-        existing.setSale(updated.getSale());
-        existing.setCustomer(updated.getCustomer());
-        existing.setAmountOwed(updated.getAmountOwed());
-        existing.setAmountPaid(updated.getAmountPaid());
-        existing.setDueDate(updated.getDueDate());
-        existing.setPaymentStatus(updated.getPaymentStatus());
-        return debtRepository.save(existing);
-    }
+        BigDecimal payment = Money.round(amount);
+        BigDecimal remaining = debt.getAmountOwed().subtract(debt.getAmountPaid());
+        if (payment.compareTo(remaining) > 0) {
+            throw new ValidationException("Payment is more than the remaining balance");
+        }
 
-    public void delete(Long id) {
-        debtRepository.deleteById(id);
-    }
+        debt.setAmountPaid(debt.getAmountPaid().add(payment));
+        BigDecimal stillOwed = debt.getAmountOwed().subtract(debt.getAmountPaid());
+        if (stillOwed.signum() == 0) {
+            debt.setPaymentStatus(PaymentStatus.SETTLED);
+            sale.setPaymentStatus(PaymentStatus.SETTLED);
+            saleRepository.save(sale);
+        }
+        debtRepository.save(debt);
 
-    private void validateDebt(Debt debt) {
-        if (debt.getAmountOwed().signum() < 0)
-            throw new ValidationException("Amount owed cannot be negative");
-        if (debt.getAmountPaid().signum() < 0)
-            throw new ValidationException("Amount paid cannot be negative");
-        if (debt.getAmountPaid().compareTo(debt.getAmountOwed()) > 0)
-            throw new ValidationException("Amount paid cannot exceed amount owed");
+        auditService.record(AuditAction.DEBT_PAYMENT, "Debt", debtId, null,
+                "Received " + payment + " on sale " + sale.getSaleCode() + ", still owed " + stillOwed);
+        return debt;
     }
 }

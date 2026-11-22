@@ -7,5 +7,6 @@ public enum AuditAction {
     USER_CREATED,
     USER_UPDATED,
     SETTINGS_CHANGED,
-    SALE_REVERSED
+    SALE_REVERSED,
+    DEBT_PAYMENT,
 }

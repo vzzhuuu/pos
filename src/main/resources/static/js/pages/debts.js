@@ -62,7 +62,7 @@ function renderDebtsRows(data) {
             <td>${debt.dueDate}</td>
             <td>${debt.paymentStatus}</td>
             <td>
-                ${debt.paymentStatus !== 'SETTLED' ? `<button onclick="markDebtPaid(${debt.id}, ${debt.amountOwed}, ${debt.sale.id}, ${debt.customer.id})">Mark as Paid</button>` : ''}
+                ${debt.paymentStatus !== 'SETTLED' ? `<button onclick="recordDebtPayment(${debt.id}, ${(debt.amountOwed - debt.amountPaid).toFixed(2)})">Record Payment</button>` : ''}
             </td>
         </tr>
     `).join('');
@@ -82,31 +82,14 @@ function clearDebtsFilter() {
     renderDebtsRows(currentDebtsData);
 }
 
-async function markDebtPaid(id, amountOwed, saleId, customerId) {
-    if (confirm('Mark this debt as fully paid?')) {
-        await apiPut(`/api/debts/${id}`, {
-            sale: { id: saleId },
-            customer: { id: customerId },
-            amountOwed: amountOwed,
-            amountPaid: amountOwed,
-            dueDate: null,
-            paymentStatus: 'SETTLED'
-        });
-
-        // Update the linked sale's payment status
-        const sale = await apiGet(`/api/sales/${saleId}`);
-        await apiPut(`/api/sales/${saleId}`, {
-            user: sale.user,
-            customer: sale.customer,
-            total: sale.total,
-            tax: sale.tax,
-            discount: sale.discount,
-            finalAmount: sale.finalAmount,
-            paymentStatus: 'SETTLED',
-            paymentTerm: sale.paymentTerm,
-            date: sale.date
-        });
-
-        loadDebts();
+async function recordDebtPayment(id, remaining) {
+    const input = prompt(`Payment amount (remaining ${formatMoney(remaining)}):`, remaining);
+    if (input === null) return;               // cancelled
+    const amount = parseFloat(input);
+    if (!(amount > 0)) {
+        alert('Enter an amount greater than 0');
+        return;
     }
+    await apiPost(`/api/debts/${id}/payments`, { amount: amount });
+    loadDebts();
 }

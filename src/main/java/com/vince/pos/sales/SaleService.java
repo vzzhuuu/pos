@@ -72,21 +72,6 @@ public class SaleService {
         return saleRepository.save(sale);
     }
 
-    public Sale update(Long id, Sale updated) {
-        Sale existing = getById(id);
-        existing.setUser(updated.getUser());
-        existing.setCustomer(updated.getCustomer());
-        existing.setTotal(updated.getTotal());
-        existing.setTax(updated.getTax());
-        existing.setDiscount(updated.getDiscount());
-        existing.setFinalAmount(updated.getFinalAmount());
-        existing.setPaymentStatus(updated.getPaymentStatus());
-        existing.setDate(updated.getDate());
-        existing.setModified(true);
-        existing.setPaymentTerm(updated.getPaymentTerm());
-        return saleRepository.save(existing);
-    }
-
     public void delete(Long id) {
         saleRepository.deleteById(id);
     }

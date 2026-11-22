@@ -32,12 +32,6 @@ public class SaleController {
         return saleService.create(sale);
     }
 
-    @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public Sale put(@PathVariable Long id, @RequestBody Sale sale) {
-        return saleService.update(id, sale);
-    }
-
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public void delete(@PathVariable Long id) {

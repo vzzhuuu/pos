@@ -1,7 +1,7 @@
 package com.vince.pos.sales;
 
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -25,21 +25,9 @@ public class DebtController {
         return debtService.getById(id);
     }
 
-    @PostMapping
+    @PostMapping("/{id}/payments")
     @PreAuthorize("hasRole('ADMIN')")
-    public Debt post(@RequestBody Debt debt) {
-        return debtService.create(debt);
-    }
-
-    @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public Debt put(@PathVariable Long id, @RequestBody Debt debt) {
-        return debtService.update(id, debt);
-    }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public void delete(@PathVariable Long id) {
-        debtService.delete(id);
+    public Debt pay(@PathVariable Long id, @RequestBody DebtPaymentRequestDTO request) {
+        return debtService.recordPayment(id, request.getAmount());
     }
 }
