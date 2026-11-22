@@ -9,4 +9,5 @@ public enum AuditAction {
     SETTINGS_CHANGED,
     SALE_REVERSED,
     DEBT_PAYMENT,
+    ROLE_CHANGED,
 }
