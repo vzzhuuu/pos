@@ -12,6 +12,8 @@ import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.partners.Customer;
+import com.vince.pos.partners.CustomerRepository;
+import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
@@ -48,6 +50,8 @@ class SaleServiceAdjustmentsTest {
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
     @Mock private DocumentNumberService documentNumberService;
+    @Mock private CustomerRepository customerRepository;
+    @Mock private SettingsRepository settingsRepository;
 
     @InjectMocks private SaleService saleService;
 
@@ -378,6 +382,8 @@ class SaleServiceAdjustmentsTest {
     @Test
     void paymentsAlreadyMadeOnACreditSaleCarryOverToTheCorrectedSale() {
         Customer customer = new Customer();
+        customer.setId(1L);
+        when(customerRepository.findById(1L)).thenReturn(Optional.of(customer));
         sale.setCustomer(customer);
         sale.setPaymentStatus(PaymentStatus.PENDING);
         sale.setPaymentTerm(PaymentTerm.values()[0]);

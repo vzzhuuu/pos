@@ -318,8 +318,9 @@ async function changeUnit(index, unitId, contextId) {
 
 function updateCartItem(index, field, value, contextId) {
     const context = getContextById(contextId);
-    context.cart[index][field] = field === 'qty' || field === 'unitPrice' || field === 'discount'
-        ? parseFloat(value) : value;
+    context.cart[index][field] = field === 'qty'
+        ? Math.max(1, parseInt(value, 10) || 1)
+        : (field === 'unitPrice' || field === 'discount') ? parseFloat(value) : value;
 
     if (field === 'qty' && context.cart[index].qty > context.cart[index].stock) {
         if (!confirm(`Warning: stock is ${context.cart[index].stock}. Continue anyway?`)) {
@@ -427,6 +428,7 @@ async function saveSale() {
             paymentTerm: paymentTerm,
             date: new Date().toISOString()
         },
+        overallDiscount: overallDiscount,
         items: activeTab.cart.map(item => {
             const itemDiscountAmount = item.discountType === 'percent'
                 ? (item.qty * item.unitPrice) * (item.discount / 100)

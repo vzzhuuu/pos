@@ -7,6 +7,10 @@ import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.inventory.*;
+import com.vince.pos.partners.Customer;
+import com.vince.pos.partners.CustomerRepository;
+import com.vince.pos.settings.Settings;
+import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
@@ -32,6 +36,10 @@ public class SaleService {
     private final InventoryMovementRepository inventoryMovementRepository;
     private final AuditService auditService;
     private final DocumentNumberService documentNumberService;
+    private final CustomerRepository customerRepository;
+    private final SettingsRepository settingsRepository;
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
@@ -43,7 +51,9 @@ public class SaleService {
                        SaleItemAllocationRepository saleItemAllocationRepository,
                        InventoryMovementRepository inventoryMovementRepository,
                        AuditService auditService,
-                       DocumentNumberService documentNumberService) {
+                       DocumentNumberService documentNumberService,
+                       CustomerRepository customerRepository,
+                       SettingsRepository settingsRepository) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.saleAdjustmentRepository = saleAdjustmentRepository;
@@ -55,6 +65,8 @@ public class SaleService {
         this.inventoryMovementRepository = inventoryMovementRepository;
         this.auditService = auditService;
         this.documentNumberService = documentNumberService;
+        this.customerRepository = customerRepository;
+        this.settingsRepository = settingsRepository;
     }
 
     public List<Sale> getAll() {
@@ -133,10 +145,14 @@ public class SaleService {
 
     @Transactional
     public Sale createWithItems(SaleRequestDTO request) {
-        validateSale(request.getSale());
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            throw new ValidationException("A sale needs at least one item");
+        }
         for (SaleItem item : request.getItems()) {
             validateSaleItemData(item);
         }
+        priceSale(request.getSale(), request.getItems(), request.getOverallDiscount());
+        validateSale(request.getSale());
 
         // Number and status are decided by the server, never by the browser
         Sale newSale = request.getSale();
@@ -296,15 +312,10 @@ public class SaleService {
         Map<String, Object> reversal = reverseSale(request.getSaleId(), request.getReason());
         BigDecimal alreadyPaid = (BigDecimal) reversal.get("refundDue");
 
-        // Step 2: build the corrected sale. Totals come from the lines, never from the browser.
+        // Step 2: build the corrected sale. Prices and totals are worked out by createWithItems.
         List<SaleItem> items = request.getItems();
-        BigDecimal total = BigDecimal.ZERO;
         for (SaleItem item : items) {
             item.setId(null);   // always a brand new line
-            item.setSubtotal(Money.round(item.getUnitPrice()
-                    .multiply(BigDecimal.valueOf(item.getQuantity()))
-                    .subtract(item.getDiscount())));
-            total = total.add(item.getSubtotal());
         }
 
         Sale input = request.getUpdatedSale();
@@ -312,12 +323,8 @@ public class SaleService {
         replacement.setUser(original.getUser());
         replacement.setCustomer(original.getCustomer());
         replacement.setDate(original.getDate());
-        replacement.setDiscount(input.getDiscount());
-        replacement.setTax(input.getTax());
         replacement.setPaymentStatus(input.getPaymentStatus());
         replacement.setPaymentTerm(input.getPaymentTerm());
-        replacement.setTotal(total);
-        replacement.setFinalAmount(Money.round(total.subtract(input.getDiscount()).add(input.getTax())));
 
         Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items)));
         created.setReversalOfId(original.getId());
@@ -403,7 +410,7 @@ public class SaleService {
     }
 
     private void validateSaleItemData(SaleItem item) {
-        if (item.getQuantity() < 0)
+        if (item.getQuantity() <= 0)
             throw new ValidationException("Quantity must be greater than 0");
         if (item.getUnitPrice().signum() < 0)
             throw new ValidationException("Unit price cannot be negative");
@@ -470,5 +477,46 @@ public class SaleService {
         if (sale.getStatus() != DocumentStatus.POSTED) {
             throw new ValidationException("Only a posted sale can be changed");
         }
+    }
+
+    /** Works out every money field of a new sale from its lines. Totals sent by the browser are ignored. */
+    private void priceSale(Sale sale, List<SaleItem> items, BigDecimal overallDiscount) {
+        BigDecimal gross = BigDecimal.ZERO;
+        BigDecimal lineDiscounts = BigDecimal.ZERO;
+        for (SaleItem item : items) {
+            item.setUnitPrice(Money.round(item.getUnitPrice()));
+            item.setDiscount(Money.round(item.getDiscount()));
+            BigDecimal lineGross = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+            item.setSubtotal(Money.round(lineGross.subtract(item.getDiscount())));
+            gross = gross.add(lineGross);
+            lineDiscounts = lineDiscounts.add(item.getDiscount());
+        }
+        BigDecimal afterLineDiscounts = gross.subtract(lineDiscounts);
+
+        // the customer's discount comes from the customer record, not from the browser
+        BigDecimal customerDiscount = BigDecimal.ZERO;
+        if (sale.getCustomer() != null && sale.getCustomer().getId() != null) {
+            Customer customer = customerRepository.findById(sale.getCustomer().getId()).orElseThrow();
+            BigDecimal percent = customer.getDiscountPercentage();
+            if (percent != null) {
+                customerDiscount = Money.round(afterLineDiscounts.multiply(percent).divide(HUNDRED));
+            }
+        }
+
+        BigDecimal overall = overallDiscount == null ? BigDecimal.ZERO : Money.round(overallDiscount);
+        BigDecimal afterTwoLayers = afterLineDiscounts.subtract(customerDiscount);
+        if (overall.signum() < 0 || overall.compareTo(afterTwoLayers) > 0) {
+            throw new ValidationException("Overall discount cannot exceed the amount being sold");
+        }
+        BigDecimal afterAllDiscounts = afterTwoLayers.subtract(overall);
+
+        BigDecimal taxPercent = settingsRepository.findAll().stream().findFirst()
+                .map(Settings::getTaxPercentage).orElse(BigDecimal.ZERO);
+        BigDecimal tax = Money.round(afterAllDiscounts.multiply(taxPercent).divide(HUNDRED));
+
+        sale.setTotal(Money.round(gross));
+        sale.setDiscount(Money.round(lineDiscounts.add(customerDiscount).add(overall)));
+        sale.setTax(tax);
+        sale.setFinalAmount(Money.round(afterAllDiscounts.add(tax)));
     }
 }

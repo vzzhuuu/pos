@@ -8,6 +8,10 @@ import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.partners.Customer;
+import com.vince.pos.partners.CustomerRepository;
+import com.vince.pos.settings.Settings;
+import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
@@ -47,6 +51,8 @@ class SaleServiceTest {
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
     @Mock private DocumentNumberService documentNumberService;
+    @Mock private CustomerRepository customerRepository;
+    @Mock private SettingsRepository settingsRepository;
 
     @InjectMocks private SaleService saleService;
 
@@ -191,5 +197,81 @@ class SaleServiceTest {
         assertThat(saved.getSaleCode()).isEqualTo("20261121-0001");
         assertThat(saved.getStatus()).isEqualTo(DocumentStatus.POSTED);
         assertThat(saved.getReversalOfId()).isNull();
+    }
+
+    @Test
+    void totalsAreWorkedOutFromTheLinesNotTakenFromTheBrowser() {
+        stubSaleAndProduct();
+        Settings settings = new Settings();
+        settings.setTaxPercentage(new BigDecimal("10"));
+        when(settingsRepository.findAll()).thenReturn(List.of(settings));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(batch(1, 10, "2.00")));
+
+        SaleRequestDTO request = requestFor(2);                         // 2 x 4.00 = 8.00
+        request.getItems().get(0).setDiscount(new BigDecimal("1.00"));
+        request.setOverallDiscount(new BigDecimal("0.50"));
+        Sale sale = request.getSale();
+        sale.setTotal(new BigDecimal("999.00"));                        // a cheating browser
+        sale.setFinalAmount(new BigDecimal("1.00"));
+        sale.setTax(BigDecimal.ZERO);
+
+        saleService.createWithItems(request);
+
+        assertThat(sale.getTotal()).isEqualByComparingTo("8.00");
+        assertThat(sale.getDiscount()).isEqualByComparingTo("1.50");    // 1.00 line + 0.50 overall
+        assertThat(sale.getTax()).isEqualByComparingTo("0.65");         // 10% of 6.50
+        assertThat(sale.getFinalAmount()).isEqualByComparingTo("7.15");
+        assertThat(request.getItems().get(0).getSubtotal()).isEqualByComparingTo("7.00");
+    }
+
+    @Test
+    void anOverallDiscountBiggerThanTheSaleIsRejected() {
+        SaleRequestDTO request = requestFor(2);                         // 8.00
+        request.setOverallDiscount(new BigDecimal("9.00"));
+
+        assertThatThrownBy(() -> saleService.createWithItems(request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("Overall discount");
+
+        verify(saleRepository, never()).save(any());
+    }
+
+    @Test
+    void aLineWithZeroQuantityIsRejected() {
+        assertThatThrownBy(() -> saleService.createWithItems(requestFor(0)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("greater than 0");
+    }
+
+    @Test
+    void aSaleWithNoItemsIsRejected() {
+        assertThatThrownBy(() -> saleService.createWithItems(new SaleRequestDTO(new Sale(), List.of())))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("at least one item");
+    }
+
+    @Test
+    void theCustomerDiscountComesFromTheCustomerRecordNotTheBrowser() {
+        stubSaleAndProduct();
+        Customer customer = new Customer();
+        customer.setId(5L);
+        customer.setDiscountPercentage(new BigDecimal("10"));
+        when(customerRepository.findById(5L)).thenReturn(Optional.of(customer));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(batch(1, 10, "2.00")));
+
+        SaleRequestDTO request = requestFor(2);                         // 2 x 4.00 = 8.00
+        request.getItems().get(0).setDiscount(new BigDecimal("1.00"));
+        Customer reference = new Customer();                            // the browser only sends the id
+        reference.setId(5L);
+        request.getSale().setCustomer(reference);
+        request.getSale().setDiscount(BigDecimal.ZERO);                 // and claims no discount at all
+
+        saleService.createWithItems(request);
+
+        // (8.00 - 1.00 line discount) x 10% = 0.70, so 1.70 off in total
+        assertThat(request.getSale().getDiscount()).isEqualByComparingTo("1.70");
+        assertThat(request.getSale().getFinalAmount()).isEqualByComparingTo("6.30");
     }
 }
