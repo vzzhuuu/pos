@@ -4,7 +4,6 @@ import com.vince.pos.catalog.Category;
 import com.vince.pos.catalog.CategoryRepository;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
-import com.vince.pos.identity.Role;
 import com.vince.pos.identity.User;
 import com.vince.pos.identity.UserRepository;
 import com.vince.pos.purchasing.Purchase;
@@ -87,7 +86,7 @@ public class DataSeeder implements CommandLineRunner {
         User admin = new User();
         admin.setUsername("admin");
         admin.setPassword(passwordEncoder.encode("admin123"));
-        admin.setRole(Role.ADMIN);
+        admin.setRole("ADMIN");
         userRepository.save(admin);
         System.out.println("Created admin user with password hash: " + admin.getPassword());
 

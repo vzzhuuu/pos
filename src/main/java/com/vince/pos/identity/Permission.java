@@ -1,0 +1,19 @@
+package com.vince.pos.identity;
+
+public enum Permission {
+    SALE_RETURN,
+    SALE_EDIT,
+    SALE_REVERSE,
+    DEBT_PAYMENT,
+    VIEW_COST,
+    VIEW_REPORTS,
+    MANAGE_PRODUCTS,
+    MANAGE_CUSTOMERS,
+    MANAGE_SUPPLIERS,
+    MANAGE_PURCHASES,
+    ADJUST_STOCK,
+    MANAGE_USERS,
+    MANAGE_SETTINGS,
+    VIEW_AUDIT_LOG,
+    OVERRIDE_NEGATIVE_STOCK
+}

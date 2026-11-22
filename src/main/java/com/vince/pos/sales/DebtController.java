@@ -26,7 +26,7 @@ public class DebtController {
     }
 
     @PostMapping("/{id}/payments")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('DEBT_PAYMENT')")
     public Debt pay(@PathVariable Long id, @RequestBody DebtPaymentRequestDTO request) {
         return debtService.recordPayment(id, request.getAmount());
     }

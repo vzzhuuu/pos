@@ -44,7 +44,7 @@ public class SaleController {
     }
 
     @GetMapping("/{id}/return-info")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SALE_RETURN')")
     public Map<String, Object> getReturnInfo(@PathVariable Long id) {
         return saleService.getReturnInfo(id);
     }
@@ -56,13 +56,13 @@ public class SaleController {
     }
 
     @PostMapping("/edit")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SALE_EDIT')")
     public Map<String, Object> editSale(@RequestBody EditSaleRequestDTO request) {
         return saleService.editSale(request);
     }
 
     @PostMapping("/{id}/reverse")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SALE_REVERSE')")
     public Map<String, Object> reverse(@PathVariable Long id, @RequestBody ReverseSaleRequestDTO request) {
         return saleService.reverseSale(id, request.getReason());
     }

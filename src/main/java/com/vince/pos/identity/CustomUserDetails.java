@@ -4,15 +4,19 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 public class CustomUserDetails implements UserDetails {
 
     private final User user;
+    private final Set<Permission> permissions;
 
-    public CustomUserDetails(User user) {
+    public CustomUserDetails(User user, Set<Permission> permissions) {
         this.user = user;
+        this.permissions = permissions;
     }
 
     public User getUser() {
@@ -21,7 +25,10 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + user.getRole()));
+        permissions.forEach(p -> authorities.add(new SimpleGrantedAuthority(p.name())));
+        return authorities;
     }
 
     @Override

@@ -11,10 +11,12 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RoleRepository roleRepository;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, RoleRepository roleRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.roleRepository = roleRepository;
     }
 
     public List<User> getAll() {
@@ -43,21 +45,16 @@ public class UserService {
         userRepository.deleteById(id);
     }
 
-    public User login(String username, String password) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ValidationException("Invalid username or password"));
-
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new ValidationException("Invalid username or password");
-        }
-
-        return user;
-    }
-
     private void validateUser(User user) {
         if (user.getUsername() == null || user.getUsername().trim().isEmpty())
             throw new ValidationException("Username cannot be empty");
         if (user.getPassword() == null || user.getPassword().trim().isEmpty())
             throw new ValidationException("Password cannot be empty");
+        requireKnownRole(user.getRole());
+    }
+
+    private void requireKnownRole(String role) {
+        if (role == null || !roleRepository.existsById(role))
+            throw new ValidationException("Unknown role");
     }
 }
