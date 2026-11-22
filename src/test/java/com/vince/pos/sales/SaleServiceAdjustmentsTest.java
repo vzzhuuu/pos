@@ -203,6 +203,32 @@ class SaleServiceAdjustmentsTest {
         assertThat(line.getCost()).isEqualByComparingTo("12.00");
     }
 
+    @Test
+    void returnShrinksLineDiscountCustomerDiscountAndTaxInProportion() {
+        // 4 x 10.00 = 40.00, line discount 4.00, customer 10% of 36.00 = 3.60, tax 10% of 32.40 = 3.24
+        ProductBatch b = batch(1, 6, "2.00", now.plusDays(30));
+        SaleItem line = soldLine(10, 4, "10.00", "8.00");
+        line.setDiscount(new BigDecimal("4.00"));
+        line.setSubtotal(new BigDecimal("36.00"));
+        sale.setTotal(new BigDecimal("40.00"));
+        sale.setDiscount(new BigDecimal("7.60"));
+        sale.setTax(new BigDecimal("3.24"));
+        sale.setFinalAmount(new BigDecimal("35.64"));
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
+        givenAllocations(line, allocation(1, line, b, 4, "2.00"));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+
+        saleService.processReturn(new ReturnRequestDTO(100L, 10L, 1, "one too many"));
+
+        // exactly what a fresh sale of 3 x 10.00 would cost: 30 - 3.00 line - 2.70 customer = 24.30, tax 2.43
+        assertThat(line.getDiscount()).isEqualByComparingTo("3.00");
+        assertThat(line.getSubtotal()).isEqualByComparingTo("27.00");
+        assertThat(sale.getTotal()).isEqualByComparingTo("30.00");
+        assertThat(sale.getDiscount()).isEqualByComparingTo("5.70");
+        assertThat(sale.getTax()).isEqualByComparingTo("2.43");
+        assertThat(sale.getFinalAmount()).isEqualByComparingTo("26.73");
+    }
+
     // ---------- reversal ----------
 
     @Test

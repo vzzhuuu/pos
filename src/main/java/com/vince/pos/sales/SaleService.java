@@ -18,6 +18,7 @@ import com.vince.pos.shared.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.math.BigDecimal;
@@ -224,18 +225,40 @@ public class SaleService {
                     + " units (the rest came from expired batches) - refund only for those";
         }
 
-        // Reduce the sale item quantity and subtotal
-        BigDecimal unitPrice = item.getUnitPrice();
-        item.setQuantity(item.getQuantity() - request.getReturnQuantity());
-        item.setSubtotal(Money.round(unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())).subtract(item.getDiscount())));
+        // Remember what the sale looked like before this return
+        Sale sale = item.getSale();
+        List<SaleItem> lines = saleItemRepository.findBySaleId(sale.getId());
+        BigDecimal oldLineDiscounts = lineDiscountsOf(lines);
+        BigDecimal oldAfterLines = grossOf(lines).subtract(oldLineDiscounts);
+        BigDecimal oldSharedDiscount = sale.getDiscount().subtract(oldLineDiscounts);   // customer + overall discount
+        BigDecimal oldNet = oldAfterLines.subtract(oldSharedDiscount);
+
+        // The line shrinks, and its discount shrinks with it (the discount per unit stays the same)
+        int oldQty = item.getQuantity();
+        int newQty = oldQty - request.getReturnQuantity();
+        item.setDiscount(Money.round(item.getDiscount()
+                .multiply(BigDecimal.valueOf(newQty))
+                .divide(BigDecimal.valueOf(oldQty), 6, RoundingMode.HALF_UP)));
+        item.setQuantity(newQty);
+        item.setSubtotal(Money.round(item.getUnitPrice()
+                .multiply(BigDecimal.valueOf(newQty))
+                .subtract(item.getDiscount())));
         saleItemRepository.save(item);
 
-        // Recalculate sale totals
-        Sale sale = item.getSale();
-        List<SaleItem> allItems = saleItemRepository.findBySaleId(sale.getId());
-        BigDecimal newTotal = allItems.stream().map(SaleItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        sale.setTotal(newTotal);
-        sale.setFinalAmount(Money.round(newTotal.subtract(sale.getDiscount()).add(sale.getTax())));
+        // The shared discount and the tax shrink in proportion to the goods that remain
+        BigDecimal newLineDiscounts = lineDiscountsOf(lines);
+        BigDecimal newAfterLines = grossOf(lines).subtract(newLineDiscounts);
+        BigDecimal newShared = oldAfterLines.signum() == 0 ? BigDecimal.ZERO
+                : Money.round(oldSharedDiscount.multiply(newAfterLines)
+                .divide(oldAfterLines, 6, RoundingMode.HALF_UP));
+        BigDecimal newNet = newAfterLines.subtract(newShared);
+        BigDecimal newTax = oldNet.signum() == 0 ? BigDecimal.ZERO
+                : Money.round(sale.getTax().multiply(newNet).divide(oldNet, 6, RoundingMode.HALF_UP));
+
+        sale.setTotal(Money.round(grossOf(lines)));
+        sale.setDiscount(Money.round(newLineDiscounts.add(newShared)));
+        sale.setTax(newTax);
+        sale.setFinalAmount(Money.round(newNet.add(newTax)));
         sale.setModified(true);
         saleRepository.save(sale);
 
@@ -518,5 +541,15 @@ public class SaleService {
         sale.setDiscount(Money.round(lineDiscounts.add(customerDiscount).add(overall)));
         sale.setTax(tax);
         sale.setFinalAmount(Money.round(afterAllDiscounts.add(tax)));
+    }
+
+    private BigDecimal grossOf(List<SaleItem> lines) {
+        return lines.stream()
+                .map(l -> l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal lineDiscountsOf(List<SaleItem> lines) {
+        return lines.stream().map(SaleItem::getDiscount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
