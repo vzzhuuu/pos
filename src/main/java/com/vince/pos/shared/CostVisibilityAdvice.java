@@ -10,8 +10,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.AbstractMappingJacksonResponseBodyAdvice;
 
-// Runs on every JSON response. Admins see everything; everyone else gets the
-// Public view, which leaves out fields marked @JsonView(Views.Admin.class).
+// Runs on every JSON response. Users with the VIEW_COST permission see everything;
+// everyone else gets the Public view, which leaves out fields marked @JsonView(Views.Admin.class).
 @RestControllerAdvice
 public class CostVisibilityAdvice extends AbstractMappingJacksonResponseBodyAdvice {
 
@@ -20,8 +20,8 @@ public class CostVisibilityAdvice extends AbstractMappingJacksonResponseBodyAdvi
                                            MethodParameter returnType, ServerHttpRequest request,
                                            ServerHttpResponse response) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean admin = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        bodyContainer.setSerializationView(admin ? Views.Admin.class : Views.Public.class);
+        boolean canSeeCost = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("VIEW_COST"));
+        bodyContainer.setSerializationView(canSeeCost ? Views.Admin.class : Views.Public.class);
     }
 }
