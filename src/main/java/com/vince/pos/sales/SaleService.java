@@ -15,11 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.math.BigDecimal;
-import java.util.Optional;
 
 @Service
 public class SaleService {
@@ -287,86 +284,69 @@ public class SaleService {
     }
 
     @Transactional
-    public Sale editSale(EditSaleRequestDTO request) {
-        validateSale(request.getUpdatedSale());
-        for (SaleItem item : request.getUpdatedItems()) {
-            validateSaleItemData(item);
-        }
-        for (SaleItem item : request.getNewItems()) {
-            validateSaleItemData(item);
+    public Map<String, Object> editSale(EditSaleRequestDTO request) {
+        if (request.getReason() == null || request.getReason().isBlank()) {
+            throw new ValidationException("A reason is required to correct a sale");
         }
 
-        Sale sale = getById(request.getSaleId());
-        requirePosted(sale);
+        Sale original = getById(request.getSaleId());
+        requirePosted(original);
 
-        // Handle removed items - restore full quantity to their batch
-        for (Long itemId : request.getRemovedItemIds()) {
-            SaleItem item = saleItemRepository.findById(itemId).orElseThrow();
-            int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
-            restoreFromAllocations(item, item.getQuantity() * factor, MovementType.SALE_EDIT, false);
-            saleItemRepository.delete(item);
+        // Step 1: cancel the original (also checks the reason and gives back stock and debt)
+        Map<String, Object> reversal = reverseSale(request.getSaleId(), request.getReason());
+        BigDecimal alreadyPaid = (BigDecimal) reversal.get("refundDue");
+
+        // Step 2: build the corrected sale. Totals come from the lines, never from the browser.
+        List<SaleItem> items = request.getItems();
+        BigDecimal total = BigDecimal.ZERO;
+        for (SaleItem item : items) {
+            item.setId(null);   // always a brand new line
+            item.setSubtotal(Money.round(item.getUnitPrice()
+                    .multiply(BigDecimal.valueOf(item.getQuantity()))
+                    .subtract(item.getDiscount())));
+            total = total.add(item.getSubtotal());
         }
 
-        // Handle updated items
-        for (SaleItem updatedItem : request.getUpdatedItems()) {
-            SaleItem existing = saleItemRepository.findById(updatedItem.getId()).orElseThrow();
-            int oldQty = existing.getQuantity();
-            int newQty = updatedItem.getQuantity();
-            int delta = newQty - oldQty;
+        Sale input = request.getUpdatedSale();
+        Sale replacement = new Sale();
+        replacement.setUser(original.getUser());
+        replacement.setCustomer(original.getCustomer());
+        replacement.setDate(original.getDate());
+        replacement.setDiscount(input.getDiscount());
+        replacement.setTax(input.getTax());
+        replacement.setPaymentStatus(input.getPaymentStatus());
+        replacement.setPaymentTerm(input.getPaymentTerm());
+        replacement.setTotal(total);
+        replacement.setFinalAmount(Money.round(total.subtract(input.getDiscount()).add(input.getTax())));
 
-            int factor = existing.getProductUnit() != null ? existing.getProductUnit().getConversionFactor() : 1;
+        Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items)));
+        created.setReversalOfId(original.getId());
+        created.setModified(true);
 
-            if (delta > 0) {
-                // Quantity increased: take the extra from stock, in base units
-                allocateStock(existing, delta * factor);
-            } else if (delta < 0) {
-                restoreFromAllocations(existing, -delta * factor, MovementType.SALE_EDIT, false);
+        // Step 3: money already paid moves across to the new sale's debt
+        Optional<Debt> newDebt = debtRepository.findBySaleId(created.getId());
+        if (newDebt.isPresent() && alreadyPaid.signum() > 0) {
+            Debt debt = newDebt.get();
+            BigDecimal carried = alreadyPaid.min(debt.getAmountOwed());
+            debt.setAmountPaid(carried);
+            if (carried.compareTo(debt.getAmountOwed()) == 0) {
+                debt.setPaymentStatus(PaymentStatus.SETTLED);
+                created.setPaymentStatus(PaymentStatus.SETTLED);
             }
-
-            existing.setQuantity(newQty);
-            existing.setUnitPrice(updatedItem.getUnitPrice());
-            existing.setDiscount(updatedItem.getDiscount());
-            existing.setSubtotal(Money.round(updatedItem.getUnitPrice()
-                    .multiply(BigDecimal.valueOf(newQty))
-                    .subtract(updatedItem.getDiscount())));
-            saleItemRepository.save(existing);
+            debtRepository.save(debt);
         }
+        saleRepository.save(created);
 
-        for (SaleItem newItem : request.getNewItems()) {
-            newItem.setSale(sale);
-            newItem.setCost(BigDecimal.ZERO);   // never trust a cost sent from the browser
-            int baseUnits = newItem.getQuantity() * resolveConversionFactor(newItem);
-            saleItemRepository.save(newItem);
-            allocateStock(newItem, baseUnits);
-            saleItemRepository.save(newItem);
-        }
+        auditService.record(AuditAction.SALE_EDITED, "Sale", original.getId(), request.getReason(),
+                "Sale " + original.getSaleCode() + " replaced by " + created.getSaleCode());
 
-        // Update sale fields from updatedSale
-        sale.setDiscount(request.getUpdatedSale().getDiscount());
-        sale.setTax(request.getUpdatedSale().getTax());
-        sale.setPaymentStatus(request.getUpdatedSale().getPaymentStatus());
-        sale.setPaymentTerm(request.getUpdatedSale().getPaymentTerm());
-
-        // Recalculate totals from final item list
-        List<SaleItem> finalItems = saleItemRepository.findBySaleId(sale.getId());
-        BigDecimal newTotal = finalItems.stream().map(SaleItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        sale.setTotal(newTotal);
-        sale.setFinalAmount(Money.round(newTotal.subtract(sale.getDiscount()).add(sale.getTax())));
-        sale.setModified(true);
-        saleRepository.save(sale);
-
-        // Log the adjustment
-        SaleAdjustment adjustment = new SaleAdjustment();
-        adjustment.setSale(sale);
-        adjustment.setUser(sale.getUser());
-        adjustment.setReason("Sale manually edited by staff");
-        saleAdjustmentRepository.save(adjustment);
-        auditService.record(AuditAction.SALE_EDITED, "Sale", sale.getId(), null,
-                "removed " + request.getRemovedItemIds().size()
-                        + ", changed " + request.getUpdatedItems().size()
-                        + ", added " + request.getNewItems().size() + " lines");
-
-        return sale;
+        Map<String, Object> result = new HashMap<>();
+        result.put("newSaleId", created.getId());
+        result.put("newSaleCode", created.getSaleCode());
+        result.put("alreadyPaid", alreadyPaid);
+        result.put("newTotal", created.getFinalAmount());
+        result.put("balance", created.getFinalAmount().subtract(alreadyPaid));   // positive: customer owes more, negative: refund
+        return result;
     }
 
     // Puts `baseUnits` of a sale line back into the batches it came from, last-allocated first.
@@ -374,7 +354,7 @@ public class SaleService {
 // Edits and removed lines pass false, because the goods never really left.
 // Allocations shrink by what was put back, so cost reports stay correct.
 // Returns how many base units were actually restocked.
-    private int restoreFromAllocations(SaleItem item, int baseUnits, MovementType type, boolean skipExpired) {
+    private int restoreFromAllocations(SaleItem it   em, int baseUnits, MovementType type, boolean skipExpired) {
         Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
         List<SaleItemAllocation> allocations =
                 saleItemAllocationRepository.findBySaleItemIdOrderByIdDesc(item.getId());

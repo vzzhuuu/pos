@@ -255,27 +255,27 @@ async function saveEditedSale() {
     const saleId = editingSaleContext.saleId;
     const sale = await apiGet(`/api/sales/${saleId}`);
 
-    const updatedItems = [];
-    const newItems = [];
+    const reason = prompt('Why is this sale being corrected? (required)');
+    if (!reason || !reason.trim()) {
+        alert('A reason is required');
+        return;
+    }
 
-    editingSaleContext.cart.forEach(item => {
+    // lines that were removed in the editor are simply left out
+    const keptCart = editingSaleContext.cart.filter(item =>
+        !(item.saleItemId && editingRemovedItemIds.includes(item.saleItemId)));
+
+    const items = keptCart.map(item => {
         const itemDiscountAmount = item.discountType === 'percent'
             ? (item.qty * item.unitPrice) * (item.discount / 100)
             : item.discount;
-        const itemPayload = {
+        return {
             product: { id: item.id },
             productUnit: item.selectedUnitId ? { id: item.selectedUnitId } : null,
             quantity: item.qty,
             unitPrice: item.unitPrice,
-            discount: itemDiscountAmount,
-            subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
+            discount: itemDiscountAmount
         };
-
-        if (item.saleItemId) {
-            updatedItems.push({ id: item.saleItemId, ...itemPayload });
-        } else {
-            newItems.push(itemPayload);
-        }
     });
 
     const subtotal = editingSaleContext.cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
@@ -293,21 +293,24 @@ async function saveEditedSale() {
 
     const payload = {
         saleId: saleId,
+        reason: reason.trim(),
         updatedSale: {
             discount: totalItemDiscount + customerDiscount,
             tax: tax,
             paymentStatus: sale.paymentStatus,
             paymentTerm: sale.paymentTerm
         },
-        removedItemIds: editingRemovedItemIds,
-        updatedItems: updatedItems,
-        newItems: newItems
+        items: items
     };
 
     try {
-        await apiPost('/api/sales/edit', payload);
-        alert('Sale updated!');
-        viewSale(saleId);
+        const result = await apiPost('/api/sales/edit', payload);
+        const balance = Number(result.balance);
+        const note = balance > 0 ? `Customer owes ${formatMoney(balance)} more.`
+            : balance < 0 ? `Refund ${formatMoney(-balance)} to the customer.`
+                : 'No money difference.';
+        alert(`Sale corrected. New sale ${result.newSaleCode}. ${note}`);
+        viewSale(result.newSaleId);
     } catch (error) {
         alert('Error: ' + error.message);
     }

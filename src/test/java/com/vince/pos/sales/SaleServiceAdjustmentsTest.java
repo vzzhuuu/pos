@@ -11,6 +11,7 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.partners.Customer;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
@@ -198,88 +199,6 @@ class SaleServiceAdjustmentsTest {
         assertThat(line.getCost()).isEqualByComparingTo("12.00");
     }
 
-    // ---------- edits ----------
-
-    @Test
-    void removingALineGivesAllItsStockBackAndDropsItFromTheTotal() {
-        ProductBatch b = batch(1, 8, "2.00", now.plusDays(30));
-        SaleItem removed = soldLine(10, 2, "4.00", "4.00");
-        SaleItem kept = soldLine(11, 1, "5.00", "3.00");
-        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
-        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(removed));
-        givenAllocations(removed, allocation(1, removed, b, 2, "2.00"));
-        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(kept));   // what the database holds afterwards
-
-        saleService.editSale(new EditSaleRequestDTO(
-                100L, updatedSale("0.00", "0.00", "0.00"), List.of(10L), List.of(), List.of()));
-
-        assertThat(b.getQuantityRemaining()).isEqualTo(10);
-        assertThat(product.getStock()).isEqualTo(92);
-        verify(saleItemRepository).delete(removed);
-        assertThat(sale.getTotal()).isEqualByComparingTo("5.00");
-        assertThat(sale.getFinalAmount()).isEqualByComparingTo("5.00");
-    }
-
-    @Test
-    void loweringTheQuantityRestoresOnlyTheDifference() {
-        ProductBatch b = batch(1, 5, "2.00", now.plusDays(30));
-        SaleItem line = soldLine(10, 5, "4.00", "10.00");
-        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
-        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
-        givenAllocations(line, allocation(1, line, b, 5, "2.00"));
-        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
-
-        SaleItem change = soldLine(10, 3, "4.00", "0.00");        // browser sends id, quantity, price, discount
-
-        saleService.editSale(new EditSaleRequestDTO(
-                100L, updatedSale("0.00", "0.00", "0.00"), List.of(), List.of(change), List.of()));
-
-        assertThat(b.getQuantityRemaining()).isEqualTo(7);
-        assertThat(product.getStock()).isEqualTo(92);
-        assertThat(line.getQuantity()).isEqualTo(3);
-        assertThat(line.getSubtotal()).isEqualByComparingTo("12.00");
-        assertThat(line.getCost()).isEqualByComparingTo("6.00");
-        assertThat(sale.getTotal()).isEqualByComparingTo("12.00");
-    }
-
-    @Test
-    void raisingTheQuantityTakesTheExtraFromFefoStockAndAddsItsCost() {
-        ProductBatch original = batch(1, 8, "2.00", now.plusDays(30));
-        ProductBatch fresh = batch(2, 10, "3.00", now.plusDays(90));
-        SaleItem line = soldLine(10, 2, "4.00", "4.00");          // 2 x 2.00 so far
-        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
-        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
-        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
-                .thenReturn(List.of(fresh));
-        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
-
-        SaleItem change = soldLine(10, 4, "4.00", "0.00");
-
-        saleService.editSale(new EditSaleRequestDTO(
-                100L, updatedSale("0.00", "0.00", "0.00"), List.of(), List.of(change), List.of()));
-
-        assertThat(fresh.getQuantityRemaining()).isEqualTo(8);
-        assertThat(original.getQuantityRemaining()).isEqualTo(8);
-        assertThat(product.getStock()).isEqualTo(88);
-        assertThat(line.getQuantity()).isEqualTo(4);
-        assertThat(line.getSubtotal()).isEqualByComparingTo("16.00");
-        assertThat(line.getCost()).isEqualByComparingTo("10.00");   // 4.00 + 2 x 3.00
-    }
-
-    @Test
-    void finalAmountIsTotalMinusDiscountPlusTax() {
-        SaleItem line = soldLine(10, 2, "4.00", "4.00");
-        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
-        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
-
-        saleService.editSale(new EditSaleRequestDTO(
-                100L, updatedSale("1.00", "0.50", "8.00"), List.of(), List.of(), List.of()));
-
-        assertThat(sale.getTotal()).isEqualByComparingTo("8.00");
-        assertThat(sale.getDiscount()).isEqualByComparingTo("1.00");
-        assertThat(sale.getFinalAmount()).isEqualByComparingTo("7.50");
-    }
-
     // ---------- reversal ----------
 
     @Test
@@ -382,10 +301,115 @@ class SaleServiceAdjustmentsTest {
                 .hasMessageContaining("posted");
 
         assertThatThrownBy(() -> saleService.editSale(new EditSaleRequestDTO(
-                100L, updatedSale("0.00", "0.00", "0.00"), List.of(), List.of(), List.of())))
+                100L, "fix", updatedSale("0.00", "0.00", "0.00"), List.of())))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("posted");
 
         verify(productBatchRepository, never()).save(any());
+    }
+
+    // ---------- edit = reverse and re-post ----------
+
+    private void givenReplacementSaleGetsId(long id, String code) {
+        when(saleRepository.save(any(Sale.class))).thenAnswer(inv -> {
+            Sale s = inv.getArgument(0);
+            if (s.getId() == null) s.setId(id);
+            return s;
+        });
+        when(documentNumberService.nextSaleCode(any(LocalDateTime.class))).thenReturn(code);
+    }
+
+    private SaleItem requestedLine(int qty, String unitPrice) {
+        SaleItem line = new SaleItem();
+        line.setProduct(product);
+        line.setQuantity(qty);
+        line.setUnitPrice(new BigDecimal(unitPrice));
+        line.setDiscount(BigDecimal.ZERO);
+        return line;
+    }
+
+    @Test
+    void editReversesTheOriginalAndPostsACorrectedSaleWithItsOwnNumber() {
+        ProductBatch a = batch(1, 7, "2.00", now.plusDays(30));
+        ProductBatch b = batch(2, 8, "3.00", now.plusDays(60));
+        ProductBatch fresh = batch(3, 20, "2.50", now.plusDays(90));
+        SaleItem oldLine = soldLine(10, 5, "4.00", "12.00");
+        sale.setFinalAmount(new BigDecimal("20.00"));          // paid in full, cash
+        sale.setDate(now.minusDays(2));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(oldLine));
+        givenAllocations(oldLine, allocation(2, oldLine, b, 2, "3.00"), allocation(1, oldLine, a, 3, "2.00"));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(fresh));
+        givenReplacementSaleGetsId(200L, "20261121-0002");
+
+        Sale input = updatedSale("0.00", "0.00", "0.00");
+        Map<String, Object> result = saleService.editSale(new EditSaleRequestDTO(
+                100L, "customer wanted 3, not 5", input, List.of(requestedLine(3, "4.00"))));
+
+        assertThat(sale.getStatus()).isEqualTo(DocumentStatus.REVERSED);
+        assertThat(a.getQuantityRemaining()).isEqualTo(10);                 // original stock came back
+        assertThat(fresh.getQuantityRemaining()).isEqualTo(17);             // corrected sale took 3
+        assertThat(result.get("newSaleCode")).isEqualTo("20261121-0002");
+        assertThat((BigDecimal) result.get("newTotal")).isEqualByComparingTo("12.00");
+        assertThat((BigDecimal) result.get("alreadyPaid")).isEqualByComparingTo("20.00");
+        assertThat((BigDecimal) result.get("balance")).isEqualByComparingTo("-8.00");   // refund 8.00
+
+        ArgumentCaptor<Sale> saved = ArgumentCaptor.forClass(Sale.class);
+        verify(saleRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        Sale replacement = saved.getAllValues().stream()
+                .filter(s -> Long.valueOf(200L).equals(s.getId())).findFirst().orElseThrow();
+        assertThat(replacement.getStatus()).isEqualTo(DocumentStatus.POSTED);
+        assertThat(replacement.getReversalOfId()).isEqualTo(100L);
+        assertThat(replacement.getDate()).isEqualTo(sale.getDate());
+    }
+
+    @Test
+    void editNeedsAReasonAndChangesNothingWithoutOne() {
+        assertThatThrownBy(() -> saleService.editSale(new EditSaleRequestDTO(
+                100L, " ", updatedSale("0.00", "0.00", "0.00"), List.of(requestedLine(1, "4.00")))))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("reason");
+
+        assertThat(sale.getStatus()).isEqualTo(DocumentStatus.POSTED);
+        verify(documentNumberService, never()).nextSaleCode(any());
+    }
+
+    @Test
+    void paymentsAlreadyMadeOnACreditSaleCarryOverToTheCorrectedSale() {
+        Customer customer = new Customer();
+        sale.setCustomer(customer);
+        sale.setPaymentStatus(PaymentStatus.PENDING);
+        sale.setPaymentTerm(PaymentTerm.values()[0]);
+        sale.setFinalAmount(new BigDecimal("50.00"));
+        Debt oldDebt = new Debt();
+        oldDebt.setSale(sale);
+        oldDebt.setAmountOwed(new BigDecimal("50.00"));
+        oldDebt.setAmountPaid(new BigDecimal("20.00"));
+        oldDebt.setPaymentStatus(PaymentStatus.PENDING);
+
+        ProductBatch fresh = batch(3, 20, "2.50", now.plusDays(90));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of());
+        when(debtRepository.findBySaleId(100L)).thenReturn(Optional.of(oldDebt));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(fresh));
+        givenReplacementSaleGetsId(200L, "20261121-0002");
+
+        Debt newDebt = new Debt();
+        newDebt.setAmountOwed(new BigDecimal("40.00"));
+        newDebt.setAmountPaid(BigDecimal.ZERO);
+        newDebt.setPaymentStatus(PaymentStatus.PENDING);
+        when(debtRepository.findBySaleId(200L)).thenReturn(Optional.of(newDebt));
+
+        Sale input = updatedSale("0.00", "0.00", "0.00");
+        input.setPaymentStatus(PaymentStatus.PENDING);
+        input.setPaymentTerm(sale.getPaymentTerm());
+        Map<String, Object> result = saleService.editSale(new EditSaleRequestDTO(
+                100L, "wrong quantity", input, List.of(requestedLine(10, "4.00"))));
+
+        assertThat(newDebt.getAmountPaid()).isEqualByComparingTo("20.00");     // the earlier payment moved over
+        assertThat(newDebt.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
+        assertThat((BigDecimal) result.get("balance")).isEqualByComparingTo("20.00");   // 40 total, 20 paid
     }
 }

@@ -57,7 +57,7 @@ public class SaleController {
 
     @PostMapping("/edit")
     @PreAuthorize("hasRole('ADMIN')")
-    public Sale editSale(@RequestBody EditSaleRequestDTO request) {
+    public Map<String, Object> editSale(@RequestBody EditSaleRequestDTO request) {
         return saleService.editSale(request);
     }
 

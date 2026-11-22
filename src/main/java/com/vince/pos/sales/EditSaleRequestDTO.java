@@ -1,8 +1,8 @@
 package com.vince.pos.sales;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.util.List;
 
@@ -11,8 +11,7 @@ import java.util.List;
 @AllArgsConstructor
 public class EditSaleRequestDTO {
     private Long saleId;
-    private Sale updatedSale;
-    private List<Long> removedItemIds;
-    private List<SaleItem> updatedItems; // existing items with new quantity/price/discount (must include id)
-    private List<SaleItem> newItems; // brand new items to add
+    private String reason;
+    private Sale updatedSale;       // only discount, tax, paymentStatus and paymentTerm are used
+    private List<SaleItem> items;   // the complete corrected list of lines
 }
