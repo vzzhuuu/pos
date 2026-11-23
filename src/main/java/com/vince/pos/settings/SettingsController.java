@@ -28,18 +28,8 @@ public class SettingsController {
         return settingsService.getById(id);
     }
 
-    @PostMapping
-    public Settings post(@RequestBody Settings settings) {
-        return settingsService.create(settings);
-    }
-
     @PutMapping("/{id}")
     public Settings put(@PathVariable Long id, @RequestBody Settings settings) {
         return settingsService.update(id, settings);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        settingsService.delete(id);
     }
 }

@@ -12,4 +12,5 @@ public enum AuditAction {
     ROLE_CHANGED,
     APPROVAL_GRANTED,
     APPROVAL_LOCKED,
+    USER_DELETED,
 }
