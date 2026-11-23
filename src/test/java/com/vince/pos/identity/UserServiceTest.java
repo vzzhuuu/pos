@@ -29,7 +29,7 @@ class UserServiceTest {
     void aUserCannotBeCreatedWithARoleThatDoesNotExist() {
         User user = new User();
         user.setUsername("jane");
-        user.setPassword("secret");
+        user.setPassword("longenough1");
         user.setRole("NOPE");
         when(roleRepository.existsById("NOPE")).thenReturn(false);
 
@@ -70,5 +70,38 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.update(1L, edit))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("role");
+    }
+
+    @Test
+    void aShortPasswordIsRefusedWhenCreatingAUser() {
+        User user = new User();
+        user.setUsername("jane");
+        user.setPassword("short");
+        user.setRole("CASHIER");
+
+        assertThatThrownBy(() -> userService.create(user))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("8 characters");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void aShortNewPasswordIsRefusedWhenEditingAUser() {
+        User existing = new User();
+        existing.setUsername("jane");
+        existing.setPassword("OLDHASH");
+        existing.setRole("CASHIER");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(roleRepository.existsById("CASHIER")).thenReturn(true);
+
+        User edit = new User();
+        edit.setUsername("jane");
+        edit.setRole("CASHIER");
+        edit.setPassword("short");
+
+        assertThatThrownBy(() -> userService.update(1L, edit))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("8 characters");
+        verify(userRepository, never()).save(any());
     }
 }

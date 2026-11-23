@@ -39,12 +39,14 @@ public class UserService {
             throw new ValidationException("Username cannot be empty");
         requireKnownRole(updated.getRole());
 
-        existing.setUsername(updated.getUsername().trim());
-        existing.setRole(updated.getRole());
         // A blank password means "leave it as it is"
         if (updated.getPassword() != null && !updated.getPassword().trim().isEmpty()) {
+            requirePasswordLength(updated.getPassword());
             existing.setPassword(passwordEncoder.encode(updated.getPassword()));
         }
+
+        existing.setUsername(updated.getUsername().trim());
+        existing.setRole(updated.getRole());
         return userRepository.save(existing);
     }
 
@@ -57,11 +59,17 @@ public class UserService {
             throw new ValidationException("Username cannot be empty");
         if (user.getPassword() == null || user.getPassword().trim().isEmpty())
             throw new ValidationException("Password cannot be empty");
+        requirePasswordLength(user.getPassword());
         requireKnownRole(user.getRole());
     }
 
     private void requireKnownRole(String role) {
         if (role == null || !roleRepository.existsById(role))
             throw new ValidationException("Unknown role");
+    }
+
+    private void requirePasswordLength(String password) {
+        if (password.length() < 8)
+            throw new ValidationException("Password must be at least 8 characters");
     }
 }
