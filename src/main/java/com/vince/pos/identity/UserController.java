@@ -7,9 +7,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.core.AuthenticationException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.vince.pos.shared.exception.ValidationException;
 
 import java.util.List;
 import java.util.Map;
@@ -19,10 +21,13 @@ import java.util.Map;
 public class UserController {
     private final UserService userService;
     private final AuthenticationManager authenticationManager;
+    private final LoginThrottle loginThrottle;
 
-    public UserController(UserService userService, AuthenticationManager authenticationManager) {
+    public UserController(UserService userService, AuthenticationManager authenticationManager,
+                          LoginThrottle loginThrottle) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
+        this.loginThrottle = loginThrottle;
     }
 
     @GetMapping
@@ -57,12 +62,25 @@ public class UserController {
 
     @PostMapping("/login")
     public User login(@RequestBody Map<String, String> credentials, HttpServletRequest request, HttpServletResponse response) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        credentials.get("username"),
-                        credentials.get("password")
-                )
-        );
+        String username = credentials.get("username");
+        if (loginThrottle.isLocked(username)) {
+            throw new ValidationException("Too many failed logins. Try again in a few minutes");
+        }
+
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(username, credentials.get("password")));
+        } catch (AuthenticationException e) {
+            loginThrottle.recordFailure(username);
+            throw e;
+        }
+        loginThrottle.recordSuccess(username);
+
+        // Start a fresh session id at login, so a session id planted beforehand is useless
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
