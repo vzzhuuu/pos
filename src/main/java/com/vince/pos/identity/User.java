@@ -1,5 +1,6 @@
 package com.vince.pos.identity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -28,4 +29,13 @@ public class User {
 
     private String role;
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @JsonIgnore
+    private String pinHash;
+
+    @JsonIgnore
+    private int pinFailedAttempts = 0;
+
+    @JsonIgnore
+    private LocalDateTime pinLockedUntil;
 }

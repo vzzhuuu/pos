@@ -1,5 +1,6 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.identity.ApprovalDTO;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -12,4 +13,9 @@ public class ReturnRequestDTO {
     private Long saleItemId;
     private int returnQuantity;
     private String reason;
+    private ApprovalDTO approval;
+
+    public ReturnRequestDTO(Long saleId, Long saleItemId, int returnQuantity, String reason) {
+        this(saleId, saleItemId, returnQuantity, reason, null);
+    }
 }

@@ -26,7 +26,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new CustomUserDetails(user, permissionsOf(user.getRole()));
     }
 
-    private Set<Permission> permissionsOf(String roleName) {
+    public Set<Permission> permissionsOf(String roleName) {
         if (Role.ADMIN.equals(roleName)) {
             return EnumSet.allOf(Permission.class);   // the admin can never lock themselves out
         }

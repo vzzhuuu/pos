@@ -10,4 +10,6 @@ public enum AuditAction {
     SALE_REVERSED,
     DEBT_PAYMENT,
     ROLE_CHANGED,
+    APPROVAL_GRANTED,
+    APPROVAL_LOCKED,
 }

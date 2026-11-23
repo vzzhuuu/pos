@@ -18,4 +18,15 @@ class UserJsonTest {
 
         assertThat(json).doesNotContain("SECRET-HASH");
     }
+
+    @Test
+    void thePinHashAndLockoutNeverLeaveTheServer() throws Exception {
+        User user = new User();
+        user.setUsername("jane");
+        user.setPinHash("PIN-HASH-VALUE");
+
+        String json = new ObjectMapper().findAndRegisterModules().writeValueAsString(user);
+
+        assertThat(json).doesNotContain("PIN-HASH-VALUE").doesNotContain("pinHash");
+    }
 }

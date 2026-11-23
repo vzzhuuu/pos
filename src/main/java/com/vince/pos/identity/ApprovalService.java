@@ -1,0 +1,106 @@
+package com.vince.pos.identity;
+
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
+import com.vince.pos.shared.exception.ValidationException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+@Service
+public class ApprovalService {
+
+    private static final int MAX_WRONG_PINS = 5;
+    private static final int LOCK_MINUTES = 5;
+    private static final String APPROVAL_FAILED = "Approval failed. Check the username and PIN";
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final CustomUserDetailsService userDetailsService;
+    private final AuditService auditService;
+
+    public ApprovalService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                           CustomUserDetailsService userDetailsService, AuditService auditService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.userDetailsService = userDetailsService;
+        this.auditService = auditService;
+    }
+
+    // Call this at the start of an action that needs a permission the person may borrow.
+    // Returns quietly when the action may go ahead; throws when it may not.
+    public void authorise(Permission needed, ApprovalDTO approval) {
+        Authentication current = SecurityContextHolder.getContext().getAuthentication();
+        if (current != null && current.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals(needed.name()))) {
+            return;   // they have the permission themselves
+        }
+
+        if (approval == null || isBlank(approval.getUsername()) || isBlank(approval.getPin())) {
+            throw new AccessDeniedException("This action needs a manager's approval");
+        }
+
+        User approver = userRepository.findByUsername(approval.getUsername().trim())
+                .orElseThrow(() -> new ValidationException(APPROVAL_FAILED));
+
+        LocalDateTime now = LocalDateTime.now();
+        if (approver.getPinLockedUntil() != null && approver.getPinLockedUntil().isAfter(now)) {
+            throw new ValidationException("Too many wrong PINs. Try again in a few minutes");
+        }
+
+        if (approver.getPinHash() == null
+                || !passwordEncoder.matches(approval.getPin(), approver.getPinHash())) {
+            recordWrongPin(approver, now);
+            throw new ValidationException(APPROVAL_FAILED);
+        }
+
+        if (!userDetailsService.permissionsOf(approver.getRole()).contains(needed)) {
+            throw new ValidationException("That user is not allowed to approve this");
+        }
+
+        approver.setPinFailedAttempts(0);
+        approver.setPinLockedUntil(null);
+        userRepository.save(approver);
+        auditService.record(AuditAction.APPROVAL_GRANTED, "User", approver.getId(), "PIN approval",
+                approver.getUsername() + " approved " + needed + " for "
+                        + (current == null ? "unknown" : current.getName()));
+    }
+
+    // A person sets their own PIN, and must prove it with their account password
+    public void setPin(String username, String password, String pin) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ValidationException("Unknown user"));
+        if (password == null || !passwordEncoder.matches(password, user.getPassword())) {
+            throw new ValidationException("Wrong password");
+        }
+        if (pin == null || !pin.matches("\\d{4,6}")) {
+            throw new ValidationException("PIN must be 4 to 6 digits");
+        }
+        user.setPinHash(passwordEncoder.encode(pin));
+        user.setPinFailedAttempts(0);
+        user.setPinLockedUntil(null);
+        userRepository.save(user);
+        auditService.record(AuditAction.USER_UPDATED, "User", user.getId(), "PIN changed", user.getUsername());
+    }
+
+    private void recordWrongPin(User approver, LocalDateTime now) {
+        int attempts = approver.getPinFailedAttempts() + 1;
+        if (attempts >= MAX_WRONG_PINS) {
+            approver.setPinFailedAttempts(0);
+            approver.setPinLockedUntil(now.plusMinutes(LOCK_MINUTES));
+            auditService.record(AuditAction.APPROVAL_LOCKED, "User", approver.getId(),
+                    "Too many wrong PINs", approver.getUsername() + " locked for " + LOCK_MINUTES + " minutes");
+        } else {
+            approver.setPinFailedAttempts(attempts);
+        }
+        userRepository.save(approver);
+    }
+
+    private boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+}
