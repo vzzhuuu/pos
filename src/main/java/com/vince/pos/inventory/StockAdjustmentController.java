@@ -27,17 +27,7 @@ public class StockAdjustmentController {
     }
 
     @PostMapping
-    public StockAdjustment post(@RequestBody StockAdjustment stockAdjustment) {
-        return stockAdjustmentService.create(stockAdjustment);
-    }
-
-    @PutMapping("/{id}")
-    public StockAdjustment put(@PathVariable Long id, @RequestBody StockAdjustment stockAdjustment) {
-        return stockAdjustmentService.update(id, stockAdjustment);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        stockAdjustmentService.delete(id);
+    public StockAdjustment adjust(@RequestBody StockAdjustmentRequestDTO request) {
+        return stockAdjustmentService.adjust(request);
     }
 }
