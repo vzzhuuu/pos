@@ -1,10 +1,15 @@
 package com.vince.pos.catalog;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
+import com.vince.pos.audit.ChangeList;
 import com.vince.pos.shared.exception.ValidationException;
-import org.springframework.stereotype.Service;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,10 +18,14 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final AuditService auditService;
 
-    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public ProductService(ProductRepository productRepository,
+                          CategoryRepository categoryRepository,
+                          AuditService auditService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.auditService = auditService;
     }
 
     public List<Product> getAll() {
@@ -27,58 +36,131 @@ public class ProductService {
         return productRepository.findById(id).orElseThrow();
     }
 
-    public Product create(Product product) {
-        validateProduct(product);
-        Product saved = productRepository.save(product);
-        if (saved.getCode() == null || saved.getCode().isEmpty()) {
-            String prefix = "PRD";
-            if (saved.getCategory() != null) {
-                Category category = categoryRepository.findById(saved.getCategory().getId()).orElse(null);
-                if (category != null && category.getPrefix() != null && !category.getPrefix().isEmpty()) {
-                    prefix = category.getPrefix().toUpperCase();
-                }
-            }
-            saved.setCode(prefix + String.format("%04d", saved.getId()));
-            return productRepository.save(saved);
-        }
-        return saved;
-    }
-
-    public Product update(Long id, Product updated) {
-        validateProduct(updated);
-        Product existing = getById(id);
-        existing.setCategory(updated.getCategory());
-        existing.setName(updated.getName());
-        existing.setUnit(updated.getUnit());
-        existing.setPriceRetail(updated.getPriceRetail());
-        existing.setPriceWholesale(updated.getPriceWholesale());
-        existing.setStock(updated.getStock());
-        existing.setLowStockThreshold(updated.getLowStockThreshold());
-        existing.setAvailable(updated.isAvailable());
-        existing.setLeadTime(updated.getLeadTime());
-        return productRepository.save(existing);
-    }
-
-    public void delete(Long id) {
-        productRepository.deleteById(id);
-    }
-
-    private void validateProduct(Product product) {
-        if (product.getPriceRetail().signum() < 0)
-            throw new ValidationException("Retail price cannot be negative");
-        if (product.getPriceWholesale().signum() < 0)
-            throw new ValidationException("Wholesale price cannot be negative");
-        if (product.getStock() < 0)
-            throw new ValidationException("Stock cannot be negative on creation");
-        if (product.getLowStockThreshold() < 0)
-            throw new ValidationException("Low stock threshold cannot be negative");
-    }
-
     public Page<Product> getPaginated(String search, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         if (search == null || search.isEmpty()) {
             return productRepository.findAll(pageable);
         }
         return productRepository.findByNameContainingIgnoreCaseOrCodeContainingIgnoreCase(search, search, pageable);
+    }
+
+    // Stock starts at 0 and only ever moves through purchases, sales and stock adjustments.
+    // The code is always generated here, and the id is always chosen by the database.
+    @Transactional
+    public Product create(ProductRequestDTO request) {
+        validate(request);
+        Category category = findCategory(categoryIdOf(request));
+
+        Product product = new Product();
+        product.setCategory(category);
+        product.setName(request.getName().trim());
+        product.setUnit(request.getUnit() == null ? null : request.getUnit().trim());
+        product.setPriceRetail(request.getPriceRetail());
+        product.setPriceWholesale(request.getPriceWholesale());
+        product.setLowStockThreshold(request.getLowStockThreshold() == null ? 0 : request.getLowStockThreshold());
+        product.setAvailable(request.getAvailable() == null || request.getAvailable());
+        product.setLeadTime(request.getLeadTime() == null ? 0 : request.getLeadTime());
+
+        Product saved = productRepository.save(product);
+        saved.setCode(codePrefix(category) + String.format("%04d", saved.getId()));
+        Product withCode = productRepository.save(saved);
+
+        auditService.record(AuditAction.PRODUCT_CREATED, "Product", withCode.getId(), null,
+                withCode.getName() + ", retail " + withCode.getPriceRetail().toPlainString()
+                        + ", wholesale " + withCode.getPriceWholesale().toPlainString());
+        return withCode;
+    }
+
+    // Anything the browser did not send stays as it is. Stock can never be changed here.
+    @Transactional
+    public Product update(Long id, ProductRequestDTO request) {
+        validate(request);
+        Product existing = getById(id);
+
+        Long newCategoryId = categoryIdOf(request);
+        Category category = newCategoryId == null ? existing.getCategory() : findCategory(newCategoryId);
+        String name = request.getName().trim();
+        String unit = request.getUnit() == null ? existing.getUnit() : request.getUnit().trim();
+        int lowStockThreshold = request.getLowStockThreshold() == null
+                ? existing.getLowStockThreshold() : request.getLowStockThreshold();
+        boolean available = request.getAvailable() == null ? existing.isAvailable() : request.getAvailable();
+        int leadTime = request.getLeadTime() == null ? existing.getLeadTime() : request.getLeadTime();
+
+        ChangeList changes = new ChangeList()
+                .add("category", idOf(existing.getCategory()), idOf(category))
+                .add("name", existing.getName(), name)
+                .add("unit", existing.getUnit(), unit)
+                .add("priceRetail", existing.getPriceRetail(), request.getPriceRetail())
+                .add("priceWholesale", existing.getPriceWholesale(), request.getPriceWholesale())
+                .add("lowStockThreshold", existing.getLowStockThreshold(), lowStockThreshold)
+                .add("available", existing.isAvailable(), available)
+                .add("leadTime", existing.getLeadTime(), leadTime);
+        if (changes.isEmpty()) {
+            return existing;
+        }
+
+        existing.setCategory(category);
+        existing.setName(name);
+        existing.setUnit(unit);
+        existing.setPriceRetail(request.getPriceRetail());
+        existing.setPriceWholesale(request.getPriceWholesale());
+        existing.setLowStockThreshold(lowStockThreshold);
+        existing.setAvailable(available);
+        existing.setLeadTime(leadTime);
+        Product saved = productRepository.save(existing);
+
+        auditService.record(AuditAction.PRODUCT_UPDATED, "Product", saved.getId(), null,
+                saved.getName() + ": " + changes);
+        return saved;
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Product product = getById(id);
+        try {
+            productRepository.delete(product);
+            productRepository.flush();   // forces the database check here, so we can catch it
+        } catch (DataIntegrityViolationException e) {
+            throw new ValidationException("This product has sales, purchases or stock history and cannot be deleted");
+        }
+        auditService.record(AuditAction.PRODUCT_DELETED, "Product", id, null, product.getName());
+    }
+
+    private void validate(ProductRequestDTO request) {
+        if (request.getName() == null || request.getName().trim().isEmpty())
+            throw new ValidationException("Product name cannot be empty");
+        if (request.getPriceRetail() == null)
+            throw new ValidationException("Retail price is required");
+        if (request.getPriceWholesale() == null)
+            throw new ValidationException("Wholesale price is required");
+        if (request.getPriceRetail().signum() < 0)
+            throw new ValidationException("Retail price cannot be negative");
+        if (request.getPriceWholesale().signum() < 0)
+            throw new ValidationException("Wholesale price cannot be negative");
+        if (request.getLowStockThreshold() != null && request.getLowStockThreshold() < 0)
+            throw new ValidationException("Low stock threshold cannot be negative");
+        if (request.getLeadTime() != null && request.getLeadTime() < 0)
+            throw new ValidationException("Lead time cannot be negative");
+    }
+
+    private Long categoryIdOf(ProductRequestDTO request) {
+        return request.getCategory() == null ? null : request.getCategory().getId();
+    }
+
+    private Category findCategory(Long id) {
+        if (id == null) return null;
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new ValidationException("Unknown category"));
+    }
+
+    private Long idOf(Category category) {
+        return category == null ? null : category.getId();
+    }
+
+    private String codePrefix(Category category) {
+        if (category == null || category.getPrefix() == null || category.getPrefix().isEmpty()) {
+            return "PRD";
+        }
+        return category.getPrefix().toUpperCase();
     }
 }

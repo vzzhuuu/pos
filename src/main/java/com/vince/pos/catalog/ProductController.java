@@ -1,8 +1,8 @@
 package com.vince.pos.catalog;
 
 import org.springframework.data.domain.Page;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -28,14 +28,14 @@ public class ProductController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
-    public Product post(@RequestBody Product product) {
-        return productService.create(product);
+    public Product post(@RequestBody ProductRequestDTO request) {
+        return productService.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
-    public Product put(@PathVariable Long id, @RequestBody Product product) {
-        return productService.update(id, product);
+    public Product put(@PathVariable Long id, @RequestBody ProductRequestDTO request) {
+        return productService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
