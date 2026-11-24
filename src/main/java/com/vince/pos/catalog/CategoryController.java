@@ -27,14 +27,14 @@ public class CategoryController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
-    public Category post(@RequestBody Category category) {
-        return categoryService.create(category);
+    public Category post(@RequestBody CategoryRequestDTO request) {
+        return categoryService.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('MANAGE_PRODUCTS')")
-    public Category put(@PathVariable Long id, @RequestBody Category category) {
-        return categoryService.update(id, category);
+    public Category put(@PathVariable Long id, @RequestBody CategoryRequestDTO request) {
+        return categoryService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
