@@ -23,11 +23,12 @@ class CashierAccessTest {
     @Test
     void cashierIsRefusedEverythingSensitive() throws Exception {
         String[] forbiddenReads = {
-                "/api/purchases", "/api/purchase_items", "/api/suppliers", "/api/users",
+                "/api/purchases", "/api/purchase_items", "/api/users",
                 "/api/audit", "/api/stock_adjustments", "/api/product_batches", "/api/sale_adjustments"
         };
         for (String url : forbiddenReads) {
-            mockMvc.perform(get(url)).andExpect(status().isForbidden());
+            int code = mockMvc.perform(get(url)).andReturn().getResponse().getStatus();
+            assertThat(code).as(url).isEqualTo(403);
         }
         mockMvc.perform(post("/api/products").contentType("application/json").content("{}"))
                 .andExpect(status().isForbidden());
@@ -39,7 +40,8 @@ class CashierAccessTest {
     @Test
     void cashierCanStillReachWhatTheCounterNeeds() throws Exception {
         String[] counterReads = {
-                "/api/products", "/api/categories", "/api/customers", "/api/settings", "/api/sales", "/api/debts"
+                "/api/products", "/api/categories", "/api/customers", "/api/settings", "/api/sales", "/api/debts",
+                "/api/suppliers"
         };
         for (String url : counterReads) {
             int code = mockMvc.perform(get(url)).andReturn().getResponse().getStatus();

@@ -73,11 +73,16 @@ async function addSupplier(name, phone, address) {
     }
 }
 
-async function addSupplier(name, phone, address) {
-    try {
-        await apiPost('/api/suppliers', { name, phone, address });
-        loadSuppliers();
-    } catch (error) {
-        alert('Error: ' + error.message);
+async function editSupplier(id, currentName, currentPhone, currentAddress) {
+    const name = prompt('New supplier name:', currentName);
+    const phone = prompt('New phone:', currentPhone);
+    const address = prompt('New address:', currentAddress);
+    if (name) {
+        try {
+            await apiPut(`/api/suppliers/${id}`, { name, phone, address });
+            loadSuppliers();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
     }
 }

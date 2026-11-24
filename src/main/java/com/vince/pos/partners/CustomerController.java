@@ -26,14 +26,14 @@ public class CustomerController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('MANAGE_CUSTOMERS')")
-    public Customer post(@RequestBody Customer customer) {
-        return customerService.create(customer);
+    public Customer post(@RequestBody CustomerRequestDTO request) {
+        return customerService.create(request);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('MANAGE_CUSTOMERS')")
-    public Customer put(@PathVariable Long id, @RequestBody Customer customer) {
-        return customerService.update(id, customer);
+    public Customer put(@PathVariable Long id, @RequestBody CustomerRequestDTO request) {
+        return customerService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
