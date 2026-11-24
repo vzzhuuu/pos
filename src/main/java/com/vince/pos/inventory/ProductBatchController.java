@@ -25,19 +25,4 @@ public class ProductBatchController {
     public ProductBatch getById(@PathVariable Long id) {
         return productBatchService.getById(id);
     }
-
-    @PostMapping
-    public ProductBatch post(@RequestBody ProductBatch productBatch) {
-        return productBatchService.create(productBatch);
-    }
-
-    @PutMapping("/{id}")
-    public ProductBatch put(@PathVariable Long id, @RequestBody ProductBatch productBatch) {
-        return productBatchService.update(id, productBatch);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        productBatchService.delete(id);
-    }
 }

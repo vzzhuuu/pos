@@ -20,24 +20,4 @@ public class ProductBatchService {
     public ProductBatch getById(Long id) {
         return productBatchRepository.findById(id).orElseThrow();
     }
-
-    public ProductBatch create(ProductBatch productBatch) {
-        return productBatchRepository.save(productBatch);
-    }
-
-    public ProductBatch update(Long id, ProductBatch updated) {
-        ProductBatch existing = getById(id);
-        existing.setProduct(updated.getProduct());
-        existing.setSupplier(updated.getSupplier());
-        existing.setQuantity(updated.getQuantity());
-        existing.setQuantityRemaining(updated.getQuantityRemaining());
-        existing.setBuyPrice(updated.getBuyPrice());
-        existing.setPurchaseDate(updated.getPurchaseDate());
-        existing.setExpiryDate(updated.getExpiryDate());
-        return productBatchRepository.save(existing);
-    }
-
-    public void delete(Long id) {
-        productBatchRepository.deleteById(id);
-    }
 }

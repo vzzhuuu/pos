@@ -25,19 +25,4 @@ public class PurchaseItemController {
     public PurchaseItem getById(@PathVariable Long id) {
         return purchaseItemService.getById(id);
     }
-
-    @PostMapping
-    public PurchaseItem post(@RequestBody PurchaseItem purchaseItem) {
-        return purchaseItemService.create(purchaseItem);
-    }
-
-    @PutMapping("/{id}")
-    public PurchaseItem put(@PathVariable Long id, @RequestBody PurchaseItem purchaseItem) {
-        return purchaseItemService.update(id, purchaseItem);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        purchaseItemService.delete(id);
-    }
 }
