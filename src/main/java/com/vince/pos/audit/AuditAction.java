@@ -22,4 +22,5 @@ public enum AuditAction {
     SUPPLIER_CREATED,
     SUPPLIER_UPDATED,
     SUPPLIER_DELETED,
+    PURCHASE_CREATED,
 }

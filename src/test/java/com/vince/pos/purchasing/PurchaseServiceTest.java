@@ -9,6 +9,9 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.audit.AuditService;
+import com.vince.pos.identity.CurrentUserService;
+import com.vince.pos.identity.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +37,8 @@ class PurchaseServiceTest {
     @Mock private ProductRepository productRepository;
     @Mock private ProductUnitRepository productUnitRepository;
     @Mock private InventoryMovementRepository inventoryMovementRepository;
+    @Mock private AuditService auditService;
+    @Mock private CurrentUserService currentUserService;
 
     @InjectMocks private PurchaseService purchaseService;
 
@@ -58,6 +63,7 @@ class PurchaseServiceTest {
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(inv -> inv.getArgument(0));
         when(productUnitRepository.findById(7L)).thenReturn(Optional.of(carton));
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(currentUserService.require()).thenReturn(new User());
 
         purchaseService.createWithItems(new PurchaseRequestDTO(new Purchase(), List.of(item)));
 

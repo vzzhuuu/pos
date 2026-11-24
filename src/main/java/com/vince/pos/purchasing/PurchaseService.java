@@ -1,9 +1,12 @@
 package com.vince.pos.purchasing;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
 import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.inventory.*;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
@@ -22,16 +25,22 @@ public class PurchaseService {
     private final ProductRepository productRepository;
     private final ProductUnitRepository productUnitRepository;
     private final InventoryMovementRepository inventoryMovementRepository;
+    private final AuditService auditService;
+    private final CurrentUserService currentUserService;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
-                           ProductUnitRepository productUnitRepository, InventoryMovementRepository inventoryMovementRepository) {
+                           ProductUnitRepository productUnitRepository,
+                           InventoryMovementRepository inventoryMovementRepository,
+                           AuditService auditService, CurrentUserService currentUserService) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
         this.productRepository = productRepository;
         this.productUnitRepository = productUnitRepository;
         this.inventoryMovementRepository = inventoryMovementRepository;
+        this.auditService = auditService;
+        this.currentUserService = currentUserService;
     }
 
     public List<Purchase> getAll() {
@@ -42,19 +51,25 @@ public class PurchaseService {
         return purchaseRepository.findById(id).orElseThrow();
     }
 
-    public Purchase create(Purchase purchase) {
-        return purchaseRepository.save(purchase);
-    }
-
+    // The only way a purchase is recorded. Past purchases are never edited or deleted.
     @Transactional
     public Purchase createWithItems(PurchaseRequestDTO request) {
+        Purchase header = request.getPurchase();
+        if (header == null)
+            throw new ValidationException("Purchase details are required");
+        if (request.getItems() == null || request.getItems().isEmpty())
+            throw new ValidationException("A purchase needs at least one item");
         for (PurchaseItem item : request.getItems()) {
             validatePurchaseItemData(item);
         }
 
-        Purchase purchase = purchaseRepository.save(request.getPurchase());
+        // The browser never decides who made the purchase, or which existing rows get overwritten
+        header.setId(null);
+        header.setUser(currentUserService.require());
+        Purchase purchase = purchaseRepository.save(header);
 
         for (PurchaseItem item : request.getItems()) {
+            item.setId(null);
             item.setPurchase(purchase);
 
             int baseUnitsQuantity = item.getQuantity();
@@ -96,28 +111,21 @@ public class PurchaseService {
             movement.setUser(purchase.getUser());
             inventoryMovementRepository.save(movement);
         }
+
+        auditService.record(AuditAction.PURCHASE_CREATED, "Purchase", purchase.getId(), null,
+                (purchase.getSupplier() == null ? "no supplier" : "supplier " + purchase.getSupplier().getId())
+                        + ", " + request.getItems().size() + " item(s), total " + purchase.getTotalAmount());
         return purchase;
-    }
-
-    public Purchase update(Long id, Purchase updated) {
-        Purchase existing = getById(id);
-        existing.setSupplier(updated.getSupplier());
-        existing.setUser(updated.getUser());
-        existing.setTotalAmount(updated.getTotalAmount());
-        existing.setDate(updated.getDate());
-        return purchaseRepository.save(existing);
-    }
-
-    public void delete(Long id) {
-        purchaseRepository.deleteById(id);
     }
 
     public void validatePurchaseItemData(PurchaseItem item) {
         if (item.getQuantity() <= 0)
             throw new ValidationException("Quantity must be greater than 0");
-        if (item.getBuyPrice().signum() <= 0)
-            throw new ValidationException("Buy price cannot be negative");
-        if (item.getTax().signum() < 0)
+        if (item.getBuyPrice() == null || item.getBuyPrice().signum() <= 0)
+            throw new ValidationException("Buy price must be greater than 0");
+        if (item.getTax() != null && item.getTax().signum() < 0)
             throw new ValidationException("Tax cannot be negative");
+        if (item.getProduct() == null || item.getProduct().getId() == null)
+            throw new ValidationException("Each item needs a product");
     }
 }

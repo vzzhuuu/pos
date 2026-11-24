@@ -1,7 +1,7 @@
 package com.vince.pos.purchasing;
 
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -24,21 +24,6 @@ public class PurchaseController {
     @GetMapping("/{id}")
     public Purchase getById(@PathVariable Long id) {
         return purchaseService.getById(id);
-    }
-
-    @PostMapping
-    public Purchase post(@RequestBody Purchase purchase) {
-        return purchaseService.create(purchase);
-    }
-
-    @PutMapping("/{id}")
-    public Purchase put(@PathVariable Long id, @RequestBody Purchase purchase) {
-        return purchaseService.update(id, purchase);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        purchaseService.delete(id);
     }
 
     @PostMapping("/complete")
