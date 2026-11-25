@@ -11,6 +11,7 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.identity.ApprovalDTO;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
 import com.vince.pos.settings.SettingsRepository;
@@ -24,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -52,6 +54,7 @@ class SaleServiceAdjustmentsTest {
     @Mock private DocumentNumberService documentNumberService;
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
+    @Mock PriceOverrideService priceOverrideService;
 
     @InjectMocks private SaleService saleService;
 
@@ -485,5 +488,49 @@ class SaleServiceAdjustmentsTest {
         assertThat(newDebt.getAmountPaid()).isEqualByComparingTo("20.00");     // the earlier payment moved over
         assertThat(newDebt.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
         assertThat((BigDecimal) result.get("balance")).isEqualByComparingTo("20.00");   // 40 total, 20 paid
+    }
+
+    @Test
+    void anEditKeepsTheOverallDiscountAndPassesTheApprovalToTheOverrideCheck() {
+        ProductBatch a = batch(1, 7, "2.00", now.plusDays(30));
+        ProductBatch b = batch(2, 8, "3.00", now.plusDays(60));
+        ProductBatch fresh = batch(3, 20, "2.50", now.plusDays(90));
+        SaleItem oldLine = soldLine(10, 5, "4.00", "12.00");
+        sale.setFinalAmount(new BigDecimal("20.00"));
+        sale.setDate(now.minusDays(2));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(oldLine));
+        givenAllocations(oldLine, allocation(2, oldLine, b, 2, "3.00"), allocation(1, oldLine, a, 3, "2.00"));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(fresh));
+        givenReplacementSaleGetsId(200L, "20261121-0002");
+
+        ApprovalDTO approval = new ApprovalDTO();
+        Map<String, Object> result = saleService.editSale(new EditSaleRequestDTO(
+                100L, "owner gave a discount", updatedSale("0.00", "0.00", "0.00"),
+                List.of(requestedLine(3, "4.00")), approval, new BigDecimal("2.00")));
+
+        // 3 x 4.00 = 12.00, less the 2.00 overall discount
+        assertThat((BigDecimal) result.get("newTotal")).isEqualByComparingTo("10.00");
+
+        ArgumentCaptor<BigDecimal> overall = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(priceOverrideService).authorise(any(), any(), overall.capture(), eq(approval));
+        assertThat(overall.getValue()).isEqualByComparingTo("2.00");
+    }
+
+    @Test
+    void anEditWithAnOverrideIsRefusedWithoutApprovalAndPostsNothing() {
+        sale.setFinalAmount(new BigDecimal("20.00"));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of());
+        when(priceOverrideService.authorise(any(), any(), any(), any()))
+                .thenThrow(new AccessDeniedException("This action needs a manager's approval"));
+
+        assertThatThrownBy(() -> saleService.editSale(new EditSaleRequestDTO(
+                100L, "cheaper for a regular", updatedSale("0.00", "0.00", "0.00"),
+                List.of(requestedLine(1, "3.00")))))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(documentNumberService, never()).nextSaleCode(any());
     }
 }

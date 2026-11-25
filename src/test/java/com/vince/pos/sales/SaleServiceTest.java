@@ -5,6 +5,7 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.identity.ApprovalDTO;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
@@ -22,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -53,6 +55,7 @@ class SaleServiceTest {
     @Mock private DocumentNumberService documentNumberService;
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
+    @Mock PriceOverrideService priceOverrideService;
 
     @InjectMocks private SaleService saleService;
 
@@ -155,6 +158,33 @@ class SaleServiceTest {
         assertThat(b.getQuantityRemaining()).isEqualTo(76);  // 24 bottles taken
         assertThat(product.getStock()).isEqualTo(76);
         assertThat(request.getItems().get(0).getCost()).isEqualByComparingTo("24.00");
+    }
+
+    @Test
+    void anOverriddenSaleIsAuditedWithItsApproval() {
+        stubSaleAndProduct();
+        ProductUnit carton = new ProductUnit();
+        carton.setId(7L);
+        carton.setConversionFactor(12);
+        when(productUnitRepository.findById(7L)).thenReturn(Optional.of(carton));
+
+        ProductBatch b = batch(1, 100, "1.00");
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(b));
+
+        SaleRequestDTO request = requestFor(2);              // 2 cartons
+        ApprovalDTO approval = new ApprovalDTO();
+               request.setApproval(approval);
+               when(priceOverrideService.authorise(any(), any(), any(), eq(approval)))
+                       .thenReturn(List.of("Panadol 500mg: list price 4.50, charged 4.00"));
+        ProductUnit reference = new ProductUnit();           // the browser only sends the id
+        reference.setId(7L);
+        request.getItems().get(0).setProductUnit(reference);
+
+        saleService.createWithItems(request);
+
+        verify(priceOverrideService).record(any(),
+                eq(List.of("Panadol 500mg: list price 4.50, charged 4.00")));
     }
 
     @Test
@@ -299,5 +329,17 @@ class SaleServiceTest {
         // (8.00 - 1.00 line discount) x 10% = 0.70, so 1.70 off in total
         assertThat(request.getSale().getDiscount()).isEqualByComparingTo("1.70");
         assertThat(request.getSale().getFinalAmount()).isEqualByComparingTo("6.30");
+    }
+
+    @Test
+    void aRefusedOverrideSavesNothing() {
+        SaleRequestDTO request = requestFor(1);
+        when(priceOverrideService.authorise(any(), any(), any(), any()))
+                .thenThrow(new AccessDeniedException("This action needs a manager's approval"));
+
+        assertThatThrownBy(() -> saleService.createWithItems(request))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(saleRepository, never()).save(any());
     }
 }

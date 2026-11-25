@@ -39,6 +39,7 @@ public class SaleService {
     private final DocumentNumberService documentNumberService;
     private final CustomerRepository customerRepository;
     private final SettingsRepository settingsRepository;
+    private final PriceOverrideService priceOverrideService;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -54,7 +55,9 @@ public class SaleService {
                        AuditService auditService,
                        DocumentNumberService documentNumberService,
                        CustomerRepository customerRepository,
-                       SettingsRepository settingsRepository) {
+                       SettingsRepository settingsRepository,
+                       PriceOverrideService priceOverrideService
+    ) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
         this.saleAdjustmentRepository = saleAdjustmentRepository;
@@ -68,6 +71,7 @@ public class SaleService {
         this.documentNumberService = documentNumberService;
         this.customerRepository = customerRepository;
         this.settingsRepository = settingsRepository;
+        this.priceOverrideService = priceOverrideService;
     }
 
     public List<Sale> getAll() {
@@ -150,6 +154,9 @@ public class SaleService {
         for (SaleItem item : request.getItems()) {
             validateSaleItemData(item);
         }
+        // A changed price or any discount needs PRICE_OVERRIDE: own permission or a manager's PIN
+        List<String> overrides = priceOverrideService.authorise(
+                request.getSale(), request.getItems(), request.getOverallDiscount(), request.getApproval());
         priceSale(request.getSale(), request.getItems(), request.getOverallDiscount());
         validateSale(request.getSale());
 
@@ -160,6 +167,7 @@ public class SaleService {
         newSale.setReversalOfId(null);
 
         Sale sale = saleRepository.save(request.getSale());
+        priceOverrideService.record(sale.getId(), overrides);
 
         for (SaleItem item : request.getItems()) {
             item.setSale(sale);
@@ -347,7 +355,10 @@ public class SaleService {
         replacement.setPaymentStatus(input.getPaymentStatus());
         replacement.setPaymentTerm(input.getPaymentTerm());
 
-        Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items)));
+        BigDecimal overall = request.getOverallDiscount() == null
+                ? BigDecimal.ZERO : request.getOverallDiscount();
+        Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items),
+                overall, request.getApproval()));
         created.setReversalOfId(original.getId());
         created.setModified(true);
 

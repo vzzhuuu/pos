@@ -1,8 +1,9 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.identity.ApprovalDTO;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,10 +14,14 @@ import java.util.List;
 public class SaleRequestDTO {
     private Sale sale;
     private List<SaleItem> items;
-    private BigDecimal overallDiscount = BigDecimal.ZERO;   // the dollar amount from the "Overall Discount" box
+    private BigDecimal overallDiscount = BigDecimal.ZERO;
+    private ApprovalDTO approval;   // only needed when the sale overrides a price or gives a discount
 
     public SaleRequestDTO(Sale sale, List<SaleItem> items) {
-        this.sale = sale;
-        this.items = items;
+        this(sale, items, BigDecimal.ZERO, null);
+    }
+
+    public SaleRequestDTO(Sale sale, List<SaleItem> items, BigDecimal overallDiscount) {
+        this(sale, items, overallDiscount, null);
     }
 }
