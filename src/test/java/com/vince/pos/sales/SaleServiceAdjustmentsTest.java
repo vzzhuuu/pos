@@ -55,6 +55,7 @@ class SaleServiceAdjustmentsTest {
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
     @Mock PriceOverrideService priceOverrideService;
+    @Mock NegativeStockOverrideService negativeStockOverrideService;
 
     @InjectMocks private SaleService saleService;
 
@@ -532,5 +533,106 @@ class SaleServiceAdjustmentsTest {
                 .isInstanceOf(AccessDeniedException.class);
 
         verify(documentNumberService, never()).nextSaleCode(any());
+    }
+
+    // ---------- selling beyond stock ----------
+
+    private SaleRequestDTO saleOf(SaleItem line) {
+        Sale s = new Sale();
+        s.setPaymentStatus(PaymentStatus.SETTLED);
+        return new SaleRequestDTO(s, new java.util.ArrayList<>(List.of(line)));
+    }
+
+    @Test
+    void aShortageIsRefusedWithTheNumbersUnlessTheBrowserAsksToSellAnyway() {
+        ProductBatch only = batch(1, 7, "2.00", now.plusDays(30));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(only));
+        givenReplacementSaleGetsId(200L, "20261125-0001");
+
+        assertThatThrownBy(() -> saleService.createWithItems(saleOf(requestedLine(12, "4.00"))))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("need 12")
+                .hasMessageContaining("only 7 available")
+                .hasMessageContaining("Short by 5");
+
+        assertThat(only.getQuantityRemaining()).isEqualTo(7);
+        verifyNoInteractions(negativeStockOverrideService);
+    }
+
+    @Test
+    void sellingAnywayTakesWhatTheBatchesHaveAndLeavesTheRestCostPending() {
+        ProductBatch only = batch(1, 7, "2.00", now.plusDays(30));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(only));
+        givenReplacementSaleGetsId(200L, "20261125-0001");
+        SaleItem line = requestedLine(12, "4.00");
+        SaleRequestDTO request = saleOf(line);
+        ApprovalDTO approval = new ApprovalDTO();
+        request.setAllowNegativeStock(true);
+        request.setNegativeStockReason("purchase not entered yet");
+        request.setApproval(approval);
+
+        saleService.createWithItems(request);
+
+        assertThat(only.getQuantityRemaining()).isEqualTo(0);
+        assertThat(product.getStock()).isEqualTo(78);                    // 90 - 12, nothing hidden
+        assertThat(line.getCost()).isEqualByComparingTo("14.00");        // only the 7 units that have a batch
+
+        ArgumentCaptor<SaleItemAllocation> allocations = ArgumentCaptor.forClass(SaleItemAllocation.class);
+        verify(saleItemAllocationRepository, times(2)).save(allocations.capture());
+        SaleItemAllocation fromBatch = allocations.getAllValues().get(0);
+        SaleItemAllocation pending = allocations.getAllValues().get(1);
+        assertThat(fromBatch.getBatch()).isSameAs(only);
+        assertThat(fromBatch.getQuantity()).isEqualTo(7);
+        assertThat(pending.getBatch()).isNull();
+        assertThat(pending.getQuantity()).isEqualTo(5);
+        assertThat(pending.getUnitCost()).isEqualByComparingTo("0");
+        assertThat(pending.isCostPending()).isTrue();
+
+        ArgumentCaptor<InventoryMovement> movements = ArgumentCaptor.forClass(InventoryMovement.class);
+        verify(inventoryMovementRepository, times(2)).save(movements.capture());
+        InventoryMovement pendingMove = movements.getAllValues().get(1);
+        assertThat(pendingMove.getBatch()).isNull();
+        assertThat(pendingMove.getQuantityChange()).isEqualTo(-5);
+
+        verify(negativeStockOverrideService).authorise(approval, "purchase not entered yet");
+        verify(negativeStockOverrideService).record(eq(200L), eq("purchase not entered yet"),
+                contains("5 beyond stock"));
+    }
+
+    @Test
+    void aRefusedSellAnywayStopsTheSaleBeforeAnyStockMoves() {
+        ProductBatch only = batch(1, 7, "2.00", now.plusDays(30));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(only));
+        givenReplacementSaleGetsId(200L, "20261125-0001");
+        doThrow(new AccessDeniedException("This action needs a manager's approval"))
+                .when(negativeStockOverrideService).authorise(any(), any());
+        SaleRequestDTO request = saleOf(requestedLine(12, "4.00"));
+        request.setAllowNegativeStock(true);
+        request.setNegativeStockReason("purchase not entered yet");
+
+        assertThatThrownBy(() -> saleService.createWithItems(request))
+                .isInstanceOf(AccessDeniedException.class);
+
+        assertThat(only.getQuantityRemaining()).isEqualTo(7);
+        verify(saleItemAllocationRepository, never()).save(any());
+    }
+
+    @Test
+    void theSellAnywayFlagDoesNothingWhenThereIsEnoughStock() {
+        ProductBatch plenty = batch(1, 20, "2.00", now.plusDays(30));
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(plenty));
+        givenReplacementSaleGetsId(200L, "20261125-0001");
+        SaleRequestDTO request = saleOf(requestedLine(3, "4.00"));
+        request.setAllowNegativeStock(true);
+
+        saleService.createWithItems(request);
+
+        assertThat(plenty.getQuantityRemaining()).isEqualTo(17);
+        verify(saleItemAllocationRepository, times(1)).save(any());
+        verifyNoInteractions(negativeStockOverrideService);
     }
 }

@@ -56,6 +56,7 @@ class SaleServiceTest {
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
     @Mock PriceOverrideService priceOverrideService;
+    @Mock NegativeStockOverrideService negativeStockOverrideService;
 
     @InjectMocks private SaleService saleService;
 

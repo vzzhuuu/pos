@@ -40,6 +40,7 @@ public class SaleService {
     private final CustomerRepository customerRepository;
     private final SettingsRepository settingsRepository;
     private final PriceOverrideService priceOverrideService;
+    private final NegativeStockOverrideService negativeStockOverrideService;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -56,7 +57,8 @@ public class SaleService {
                        DocumentNumberService documentNumberService,
                        CustomerRepository customerRepository,
                        SettingsRepository settingsRepository,
-                       PriceOverrideService priceOverrideService
+                       PriceOverrideService priceOverrideService,
+                       NegativeStockOverrideService negativeStockOverrideService
     ) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
@@ -72,6 +74,7 @@ public class SaleService {
         this.customerRepository = customerRepository;
         this.settingsRepository = settingsRepository;
         this.priceOverrideService = priceOverrideService;
+        this.negativeStockOverrideService = negativeStockOverrideService;
     }
 
     public List<Sale> getAll() {
@@ -99,15 +102,23 @@ public class SaleService {
     // Takes `quantity` base units for a sale line from sellable batches, earliest expiry first (FEFO).
     // Writes one allocation (batch, quantity, cost) and one ledger movement per batch used.
     // Blocks the sale if there isn't enough unexpired stock. The item must already be saved.
-    private void allocateStock(SaleItem item, int quantity) {
+    private void allocateStock(SaleItem item, int quantity, SaleRequestDTO request) {
         Product product = productRepository.findById(item.getProduct().getId()).orElseThrow();
         List<ProductBatch> batches = productBatchRepository
                 .findSellableBatchesFefo(product.getId(), LocalDateTime.now());
 
         int available = batches.stream().mapToInt(ProductBatch::getQuantityRemaining).sum();
-        if (available < quantity) {
-            throw new ValidationException("Not enough stock for " + product.getName()
-                    + ": need " + quantity + ", only " + available + " available (expired stock excluded)");
+        int shortage = Math.max(0, quantity - available);
+        if (shortage > 0) {
+            String detail = product.getName() + ": need " + quantity + ", only " + available + " available";
+            if (!request.isAllowNegativeStock()) {
+                // Never silently reduced: the person sees the numbers and decides
+                throw new ValidationException("Not enough stock for " + detail
+                        + " (expired stock excluded). Short by " + shortage);
+            }
+            negativeStockOverrideService.authorise(request.getApproval(), request.getNegativeStockReason());
+            negativeStockOverrideService.record(item.getSale().getId(), request.getNegativeStockReason(),
+                    detail + ", " + shortage + " beyond stock (cost pending)");
         }
 
         int remaining = quantity;
@@ -128,6 +139,13 @@ public class SaleService {
             remaining -= take;
         }
 
+        // Whatever the batches couldn't cover has no batch and no cost yet: the next purchase settles it
+        if (remaining > 0) {
+            saleItemAllocationRepository.save(
+                    new SaleItemAllocation(null, item, null, remaining, BigDecimal.ZERO));
+            recordMovement(product, null, item, MovementType.SALE, -remaining);
+        }
+
         product.setStock(product.getStock() - quantity);
         productRepository.save(product);
     }
@@ -139,7 +157,7 @@ public class SaleService {
         movement.setBatch(batch);
         movement.setMovementType(type);
         movement.setQuantityChange(quantityChange);
-        movement.setUnitCost(batch.getBuyPrice());
+        movement.setUnitCost(batch == null ? null : batch.getBuyPrice());
         movement.setReferenceType("SALE_ITEM");
         movement.setReferenceId(item.getId());
         movement.setUser(item.getSale().getUser());
@@ -176,7 +194,7 @@ public class SaleService {
             int baseUnitsToDeduct = item.getQuantity() * resolveConversionFactor(item);
 
             saleItemRepository.save(item);            // save first: allocations need the item's id
-            allocateStock(item, baseUnitsToDeduct);
+            allocateStock(item, baseUnitsToDeduct, request);
             saleItemRepository.save(item);            // saves the first-batch reference set above
         }
 
@@ -307,11 +325,13 @@ public class SaleService {
             List<Map<String, Object>> allocationInfos = saleItemAllocationRepository
                     .findBySaleItemId(item.getId()).stream().map(a -> {
                         Map<String, Object> ai = new HashMap<>();
-                        ai.put("batchId", a.getBatch().getId());
+                        ProductBatch b = a.getBatch();
+                        ai.put("batchId", b == null ? null : b.getId());
                         ai.put("quantity", a.getQuantity());
-                        ai.put("batchExpiryDate", a.getBatch().getExpiryDate());
-                        ai.put("expired", a.getBatch().getExpiryDate() != null
-                                && a.getBatch().getExpiryDate().isBefore(LocalDateTime.now()));
+                        ai.put("batchExpiryDate", b == null ? null : b.getExpiryDate());
+                        ai.put("expired", b != null && b.getExpiryDate() != null
+                                && b.getExpiryDate().isBefore(LocalDateTime.now()));
+                        ai.put("costPending", b == null);
                         return ai;
                     }).toList();
             info.put("allocations", allocationInfos);
@@ -358,7 +378,8 @@ public class SaleService {
         BigDecimal overall = request.getOverallDiscount() == null
                 ? BigDecimal.ZERO : request.getOverallDiscount();
         Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items),
-                overall, request.getApproval()));
+                overall, request.getApproval(), request.isAllowNegativeStock(),
+                request.getNegativeStockReason()));
         created.setReversalOfId(original.getId());
         created.setModified(true);
 

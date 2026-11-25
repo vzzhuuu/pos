@@ -29,4 +29,9 @@ public class SaleItemAllocation {
 
     private int quantity;
     private BigDecimal unitCost;
+
+    // No batch means the stock was sold before its purchase was entered
+    public boolean isCostPending() {
+        return batch == null;
+    }
 }
