@@ -12,6 +12,7 @@ import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.audit.AuditService;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
+import com.vince.pos.sales.PendingCostService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,6 +40,7 @@ class PurchaseServiceTest {
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
     @Mock private CurrentUserService currentUserService;
+    @Mock private PendingCostService pendingCostService;
 
     @InjectMocks private PurchaseService purchaseService;
 
@@ -79,5 +81,6 @@ class PurchaseServiceTest {
         verify(inventoryMovementRepository).save(movementCaptor.capture());
         assertThat(movementCaptor.getValue().getMovementType()).isEqualTo(MovementType.PURCHASE);
         assertThat(movementCaptor.getValue().getQuantityChange()).isEqualTo(24);
+        verify(pendingCostService).settle(any(), any(), any());
     }
 }

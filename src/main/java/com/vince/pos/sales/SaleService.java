@@ -427,15 +427,19 @@ public class SaleService {
             if (remaining <= 0) break;
 
             int portion = Math.min(remaining, allocation.getQuantity());
-            ProductBatch batch = allocation.getBatch();
-            boolean expired = batch.getExpiryDate() != null && batch.getExpiryDate().isBefore(now);
+            ProductBatch batch = allocation.getBatch();   // null = sold before its purchase was entered
+            boolean expired = batch != null && batch.getExpiryDate() != null
+                    && batch.getExpiryDate().isBefore(now);
 
             if (!(skipExpired && expired)) {
-                batch.setQuantityRemaining(batch.getQuantityRemaining() + portion);
-                productBatchRepository.save(batch);
+                if (batch != null) {
+                    batch.setQuantityRemaining(batch.getQuantityRemaining() + portion);
+                    productBatchRepository.save(batch);
+                }
                 recordMovement(product, batch, item, type, portion);
                 restocked += portion;
-                // cost leaves the line only when stock really goes back; refunded expired goods stay a loss
+                // cost leaves the line only when stock really goes back; refunded expired goods stay a loss.
+                // A pending part has unit cost 0, so nothing leaves the line for it.
                 item.setCost(item.getCost().subtract(allocation.getUnitCost().multiply(BigDecimal.valueOf(portion))));
             }
 

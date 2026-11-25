@@ -10,6 +10,7 @@ import com.vince.pos.identity.User;
 import com.vince.pos.inventory.InventoryMovement;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.sales.PendingCostService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +42,9 @@ class PurchaseServiceRulesTest {
     @Mock private InventoryMovementRepository inventoryMovementRepository;
     @Mock private AuditService auditService;
     @Mock private CurrentUserService currentUserService;
+    @Mock private PendingCostService pendingCostService;
     @InjectMocks private PurchaseService service;
+
 
     private PurchaseRequestDTO givenARequestWithOneItem() {
         Product productRef = new Product();

@@ -635,4 +635,61 @@ class SaleServiceAdjustmentsTest {
         verify(saleItemAllocationRepository, times(1)).save(any());
         verifyNoInteractions(negativeStockOverrideService);
     }
+
+    // ---------- pending (cost not known yet) goods ----------
+
+    @Test
+    void returningPendingGoodsShrinksThePendingPartAndPutsTheStockBack() {
+        ProductBatch a = batch(1, 7, "2.00", now.plusDays(30));
+        SaleItem line = soldLine(10, 5, "4.00", "6.00");          // 3 from the batch at 2.00, 2 cost pending
+        SaleItemAllocation pending = allocation(2, line, null, 2, "0.00");
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
+        givenAllocations(line, pending, allocation(1, line, a, 3, "2.00"));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+
+        saleService.processReturn(new ReturnRequestDTO(100L, 10L, 2, "customer changed mind"));
+
+        assertThat(a.getQuantityRemaining()).isEqualTo(7);          // the batch is untouched
+        assertThat(product.getStock()).isEqualTo(92);               // the 2 are back, cancelling part of the shortfall
+        assertThat(line.getCost()).isEqualByComparingTo("6.00");    // the pending units never had a cost
+        verify(saleItemAllocationRepository).delete(pending);
+
+        ArgumentCaptor<InventoryMovement> movement = ArgumentCaptor.forClass(InventoryMovement.class);
+        verify(inventoryMovementRepository).save(movement.capture());
+        assertThat(movement.getValue().getBatch()).isNull();
+        assertThat(movement.getValue().getQuantityChange()).isEqualTo(2);
+    }
+
+    @Test
+    void reversingASaleWithPendingGoodsPutsEverythingBack() {
+        ProductBatch a = batch(1, 7, "2.00", now.plusDays(30));
+        SaleItem line = soldLine(10, 5, "4.00", "6.00");
+        sale.setFinalAmount(new BigDecimal("20.00"));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+        givenAllocations(line, allocation(2, line, null, 2, "0.00"), allocation(1, line, a, 3, "2.00"));
+
+        saleService.reverseSale(100L, "wrong customer");
+
+        assertThat(a.getQuantityRemaining()).isEqualTo(10);
+        assertThat(product.getStock()).isEqualTo(95);
+        assertThat(line.getCost()).isEqualByComparingTo("0.00");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void returnInfoCopesWithAPendingAllocation() {
+        SaleItem line = soldLine(10, 5, "4.00", "6.00");
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+        when(saleItemAllocationRepository.findBySaleItemId(10L))
+                .thenReturn(List.of(allocation(2, line, null, 2, "0.00")));
+
+        Map<String, Object> info = saleService.getReturnInfo(100L);
+
+        List<Map<String, Object>> items = (List<Map<String, Object>>) info.get("items");
+        List<Map<String, Object>> allocations = (List<Map<String, Object>>) items.get(0).get("allocations");
+        assertThat(allocations.get(0).get("costPending")).isEqualTo(true);
+        assertThat(allocations.get(0).get("batchId")).isNull();
+    }
 }

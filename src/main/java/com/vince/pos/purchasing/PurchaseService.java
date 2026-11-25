@@ -8,6 +8,7 @@ import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.inventory.*;
+import com.vince.pos.sales.PendingCostService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,12 +28,14 @@ public class PurchaseService {
     private final InventoryMovementRepository inventoryMovementRepository;
     private final AuditService auditService;
     private final CurrentUserService currentUserService;
+    private final PendingCostService pendingCostService;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
                            ProductUnitRepository productUnitRepository,
                            InventoryMovementRepository inventoryMovementRepository,
-                           AuditService auditService, CurrentUserService currentUserService) {
+                           AuditService auditService, CurrentUserService currentUserService,
+                           PendingCostService pendingCostService) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
@@ -41,6 +44,7 @@ public class PurchaseService {
         this.inventoryMovementRepository = inventoryMovementRepository;
         this.auditService = auditService;
         this.currentUserService = currentUserService;
+        this.pendingCostService = pendingCostService;
     }
 
     public List<Purchase> getAll() {
@@ -110,6 +114,8 @@ public class PurchaseService {
             movement.setReferenceId(item.getId());
             movement.setUser(purchase.getUser());
             inventoryMovementRepository.save(movement);
+            // Sales made before this purchase was entered take their cost from this batch
+            pendingCostService.settle(product, batch, purchase.getUser());
         }
 
         auditService.record(AuditAction.PURCHASE_CREATED, "Purchase", purchase.getId(), null,

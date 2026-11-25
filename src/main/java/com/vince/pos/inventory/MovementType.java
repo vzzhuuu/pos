@@ -6,5 +6,6 @@ public enum MovementType {
     RETURN,
     ADJUSTMENT,
     SALE_EDIT,
-    SALE_REVERSAL
+    SALE_REVERSAL,
+    SALE_COST_SETTLED,
 }
