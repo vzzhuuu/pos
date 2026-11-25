@@ -15,8 +15,7 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "GROUP BY si.product.id, si.product.name")
     List<Object[]> getSalesByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
-    @Query("SELECT si.product.id, SUM(si.quantity * COALESCE(pu.conversionFactor, 1)) FROM SaleItem si " +
-            "LEFT JOIN si.productUnit pu " +
+    @Query("SELECT si.product.id, SUM(si.quantity * si.conversionFactor) FROM SaleItem si " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED " +
             "GROUP BY si.product.id")

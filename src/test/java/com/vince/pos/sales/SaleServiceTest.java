@@ -158,6 +158,32 @@ class SaleServiceTest {
     }
 
     @Test
+    void theSaleLineIsStampedWithTheUnitsFactorAndTheBrowserCannotChooseIt() {
+        stubSaleAndProduct();
+        ProductUnit carton = new ProductUnit();
+        carton.setId(7L);
+        carton.setConversionFactor(12);
+        when(productUnitRepository.findById(7L)).thenReturn(Optional.of(carton));
+
+        ProductBatch b = batch(1, 100, "1.00");
+        when(productBatchRepository.findSellableBatchesFefo(eq(1L), any(LocalDateTime.class)))
+                .thenReturn(List.of(b));
+
+        SaleRequestDTO request = requestFor(2);              // 2 cartons
+        request.getItems().get(0).setConversionFactor(999);   // the browser tries to choose the factor
+        ProductUnit reference = new ProductUnit();           // the browser only sends the id
+        reference.setId(7L);
+        request.getItems().get(0).setProductUnit(reference);
+
+        saleService.createWithItems(request);
+
+        assertThat(b.getQuantityRemaining()).isEqualTo(76);  // 24 bottles taken
+        assertThat(product.getStock()).isEqualTo(76);
+        assertThat(request.getItems().get(0).getCost()).isEqualByComparingTo("24.00");
+        assertThat(request.getItems().get(0).getConversionFactor()).isEqualTo(12);   // the server stamped the unit's real factor
+    }
+
+    @Test
     void returnOfZeroOrLessIsRejected() {
         SaleItem sold = new SaleItem();
         sold.setId(10L);

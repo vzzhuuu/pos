@@ -78,12 +78,18 @@ public class SaleService {
         return saleRepository.findById(id).orElseThrow();
     }
 
-    // Loads the full unit (the JSON only carries its id) and returns how many base units one sold unit is.
+    // Loads the full unit (the JSON only carries its id), and stamps the line with how many base units
+    // one sold unit is worth right now. The browser can't choose this, and later changes to the unit
+    // never touch the line.
     private int resolveConversionFactor(SaleItem item) {
-        if (item.getProductUnit() == null || item.getProductUnit().getId() == null) return 1;
-        ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
-        item.setProductUnit(fullUnit);
-        return fullUnit.getConversionFactor();
+        int factor = 1;
+        if (item.getProductUnit() != null && item.getProductUnit().getId() != null) {
+            ProductUnit fullUnit = productUnitRepository.findById(item.getProductUnit().getId()).orElseThrow();
+            item.setProductUnit(fullUnit);
+            factor = fullUnit.getConversionFactor();
+        }
+        item.setConversionFactor(factor);
+        return factor;
     }
 
     // Takes `quantity` base units for a sale line from sellable batches, earliest expiry first (FEFO).
@@ -202,7 +208,7 @@ public class SaleService {
 
         requirePosted(item.getSale());
 
-        int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
+        int factor = item.getConversionFactor();
         int returnedBaseUnits = request.getReturnQuantity() * factor;
 
         int restocked = restoreFromAllocations(item, returnedBaseUnits, MovementType.RETURN, true);
@@ -450,7 +456,7 @@ public class SaleService {
 
         // The sale never happened: everything goes back on the shelf, expired or not
         for (SaleItem item : saleItemRepository.findBySaleId(saleId)) {
-            int factor = item.getProductUnit() != null ? item.getProductUnit().getConversionFactor() : 1;
+            int factor = item.getConversionFactor();
             restoreFromAllocations(item, item.getQuantity() * factor, MovementType.SALE_REVERSAL, false);
             saleItemRepository.save(item);
         }

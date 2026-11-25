@@ -28,13 +28,13 @@ public class ProductUnitController {
     }
 
     @PostMapping
-    public ProductUnit post(@RequestBody ProductUnit productUnit) {
-        return productUnitService.create(productUnit);
+    public ProductUnit post(@RequestBody ProductUnitRequestDTO request) {
+        return productUnitService.create(request);
     }
 
     @PutMapping("/{id}")
-    public ProductUnit put(@PathVariable Long id, @RequestBody ProductUnit productUnit) {
-        return productUnitService.update(id, productUnit);
+    public ProductUnit put(@PathVariable Long id, @RequestBody ProductUnitRequestDTO request) {
+        return productUnitService.update(id, request);
     }
 
     @DeleteMapping("/{id}")

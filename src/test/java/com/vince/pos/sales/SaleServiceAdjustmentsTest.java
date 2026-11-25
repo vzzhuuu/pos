@@ -190,6 +190,7 @@ class SaleServiceAdjustmentsTest {
         ProductBatch b = batch(1, 76, "1.00", now.plusDays(30));
         SaleItem line = soldLine(10, 2, "30.00", "24.00");              // 2 cartons = 24 bottles
         line.setProductUnit(carton);
+        line.setConversionFactor(12);
         when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
         givenAllocations(line, allocation(1, line, b, 24, "1.00"));
         when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
@@ -201,6 +202,47 @@ class SaleServiceAdjustmentsTest {
         assertThat(line.getQuantity()).isEqualTo(1);
         assertThat(line.getSubtotal()).isEqualByComparingTo("30.00");
         assertThat(line.getCost()).isEqualByComparingTo("12.00");
+    }
+
+    @Test
+    void aReturnUsesTheFactorSavedOnTheLineEvenIfTheUnitWasRedefinedLater() {
+        ProductUnit carton = new ProductUnit();
+        carton.setId(7L);
+        carton.setConversionFactor(24);                              // redefined as 24 after the sale
+
+        ProductBatch b = batch(1, 76, "1.00", now.plusDays(30));
+        SaleItem line = soldLine(10, 2, "30.00", "24.00");           // sold as 2 cartons of 12 = 24 bottles
+        line.setProductUnit(carton);
+        line.setConversionFactor(12);
+        when(saleItemRepository.findById(10L)).thenReturn(Optional.of(line));
+        givenAllocations(line, allocation(1, line, b, 24, "1.00"));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+
+        saleService.processReturn(new ReturnRequestDTO(100L, 10L, 1, "damaged carton"));
+
+        assertThat(b.getQuantityRemaining()).isEqualTo(88);          // 12 bottles back, not 24
+        assertThat(product.getStock()).isEqualTo(102);
+    }
+
+    @Test
+    void aReversalUsesTheFactorSavedOnTheLineEvenIfTheUnitWasRedefinedLater() {
+        ProductUnit carton = new ProductUnit();
+        carton.setId(7L);
+        carton.setConversionFactor(6);                               // redefined as 6 after the sale
+
+        ProductBatch b = batch(1, 76, "1.00", now.plusDays(30));
+        SaleItem line = soldLine(10, 2, "30.00", "24.00");           // sold as 2 cartons of 12 = 24 bottles
+        line.setProductUnit(carton);
+        line.setConversionFactor(12);
+        sale.setFinalAmount(new BigDecimal("60.00"));
+        when(saleRepository.findById(100L)).thenReturn(Optional.of(sale));
+        when(saleItemRepository.findBySaleId(100L)).thenReturn(List.of(line));
+        givenAllocations(line, allocation(1, line, b, 24, "1.00"));
+
+        saleService.reverseSale(100L, "wrong customer");
+
+        assertThat(b.getQuantityRemaining()).isEqualTo(100);         // all 24 bottles back, not 12
+        assertThat(product.getStock()).isEqualTo(114);
     }
 
     @Test

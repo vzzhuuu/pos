@@ -105,10 +105,10 @@ class SaleItemRepositoryTest {
         em.persist(carton);
 
         Sale sale = sale();
-        line(sale, cola, carton, 2, "40.00", "24.00");   // 2 cartons = 24 bottles
-        line(sale, cola, null, 3, "12.00", "6.00");      // 3 bottles
+        SaleItem cartons = line(sale, cola, carton, 2, "40.00", "24.00");   // 2 cartons = 24 bottles
+        cartons.setConversionFactor(12);                                    // sold when a carton was 12 bottles
+        line(sale, cola, null, 3, "12.00", "6.00");                         // 3 bottles
         em.flush();
-
         List<Object[]> rows = saleItemRepository.getQuantitySoldByProduct(start, end);
 
         assertThat(rows).hasSize(1);
@@ -132,5 +132,27 @@ class SaleItemRepositoryTest {
 
         List<Object[]> quantity = saleItemRepository.getQuantitySoldByProduct(start, end);
         assertThat(((Number) quantity.get(0)[1]).intValue()).isEqualTo(2);
+    }
+
+    @Test
+    void quantitySoldUsesTheFactorSavedOnEachLineNotTheUnitsCurrentFactor() {
+        Product cola = product("Cola", category("Drinks"));
+        ProductUnit carton = new ProductUnit();
+        carton.setProduct(cola);
+        carton.setUnitName("Carton");
+        carton.setConversionFactor(12);
+        em.persist(carton);
+
+        Sale sale = sale();
+        SaleItem cartons = line(sale, cola, carton, 2, "40.00", "24.00");
+        cartons.setConversionFactor(12);              // sold when a carton was 12 bottles
+        em.flush();
+
+        carton.setConversionFactor(24);               // the carton is redefined later
+        em.flush();
+
+        List<Object[]> rows = saleItemRepository.getQuantitySoldByProduct(start, end);
+
+        assertThat(((Number) rows.get(0)[1]).intValue()).isEqualTo(24);   // still 2 x 12, not 2 x 24
     }
 }
