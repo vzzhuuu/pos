@@ -8,4 +8,5 @@ public interface SaleItemAllocationRepository extends JpaRepository<SaleItemAllo
     List<SaleItemAllocation> findBySaleItemId(Long saleItemId);
     List<SaleItemAllocation> findBySaleItemIdOrderByIdDesc(Long saleItemId);
     List<SaleItemAllocation> findByBatchIsNullAndSaleItemProductIdOrderByIdAsc(Long productId);
+    List<SaleItemAllocation> findByBatchIsNullOrderByIdAsc();
 }

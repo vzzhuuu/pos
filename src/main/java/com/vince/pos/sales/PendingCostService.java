@@ -13,7 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PendingCostService {
@@ -96,5 +99,29 @@ public class PendingCostService {
         m.setUser(user);
         m.setNote("Sale made before the purchase was entered");
         inventoryMovementRepository.save(m);
+    }
+
+    // Sales made before their purchase was entered, grouped by product, oldest first
+    @Transactional(readOnly = true)
+    public List<PendingCostDTO> listPending() {
+        Map<Long, List<SaleItemAllocation>> byProduct = new LinkedHashMap<>();
+        for (SaleItemAllocation a : saleItemAllocationRepository.findByBatchIsNullOrderByIdAsc()) {
+            byProduct.computeIfAbsent(a.getSaleItem().getProduct().getId(), k -> new ArrayList<>()).add(a);
+        }
+
+        List<PendingCostDTO> result = new ArrayList<>();
+        for (List<SaleItemAllocation> group : byProduct.values()) {
+            Product product = group.get(0).getSaleItem().getProduct();
+            int total = group.stream().mapToInt(SaleItemAllocation::getQuantity).sum();
+            List<PendingCostDTO.PendingSale> sales = group.stream()
+                    .map(a -> new PendingCostDTO.PendingSale(
+                            a.getSaleItem().getSale().getId(),
+                            a.getSaleItem().getSale().getSaleCode(),
+                            a.getSaleItem().getSale().getDate(),
+                            a.getQuantity()))
+                    .toList();
+            result.add(new PendingCostDTO(product.getId(), product.getName(), total, sales));
+        }
+        return result;
     }
 }

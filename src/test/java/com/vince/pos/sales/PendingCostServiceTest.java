@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,6 +58,17 @@ class PendingCostServiceTest {
         SaleItem line = new SaleItem();
         line.setCost(new BigDecimal(cost));
         return line;
+    }
+
+    private SaleItemAllocation pendingOf(long id, Product p, String saleCode, int qty) {
+        Sale s = new Sale();
+        s.setId(id);
+        s.setSaleCode(saleCode);
+        s.setDate(LocalDateTime.now());
+        SaleItem line = new SaleItem();
+        line.setProduct(p);
+        line.setSale(s);
+        return new SaleItemAllocation(id, line, null, qty, BigDecimal.ZERO);
     }
 
     @Test
@@ -147,5 +159,35 @@ class PendingCostServiceTest {
         assertThat(settled).isEqualTo(0);
         assertThat(batch.getQuantityRemaining()).isEqualTo(20);
         verifyNoInteractions(inventoryMovementRepository, auditService, productBatchRepository);
+    }
+
+    @Test
+    void waitingSalesAreGroupedByProductWithATotal() {
+        Product panadol = product();
+        Product nurofen = new Product();
+        nurofen.setId(2L);
+        nurofen.setName("Nurofen 200mg");
+        when(saleItemAllocationRepository.findByBatchIsNullOrderByIdAsc()).thenReturn(List.of(
+                pendingOf(1L, panadol, "20261125-0001", 5),
+                pendingOf(2L, nurofen, "20261125-0002", 2),
+                pendingOf(3L, panadol, "20261125-0003", 3)));
+
+        List<PendingCostDTO> result = service.listPending();
+
+        assertThat(result).hasSize(2);
+        PendingCostDTO first = result.get(0);
+        assertThat(first.productName()).isEqualTo("Panadol 500mg");
+        assertThat(first.pendingQuantity()).isEqualTo(8);
+        assertThat(first.sales()).extracting(PendingCostDTO.PendingSale::saleCode)
+                .containsExactly("20261125-0001", "20261125-0003");
+        assertThat(result.get(1).productName()).isEqualTo("Nurofen 200mg");
+        assertThat(result.get(1).pendingQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    void nothingIsListedWhenNothingIsWaiting() {
+        when(saleItemAllocationRepository.findByBatchIsNullOrderByIdAsc()).thenReturn(List.of());
+
+        assertThat(service.listPending()).isEmpty();
     }
 }
