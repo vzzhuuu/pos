@@ -40,4 +40,15 @@ public class PurchaseController {
         approvalService.authorise(Permission.PURCHASE_REVERSE, request.getApproval());
         return purchaseService.reversePurchase(id, request.getReason());
     }
+
+    @PutMapping("/{id}/header")
+    public Purchase editHeader(@PathVariable Long id, @RequestBody PurchaseHeaderEditDTO request) {
+        return purchaseService.editHeader(id, request);
+    }
+
+    @PutMapping("/{id}/items/{itemId}/expiry")
+    public Purchase correctExpiry(@PathVariable Long id, @PathVariable Long itemId,
+                                  @RequestBody PurchaseExpiryEditDTO request) {
+        return purchaseService.correctExpiry(id, itemId, request.getExpiryDate(), request.getReason());
+    }
 }

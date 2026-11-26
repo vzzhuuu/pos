@@ -9,6 +9,8 @@ import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
 import com.vince.pos.inventory.*;
+import com.vince.pos.partners.Supplier;
+import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.sales.PendingCostService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,13 +35,14 @@ public class PurchaseService {
     private final AuditService auditService;
     private final CurrentUserService currentUserService;
     private final PendingCostService pendingCostService;
+    private final SupplierRepository supplierRepository;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
                            ProductUnitRepository productUnitRepository,
                            InventoryMovementRepository inventoryMovementRepository,
                            AuditService auditService, CurrentUserService currentUserService,
-                           PendingCostService pendingCostService) {
+                           PendingCostService pendingCostService, SupplierRepository supplierRepository) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
@@ -48,6 +52,7 @@ public class PurchaseService {
         this.auditService = auditService;
         this.currentUserService = currentUserService;
         this.pendingCostService = pendingCostService;
+        this.supplierRepository = supplierRepository;
     }
 
     public List<Purchase> getAll() {
@@ -192,5 +197,89 @@ public class PurchaseService {
                 "Purchase " + purchaseId + " reversed, " + batches.size() + " batch(es), total "
                         + purchase.getTotalAmount());
         return purchase;
+    }
+
+    // Fixes who the purchase was from and when. Quantities and costs are not touched.
+    // The purchase's batches follow, so FEFO ties, price history and reports stay consistent.
+    @Transactional
+    public Purchase editHeader(Long purchaseId, PurchaseHeaderEditDTO request) {
+        if (request.getReason() == null || request.getReason().isBlank()) {
+            throw new ValidationException("A reason is required to edit a purchase");
+        }
+        if (request.getSupplierId() == null && request.getDate() == null) {
+            throw new ValidationException("Nothing to change: send a supplier, a date, or both");
+        }
+        Purchase purchase = getById(purchaseId);
+        if (purchase.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted purchase can be edited");
+        }
+
+        Supplier newSupplier = null;
+        if (request.getSupplierId() != null) {
+            newSupplier = supplierRepository.findById(request.getSupplierId())
+                    .orElseThrow(() -> new ValidationException("Supplier not found"));
+        }
+
+        String before = nameOf(purchase.getSupplier()) + ", " + purchase.getDate();
+        if (newSupplier != null) {
+            purchase.setSupplier(newSupplier);
+        }
+        if (request.getDate() != null) {
+            purchase.setDate(request.getDate());
+        }
+        purchaseRepository.save(purchase);
+
+        for (PurchaseItem item : purchaseItemRepository.findByPurchaseId(purchaseId)) {
+            for (ProductBatch batch : productBatchRepository.findByPurchaseItemId(item.getId())) {
+                if (newSupplier != null) {
+                    batch.setSupplier(newSupplier);
+                }
+                if (request.getDate() != null) {
+                    batch.setPurchaseDate(request.getDate());
+                }
+                productBatchRepository.save(batch);
+            }
+        }
+
+        auditService.record(AuditAction.PURCHASE_EDITED, "Purchase", purchaseId, request.getReason(),
+                "Purchase " + purchaseId + " changed from [" + before + "] to ["
+                        + nameOf(purchase.getSupplier()) + ", " + purchase.getDate() + "]");
+        return purchase;
+    }
+
+    // Fixes the expiry date of one purchase line, and of the batch(es) made from it.
+    @Transactional
+    public Purchase correctExpiry(Long purchaseId, Long itemId, LocalDateTime newExpiry, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ValidationException("A reason is required to correct an expiry date");
+        }
+        if (newExpiry == null) {
+            throw new ValidationException("An expiry date is required");
+        }
+        Purchase purchase = getById(purchaseId);
+        if (purchase.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted purchase can be edited");
+        }
+        PurchaseItem item = purchaseItemRepository.findById(itemId)
+                .orElseThrow(() -> new ValidationException("Purchase line not found"));
+        if (item.getPurchase() == null || !purchaseId.equals(item.getPurchase().getId())) {
+            throw new ValidationException("That line does not belong to this purchase");
+        }
+
+        LocalDateTime before = item.getExpiryDate();
+        item.setExpiryDate(newExpiry);
+        purchaseItemRepository.save(item);
+        for (ProductBatch batch : productBatchRepository.findByPurchaseItemId(itemId)) {
+            batch.setExpiryDate(newExpiry);
+            productBatchRepository.save(batch);
+        }
+
+        auditService.record(AuditAction.PURCHASE_EXPIRY_CORRECTED, "Purchase", purchaseId, reason,
+                item.getProduct().getName() + " expiry changed from " + before + " to " + newExpiry);
+        return purchase;
+    }
+
+    private String nameOf(Supplier supplier) {
+        return supplier == null ? "none" : supplier.getName();
     }
 }
