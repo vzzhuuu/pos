@@ -17,4 +17,5 @@ public enum Permission {
     VIEW_AUDIT_LOG,
     OVERRIDE_NEGATIVE_STOCK,
     PRICE_OVERRIDE,
+    PURCHASE_REVERSE,
 }

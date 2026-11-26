@@ -18,4 +18,6 @@ public interface PurchaseItemRepository extends JpaRepository<PurchaseItem, Long
             "WHERE pi.product.id = :productId " +
             "ORDER BY pi.purchase.date ASC")
     List<Object[]> getPurchasePriceHistory(@Param("productId") Long productId);
+
+    List<PurchaseItem> findByPurchaseId(Long purchaseId);
 }

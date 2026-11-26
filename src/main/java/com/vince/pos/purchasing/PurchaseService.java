@@ -7,14 +7,17 @@ import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.identity.CurrentUserService;
+import com.vince.pos.identity.User;
 import com.vince.pos.inventory.*;
 import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -70,6 +73,7 @@ public class PurchaseService {
         // The browser never decides who made the purchase, or which existing rows get overwritten
         header.setId(null);
         header.setUser(currentUserService.require());
+        header.setStatus(DocumentStatus.POSTED);
         Purchase purchase = purchaseRepository.save(header);
 
         for (PurchaseItem item : request.getItems()) {
@@ -133,5 +137,60 @@ public class PurchaseService {
             throw new ValidationException("Tax cannot be negative");
         if (item.getProduct() == null || item.getProduct().getId() == null)
             throw new ValidationException("Each item needs a product");
+    }
+
+    // Takes a whole purchase back out. Only possible while none of its stock has been used:
+    // history is never rewritten, so anything already sold or adjusted needs a stock adjustment instead.
+    @Transactional
+    public Purchase reversePurchase(Long purchaseId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ValidationException("A reason is required to reverse a purchase");
+        }
+        Purchase purchase = getById(purchaseId);
+        if (purchase.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted purchase can be reversed");
+        }
+
+        // Check everything first, so a refusal changes nothing
+        List<ProductBatch> batches = new ArrayList<>();
+        for (PurchaseItem item : purchaseItemRepository.findByPurchaseId(purchaseId)) {
+            batches.addAll(productBatchRepository.findByPurchaseItemId(item.getId()));
+        }
+        for (ProductBatch batch : batches) {
+            if (batch.getQuantityRemaining() != batch.getQuantity()) {
+                throw new ValidationException("This purchase can't be reversed: stock from it has already been used ("
+                        + batch.getProduct().getName() + ": " + batch.getQuantityRemaining() + " of "
+                        + batch.getQuantity() + " left). Use a stock adjustment for what is still on the shelf.");
+            }
+        }
+
+        User user = currentUserService.require();
+        for (ProductBatch batch : batches) {
+            Product product = productRepository.findById(batch.getProduct().getId()).orElseThrow();
+            product.setStock(product.getStock() - batch.getQuantity());
+            productRepository.save(product);
+
+            batch.setQuantityRemaining(0);            // the batch keeps its original quantity as the record
+            productBatchRepository.save(batch);
+
+            InventoryMovement movement = new InventoryMovement();
+            movement.setProduct(product);
+            movement.setBatch(batch);
+            movement.setMovementType(MovementType.PURCHASE_REVERSAL);
+            movement.setQuantityChange(-batch.getQuantity());
+            movement.setUnitCost(batch.getBuyPrice());
+            movement.setReferenceType("PURCHASE_ITEM");
+            movement.setReferenceId(batch.getPurchaseItem().getId());
+            movement.setUser(user);
+            movement.setNote("Purchase reversed");
+            inventoryMovementRepository.save(movement);
+        }
+
+        purchase.setStatus(DocumentStatus.REVERSED);
+        purchaseRepository.save(purchase);
+        auditService.record(AuditAction.PURCHASE_REVERSED, "Purchase", purchaseId, reason,
+                "Purchase " + purchaseId + " reversed, " + batches.size() + " batch(es), total "
+                        + purchase.getTotalAmount());
+        return purchase;
     }
 }

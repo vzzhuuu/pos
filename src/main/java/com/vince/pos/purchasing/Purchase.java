@@ -2,6 +2,7 @@ package com.vince.pos.purchasing;
 
 import com.vince.pos.identity.User;
 import com.vince.pos.partners.Supplier;
+import com.vince.pos.shared.DocumentStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -30,4 +31,11 @@ public class Purchase {
 
     private BigDecimal totalAmount = BigDecimal.ZERO;
     private LocalDateTime date;
+
+    @Enumerated(EnumType.STRING)
+    private DocumentStatus status = DocumentStatus.POSTED;
+
+    public Purchase(Long id, Supplier supplier, User user, BigDecimal totalAmount, LocalDateTime date) {
+        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED);
+    }
 }

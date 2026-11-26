@@ -17,4 +17,6 @@ public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long
             "ORDER BY b.expiryDate ASC NULLS LAST, b.purchaseDate ASC")
     List<ProductBatch> findSellableBatchesFefo(@Param("productId") Long productId,
                                                @Param("now") LocalDateTime now);
+
+    List<ProductBatch> findByPurchaseItemId(Long purchaseItemId);
 }

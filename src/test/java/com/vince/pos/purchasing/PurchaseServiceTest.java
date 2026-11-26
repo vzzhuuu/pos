@@ -13,6 +13,7 @@ import com.vince.pos.audit.AuditService;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
 import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.shared.DocumentStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -67,8 +68,12 @@ class PurchaseServiceTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(currentUserService.require()).thenReturn(new User());
 
-        purchaseService.createWithItems(new PurchaseRequestDTO(new Purchase(), List.of(item)));
+        Purchase header = new Purchase();
+        header.setStatus(DocumentStatus.REVERSED);   // pretend the browser tried to sneak this in
 
+        purchaseService.createWithItems(new PurchaseRequestDTO(header, List.of(item)));
+
+        assertThat(header.getStatus()).isEqualTo(DocumentStatus.POSTED);
         ArgumentCaptor<ProductBatch> batchCaptor = ArgumentCaptor.forClass(ProductBatch.class);
         verify(productBatchRepository).save(batchCaptor.capture());
         ProductBatch batch = batchCaptor.getValue();

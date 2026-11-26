@@ -1,5 +1,7 @@
 package com.vince.pos.purchasing;
 
+import com.vince.pos.identity.ApprovalService;
+import com.vince.pos.identity.Permission;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,9 +13,11 @@ import java.util.List;
 public class PurchaseController {
 
     private final PurchaseService purchaseService;
+    private final ApprovalService approvalService;
 
-    public PurchaseController(PurchaseService purchaseService) {
+    public PurchaseController(PurchaseService purchaseService, ApprovalService approvalService) {
         this.purchaseService = purchaseService;
+        this.approvalService = approvalService;
     }
 
     @GetMapping
@@ -29,5 +33,11 @@ public class PurchaseController {
     @PostMapping("/complete")
     public Purchase createComplete(@RequestBody PurchaseRequestDTO request) {
         return purchaseService.createWithItems(request);
+    }
+
+    @PostMapping("/{id}/reverse")
+    public Purchase reverse(@PathVariable Long id, @RequestBody PurchaseReverseRequestDTO request) {
+        approvalService.authorise(Permission.PURCHASE_REVERSE, request.getApproval());
+        return purchaseService.reversePurchase(id, request.getReason());
     }
 }
