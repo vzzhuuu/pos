@@ -27,7 +27,7 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "ORDER BY si.sale.date DESC")
     List<SaleItem> getPriceHistoryByProductAndCustomer(@Param("productId") Long productId, @Param("customerId") Long customerId);
 
-    @Query("SELECT si.product.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost) " +
+    @Query("SELECT si.product.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost), si.product.id " +
             "FROM SaleItem si " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED " +
@@ -36,14 +36,14 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
 
     List<SaleItem> findBySaleId(Long saleId);
 
-    @Query("SELECT si.product.category.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost) " +
+    @Query("SELECT si.product.category.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost), si.product.category.id " +
             "FROM SaleItem si " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED " +
             "GROUP BY si.product.category.id, si.product.category.name")
     List<Object[]> getProfitByCategory(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
-    @Query("SELECT si.sale.customer.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost) " +
+    @Query("SELECT si.sale.customer.name, SUM(si.quantity), SUM(si.subtotal), SUM(si.cost), si.sale.customer.id " +
             "FROM SaleItem si " +
             "WHERE si.sale.date BETWEEN :start AND :end " +
             "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED " +

@@ -24,13 +24,16 @@ public class AnalyticsController {
     private final SaleRepository saleRepository;
     private final DebtRepository debtRepository;
     private final PurchaseItemRepository purchaseItemRepository;
+    private final SaleItemAllocationRepository saleItemAllocationRepository;
 
     public AnalyticsController(SaleItemRepository saleItemRepository, SaleRepository saleRepository,
-                               DebtRepository debtRepository, PurchaseItemRepository purchaseItemRepository) {
+                               DebtRepository debtRepository, PurchaseItemRepository purchaseItemRepository,
+                               SaleItemAllocationRepository saleItemAllocationRepository) {
         this.saleItemRepository = saleItemRepository;
         this.saleRepository = saleRepository;
         this.debtRepository = debtRepository;
         this.purchaseItemRepository = purchaseItemRepository;
+        this.saleItemAllocationRepository = saleItemAllocationRepository;
     }
 
     @GetMapping("/summary")
@@ -50,6 +53,10 @@ public class AnalyticsController {
             totalCost = totalCost.add(Money.round(Money.of(row[3])));
         }
 
+        long costPendingUnits = PendingUnits.byId(
+                        saleItemAllocationRepository.getPendingUnitsByProduct(start, end))
+                .values().stream().mapToLong(Long::longValue).sum();
+
         BigDecimal totalProfit = totalRevenue.subtract(totalCost);
         BigDecimal profitMargin = totalRevenue.signum() > 0
                 ? totalProfit.multiply(BigDecimal.valueOf(100)).divide(totalRevenue, 2, RoundingMode.HALF_UP)
@@ -61,6 +68,8 @@ public class AnalyticsController {
         result.put("totalProfit", totalProfit);
         result.put("profitMargin", profitMargin);
         result.put("totalQuantitySold", totalQuantity);
+        result.put("costPendingUnits", costPendingUnits);
+        result.put("profitIsIncomplete", costPendingUnits > 0);   // some units have no cost yet, so profit is overstated
 
         return result;
     }
@@ -69,17 +78,20 @@ public class AnalyticsController {
     public List<Map<String, Object>> getProfitByCategory(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
-        return buildProfitList(saleItemRepository.getProfitByCategory(start, end), "categoryName");
+        return buildProfitList(saleItemRepository.getProfitByCategory(start, end), "categoryName",
+                PendingUnits.byId(saleItemAllocationRepository.getPendingUnitsByCategory(start, end)));
     }
 
     @GetMapping("/profit-by-customer")
     public List<Map<String, Object>> getProfitByCustomer(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
-        return buildProfitList(saleItemRepository.getProfitByCustomer(start, end), "customerName");
+        return buildProfitList(saleItemRepository.getProfitByCustomer(start, end), "customerName",
+                PendingUnits.byId(saleItemAllocationRepository.getPendingUnitsByCustomer(start, end)));
     }
 
-    private List<Map<String, Object>> buildProfitList(List<Object[]> rows, String labelKey) {
+    private List<Map<String, Object>> buildProfitList(List<Object[]> rows, String labelKey,
+                                                      Map<Long, Long> pendingById) {
         List<Map<String, Object>> result = new java.util.ArrayList<>();
         for (Object[] row : rows) {
             Map<String, Object> item = new HashMap<>();
@@ -90,6 +102,8 @@ public class AnalyticsController {
             item.put("revenue", revenue);
             item.put("cost", cost);
             item.put("profit", revenue.subtract(cost));
+            item.put("costPendingUnits", row[4] == null ? 0L
+                    : pendingById.getOrDefault(((Number) row[4]).longValue(), 0L));
             result.add(item);
         }
         return result;
