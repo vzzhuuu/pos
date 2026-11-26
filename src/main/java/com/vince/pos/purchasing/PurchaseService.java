@@ -12,6 +12,7 @@ import com.vince.pos.inventory.*;
 import com.vince.pos.partners.Supplier;
 import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.sales.SaleCostCorrectionService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
@@ -36,13 +37,15 @@ public class PurchaseService {
     private final CurrentUserService currentUserService;
     private final PendingCostService pendingCostService;
     private final SupplierRepository supplierRepository;
+    private final SaleCostCorrectionService saleCostCorrectionService;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
                            ProductUnitRepository productUnitRepository,
                            InventoryMovementRepository inventoryMovementRepository,
                            AuditService auditService, CurrentUserService currentUserService,
-                           PendingCostService pendingCostService, SupplierRepository supplierRepository) {
+                           PendingCostService pendingCostService, SupplierRepository supplierRepository,
+                           SaleCostCorrectionService saleCostCorrectionService) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
@@ -53,6 +56,7 @@ public class PurchaseService {
         this.currentUserService = currentUserService;
         this.pendingCostService = pendingCostService;
         this.supplierRepository = supplierRepository;
+        this.saleCostCorrectionService = saleCostCorrectionService;
     }
 
     public List<Purchase> getAll() {
@@ -276,6 +280,74 @@ public class PurchaseService {
 
         auditService.record(AuditAction.PURCHASE_EXPIRY_CORRECTED, "Purchase", purchaseId, reason,
                 item.getProduct().getName() + " expiry changed from " + before + " to " + newExpiry);
+        return purchase;
+    }
+
+    // Fixes the buy price of one purchase line. The batch, the units already sold from it and the
+    // sale line costs all follow, so profit reports become right. Ledger history is not rewritten:
+    // a COST_CORRECTION row records the change instead.
+    @Transactional
+    public Purchase correctCost(Long purchaseId, Long itemId, BigDecimal newBuyPrice, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ValidationException("A reason is required to correct a cost");
+        }
+        if (newBuyPrice == null || newBuyPrice.signum() <= 0) {
+            throw new ValidationException("Buy price must be greater than 0");
+        }
+        Purchase purchase = getById(purchaseId);
+        if (purchase.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("Only a posted purchase can be corrected");
+        }
+        PurchaseItem item = purchaseItemRepository.findById(itemId)
+                .orElseThrow(() -> new ValidationException("Purchase line not found"));
+        if (item.getPurchase() == null || !purchaseId.equals(item.getPurchase().getId())) {
+            throw new ValidationException("That line does not belong to this purchase");
+        }
+        BigDecimal oldBuyPrice = item.getBuyPrice();
+        if (newBuyPrice.compareTo(oldBuyPrice) == 0) {
+            throw new ValidationException("The cost is unchanged");
+        }
+        List<ProductBatch> batches = productBatchRepository.findByPurchaseItemId(itemId);
+        if (batches.isEmpty()) {
+            throw new ValidationException("This purchase line has no stock batch to correct");
+        }
+
+        User user = currentUserService.require();
+        int unitsRestated = 0;
+        BigDecimal salesCostChange = BigDecimal.ZERO;
+        for (ProductBatch batch : batches) {
+            // Work the factor out from what was actually received: the unit's factor may have changed since
+            int factor = batch.getQuantity() / item.getQuantity();
+            BigDecimal oldCost = batch.getBuyPrice();
+            BigDecimal newCost = newBuyPrice.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
+            BigDecimal change = newCost.subtract(oldCost);
+
+            int units = saleCostCorrectionService.applyCostChange(batch, change);
+            unitsRestated += units;
+            salesCostChange = salesCostChange.add(change.multiply(BigDecimal.valueOf(units)));
+
+            batch.setBuyPrice(newCost);
+            productBatchRepository.save(batch);
+
+            InventoryMovement note = new InventoryMovement();
+            note.setProduct(batch.getProduct());
+            note.setBatch(batch);
+            note.setMovementType(MovementType.COST_CORRECTION);
+            note.setQuantityChange(0);
+            note.setUnitCost(newCost);
+            note.setReferenceType("PURCHASE_ITEM");
+            note.setReferenceId(item.getId());
+            note.setUser(user);
+            note.setNote("Cost corrected from " + oldCost + " to " + newCost + " per unit");
+            inventoryMovementRepository.save(note);
+        }
+
+        item.setBuyPrice(newBuyPrice);
+        purchaseItemRepository.save(item);
+
+        auditService.record(AuditAction.PURCHASE_COST_CORRECTED, "Purchase", purchaseId, reason,
+                item.getProduct().getName() + ": buy price " + oldBuyPrice + " -> " + newBuyPrice
+                        + ", " + unitsRestated + " sold unit(s) restated, cost of sales changed by " + salesCostChange);
         return purchase;
     }
 

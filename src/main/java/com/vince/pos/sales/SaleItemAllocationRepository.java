@@ -31,4 +31,6 @@ public interface SaleItemAllocationRepository extends JpaRepository<SaleItemAllo
             "AND a.saleItem.sale.customer IS NOT NULL " +
             "GROUP BY a.saleItem.sale.customer.id")
     List<Object[]> getPendingUnitsByCustomer(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    List<SaleItemAllocation> findByBatchId(Long batchId);
 }

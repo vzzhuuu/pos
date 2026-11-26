@@ -51,4 +51,11 @@ public class PurchaseController {
                                   @RequestBody PurchaseExpiryEditDTO request) {
         return purchaseService.correctExpiry(id, itemId, request.getExpiryDate(), request.getReason());
     }
+
+    @PostMapping("/{id}/items/{itemId}/cost")
+    public Purchase correctCost(@PathVariable Long id, @PathVariable Long itemId,
+                                @RequestBody PurchaseCostCorrectionDTO request) {
+        approvalService.authorise(Permission.PURCHASE_COST_CORRECT, request.getApproval());
+        return purchaseService.correctCost(id, itemId, request.getNewBuyPrice(), request.getReason());
+    }
 }

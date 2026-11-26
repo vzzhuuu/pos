@@ -9,4 +9,5 @@ public enum MovementType {
     SALE_REVERSAL,
     SALE_COST_SETTLED,
     PURCHASE_REVERSAL,
+    COST_CORRECTION,
 }
