@@ -1,103 +1,104 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>POS System</title>
-        <link rel="stylesheet" href="css/style.css">
-    </head>
-    <body>
-        <div id="login-screen">
-            <div id="login-box">
-                <h2>POS Systems</h2>
-                <label>Username</label>
-                <input type="text" id="login-username" autocomplete="off"/>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="login-screen">
+    <div id="login-box">
+        <h2>POS Systems</h2>
+        <label>Username</label>
+        <input type="text" id="login-username" autocomplete="off"/>
 
-                <label>Password</label>
-                <input type="password" id="login-password" autocomplete="off" onkeydown="if(event.key === 'Enter') login()"/>
+        <label>Password</label>
+        <input type="password" id="login-password" autocomplete="off" onkeydown="if(event.key === 'Enter') login()"/>
 
-                <p id="login-error" style="color: var(--color-danger); font-size: 12px; margin-top: 8px;"></p>
+        <p id="login-error" style="color: var(--color-danger); font-size: 12px; margin-top: 8px;"></p>
 
-                <button onclick="login()" style="margin-top: 16px; width: 100%;">Login</button>
-            </div>
+        <button onclick="login()" style="margin-top: 16px; width: 100%;">Login</button>
+    </div>
+</div>
+
+<div id="app">
+    <!-- Top Header -->
+    <div id="header">
+        <div id="header-left">
+            <span id="page-title">Dashboard</span>
         </div>
-
-        <div id="app">
-            <!-- Top Header -->
-            <div id="header">
-                <div id="header-left">
-                    <span id="page-title">Dashboard</span>
-                </div>
-                <div id="header-right">
-                    <span id="current-user">Admin</span>
-                    <button id="logout-btn" onclick="logout()">Logout</button>
-                </div>
-            </div>
-            <!-- Sidebar -->
-            <div id="sidebar">
-                <div id="sidebar-header">
-                    <h2>POS system</h2>
-                </div>
-                <nav>
-                    <a href="#" data-role="ADMIN" onclick="navigate('dashboard')">Dashboard</a>
-
-                    <div class="nav-group">
-                        <div class="nav-group-header" onclick="toggleNavGroup('sales-group')">Sales</div>
-                        <div class="nav-group-items" id="sales-group">
-                            <a href="#" data-role="ALL" onclick="navigate('sales')">New Sale</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('salesHistory')">Sales History</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('returns')">Returns</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-group">
-                        <div class="nav-group-header" onclick="toggleNavGroup('inventory-group')">Inventory</div>
-                        <div class="nav-group-items" id="inventory-group">
-                            <a href="#" data-role="ADMIN" onclick="navigate('products')">Products</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('categories')">Categories</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('suppliers')">Suppliers</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('stockExpiry')">Stock & Expiry</a>
-                        </div>
-                    </div>
-
-                    <a href="#" data-role="ALL" onclick="navigate('customers')">Customers</a>
-                    <a href="#" data-role="ADMIN" onclick="navigate('purchases')">Purchases</a>
-
-                    <div class="nav-group">
-                        <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
-                        <div class="nav-group-items" id="finance-group">
-                            <a href="#" data-role="ADMIN" onclick="navigate('debts')">Debts</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('reports')">Reports</a>
-                            <a href="#" data-role="ADMIN" onclick="navigate('analytics')">Analytics</a>
-                        </div>
-                    </div>
-                </nav>
-            </div>
-
-            <!-- Main Content -->
-            <div id="main-content">
-                <p>Select a page from the sidebar</p>
-            </div>
+        <div id="header-right">
+            <span id="current-user">Admin</span>
+            <button id="logout-btn" onclick="logout()">Logout</button>
         </div>
+    </div>
+    <!-- Sidebar -->
+    <div id="sidebar">
+        <div id="sidebar-header">
+            <h2>POS system</h2>
+        </div>
+        <nav>
+            <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('dashboard')">Dashboard</a>
 
-        <!-- Scripts -->
-        <script src="js/api.js"></script>
-        <script src="js/auth.js"></script>
-        <script src="js/salesState.js"></script>
-        <script src="js/pages/settings.js"></script>
-        <script src="js/pages/dashboard.js"></script>
-        <script src="js/pages/products.js"></script>
-        <script src="js/pages/categories.js"></script>
-        <script src="js/pages/suppliers.js"></script>
-        <script src="js/pages/customers.js"></script>
-        <script src="js/pages/sales.js"></script>
-        <script src="js/pages/salesHistory.js"></script>
-        <script src="js/pages/stockExpiry.js"></script>
-        <script src="js/pages/returns.js"></script>
-        <script src="js/pages/debts.js"></script>
-        <script src="js/pages/purchases.js"></script>
-        <script src="js/pages/reports.js"></script>
-        <script src="js/router.js"></script>
-        <script>checkSession();</script>
-    </body>
+            <div class="nav-group">
+                <div class="nav-group-header" onclick="toggleNavGroup('sales-group')">Sales</div>
+                <div class="nav-group-items" id="sales-group">
+                    <a href="#" onclick="navigate('sales')">New Sale</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('salesHistory')">Sales History</a>
+                    <a href="#" data-permission="SALE_RETURN" onclick="navigate('returns')">Returns</a>
+                </div>
+            </div>
+
+            <div class="nav-group">
+                <div class="nav-group-header" onclick="toggleNavGroup('inventory-group')">Inventory</div>
+                <div class="nav-group-items" id="inventory-group">
+                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('products')">Products</a>
+                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('categories')">Categories</a>
+                    <a href="#" data-permission="MANAGE_SUPPLIERS" onclick="navigate('suppliers')">Suppliers</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('stockExpiry')">Stock & Expiry</a>
+                </div>
+            </div>
+
+            <a href="#" onclick="navigate('customers')">Customers</a>
+            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchases')">Purchases</a>
+
+            <div class="nav-group">
+                <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
+                <div class="nav-group-items" id="finance-group">
+                    <a href="#" data-permission="DEBT_PAYMENT" onclick="navigate('debts')">Debts</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('reports')">Reports</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('analytics')">Analytics</a>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content">
+        <p>Select a page from the sidebar</p>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/salesState.js"></script>
+<script src="js/pages/settings.js"></script>
+<script src="js/pages/dashboard.js"></script>
+<script src="js/pages/products.js"></script>
+<script src="js/pages/categories.js"></script>
+<script src="js/pages/suppliers.js"></script>
+<script src="js/pages/customers.js"></script>
+<script src="js/pages/sales.js"></script>
+<script src="js/pages/salesHistory.js"></script>
+<script src="js/pages/stockExpiry.js"></script>
+<script src="js/pages/returns.js"></script>
+<script src="js/pages/debts.js"></script>
+<script src="js/pages/purchases.js"></script>
+<script src="js/pages/reports.js"></script>
+<script src="js/router.js"></script>
+<script>checkSession();</script>
+</body>
 </html>

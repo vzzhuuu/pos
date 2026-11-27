@@ -1,70 +1,71 @@
 const API_BASE = 'http://localhost:8080';
 
-async function apiGet(endpoint) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        credentials: 'include'
-    });
-    if (response.status === 403 || response.status === 401) {
-        handleSessionExpired();
-        throw new Error('session expired');
+// Error thrown by every API call. code is one of the backend's codes
+// (NOT_SIGNED_IN, APPROVAL_REQUIRED, FORBIDDEN, BAD_CREDENTIALS) or CANCELLED / null.
+class ApiError extends Error {
+    constructor(message, status, code) {
+        super(message);
+        this.status = status;
+        this.code = code || null;
     }
-    const result = await response.json();
-    if (!response.ok) {
-        throw new Error(result.error || 'Request failed');
-    }
-    return result;
 }
 
-async function apiPost(endpoint, data) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data)
-    });
-    if (response.status === 403 || response.status === 401) {
+// One place that makes every request and decides what each failure means:
+//   401            -> session expired: back to login (except for the login call itself)
+//   403 APPROVAL_REQUIRED -> ask a manager for a PIN and retry once with `approval` in the body
+//   403 / 400 / other     -> throw an ApiError with the server's message
+async function request(method, endpoint, data, options = {}) {
+    const init = { method, credentials: 'include', headers: {} };
+    if (data !== undefined) {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(`${API_BASE}${endpoint}`, init);
+
+    let result = null;
+    const text = await response.text();
+    if (text) {
+        try { result = JSON.parse(text); } catch (e) { result = null; }
+    }
+
+    if (response.ok) return result;
+
+    const message = (result && result.error) || 'Request failed';
+    const code = result && result.code;
+
+    if (response.status === 401 && !options.skipSessionExpired) {
         handleSessionExpired();
-        throw new Error('session expired');
+        throw new ApiError('Your session has expired. Please sign in again.', 401, 'NOT_SIGNED_IN');
     }
-    const result = await response.json();
-    if (!response.ok) {
-        throw new Error(result.error || 'Request failed');
+
+    // A manager's PIN can fix this. Only possible when we have a JSON body to attach it to.
+    const canAskApproval = code === 'APPROVAL_REQUIRED' && data !== undefined && !options.noApproval;
+    if (canAskApproval) {
+        let approvalError = '';
+        while (true) {
+            const approval = await askApproval(message, approvalError);
+            if (!approval) throw new ApiError('Cancelled', 403, 'CANCELLED');
+            try {
+                return await request(method, endpoint, { ...data, approval }, { ...options, noApproval: true });
+            } catch (error) {
+                // Wrong PIN etc. -> ask again with the reason shown. Anything else is final.
+                if (error.status === 400) {
+                    approvalError = error.message;
+                    continue;
+                }
+                throw error;
+            }
+        }
     }
-    return result;
+
+    throw new ApiError(message, response.status, code);
 }
 
-async function apiPut(endpoint, data) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data)
-    });
-    if (response.status === 403 || response.status === 401) {
-        handleSessionExpired();
-        throw new Error('session expired');
-    }
-    const result = await response.json();
-    if (!response.ok) {
-        throw new Error(result.error || 'Request failed');
-    }
-    return result;
-}
-
-async function apiDelete(endpoint) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        method: 'DELETE',
-        credentials: 'include'
-    });
-    if (response.status === 403 || response.status === 401) {
-        handleSessionExpired();
-        throw new Error('session expired');
-    }
-    if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || 'Request failed');
-    }
-}
+function apiGet(endpoint) { return request('GET', endpoint); }
+function apiPost(endpoint, data, options) { return request('POST', endpoint, data, options); }
+function apiPut(endpoint, data, options) { return request('PUT', endpoint, data, options); }
+function apiDelete(endpoint) { return request('DELETE', endpoint); }
 
 function renderAndPrintReceipt(customerName, date, items, total) {
     const receiptHtml = `
@@ -85,8 +86,8 @@ function renderAndPrintReceipt(customerName, date, items, total) {
         </head>
         <body>
             <div class="receipt-header">
-                <span>Customer: ${customerName}</span>
-                <span>${date}</span>
+                <span>Customer: ${escapeHtml(customerName)}</span>
+                <span>${escapeHtml(date)}</span>
             </div>
             <hr/>
             <table>
@@ -104,9 +105,9 @@ function renderAndPrintReceipt(customerName, date, items, total) {
                     ${items.map((item, index) => `
                         <tr>
                             <td>${index + 1}</td>
-                            <td>${item.name}</td>
+                            <td>${escapeHtml(item.name)}</td>
                             <td class="right">${item.qty}</td>
-                            <td>${item.unit}</td>
+                            <td>${escapeHtml(item.unit)}</td>
                             <td class="right">${item.discount.toLocaleString()}</td>
                             <td class="right">${item.subtotal.toLocaleString()}</td>
                         </tr>
