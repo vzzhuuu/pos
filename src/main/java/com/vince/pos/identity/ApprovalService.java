@@ -3,6 +3,7 @@ package com.vince.pos.identity;
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
 import com.vince.pos.shared.exception.ValidationException;
+import com.vince.pos.shared.exception.ApprovalRequiredException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,7 +42,7 @@ public class ApprovalService {
         }
 
         if (approval == null || isBlank(approval.getUsername()) || isBlank(approval.getPin())) {
-            throw new AccessDeniedException("This action needs a manager's approval");
+            throw new ApprovalRequiredException("This action needs a manager's approval");
         }
 
         User approver = userRepository.findByUsername(approval.getUsername().trim())
