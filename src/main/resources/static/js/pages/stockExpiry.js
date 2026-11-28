@@ -1,61 +1,98 @@
 function renderStockExpiry() {
+    const showValue = can('VIEW_COST');
     document.getElementById('main-content').innerHTML = `
-        <h1>Stock & Expiry</h1>
-
-        <div id="valuation-card" class="card" style="max-width: 300px; margin-bottom: 24px;">
-            <span class="card-label">Total Inventory Value</span>
-            <span class="card-value" id="valuation-total">Loading...</span>
+        <div class="page-actions">
+            <h1>Stock & Expiry</h1>
         </div>
 
-        <h2>Expiring Products</h2>
-        <label>Show items expiring within</label>
-        <select id="expiry-days" onchange="loadExpiringBatches()">
-            <option value="7">7 days</option>
-            <option value="30" selected>30 days</option>
-            <option value="90">90 days</option>
-            <option value="365">1 year</option>
-        </select>
+        ${showValue ? `
+        <div id="dashboard-cards">
+            <div class="card">
+                <span class="card-label">Total inventory value (at cost)</span>
+                <span class="card-value" id="valuation-total">–</span>
+                <small class="muted" id="valuation-batches"></small>
+            </div>
+        </div>` : ''}
 
-        <table class="data-table" style="margin-top: 12px;">
+        <div class="page-actions">
+            <h2 style="margin:0;">Expiring products</h2>
+            <span class="spacer"></span>
+            <label for="expiry-days" style="margin:0;">Expiring within</label>
+            <select id="expiry-days" onchange="loadExpiringBatches()" style="margin:0;">
+                <option value="7">7 days</option>
+                <option value="30">30 days</option>
+                <option value="60" selected>60 days</option>
+                <option value="90">90 days</option>
+                <option value="365">1 year</option>
+            </select>
+        </div>
+
+        <table class="data-table">
             <thead>
                 <tr>
                     <th>Product</th>
                     <th>Supplier</th>
-                    <th>Quantity Remaining</th>
-                    <th>Expiry Date</th>
+                    <th class="num">Quantity left</th>
+                    <th>Expiry date</th>
+                    <th>Status</th>
                 </tr>
             </thead>
             <tbody id="expiring-tbody">
-                <tr><td colspan="4">Loading...</td></tr>
+                <tr><td colspan="5">Loading...</td></tr>
             </tbody>
         </table>
     `;
 
-    loadValuation();
+    if (showValue) loadValuation();
     loadExpiringBatches();
 }
 
 async function loadValuation() {
-    const data = await apiGet('/api/stock/valuation');
-    document.getElementById('valuation-total').textContent = data.totalValue.toLocaleString();
+    try {
+        const data = await apiGet('/api/stock/valuation');
+        const total = document.getElementById('valuation-total');
+        if (!total) return;
+        total.textContent = formatMoney(data.totalValue);
+        document.getElementById('valuation-batches').textContent = `${data.totalBatches} batches on record`;
+    } catch (error) {
+        showError(error);
+    }
+}
+
+function expiryStatusChip(expiryDate) {
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const days = Math.ceil((new Date(expiryDate) - new Date()) / msPerDay);
+    if (days < 0) return '<span class="chip chip-danger">Expired</span>';
+    if (days <= 30) return `<span class="chip chip-danger">${days} day${days === 1 ? '' : 's'} left</span>`;
+    if (days <= 60) return `<span class="chip chip-warning">${days} days left</span>`;
+    return `<span class="chip chip-info">${days} days left</span>`;
 }
 
 async function loadExpiringBatches() {
-    const days = document.getElementById('expiry-days').value;
-    const batches = await apiGet(`/api/stock/expiring?days=${days}`);
-    const tbody = document.getElementById('expiring-tbody');
+    const select = document.getElementById('expiry-days');
+    if (!select) return;
+    try {
+        const batches = await apiGet(`/api/stock/expiring?days=${select.value}`);
+        const tbody = document.getElementById('expiring-tbody');
+        if (!tbody) return;
 
-    if (batches.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4">No products expiring within this period</td></tr>`;
-        return;
+        if (batches.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5">Nothing expires within this period</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = batches
+            .slice().sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)))
+            .map(b => `
+                <tr>
+                    <td>${escapeHtml(b.product?.name ?? '')}</td>
+                    <td>${escapeHtml(b.supplier?.name ?? 'N/A')}</td>
+                    <td class="num">${b.quantityRemaining}</td>
+                    <td>${escapeHtml(String(b.expiryDate).slice(0, 10))}</td>
+                    <td>${expiryStatusChip(b.expiryDate)}</td>
+                </tr>
+            `).join('');
+    } catch (error) {
+        showError(error);
     }
-
-    tbody.innerHTML = batches.map(b => `
-        <tr>
-            <td>${b.product.name}</td>
-            <td>${b.supplier?.name || 'N/A'}</td>
-            <td>${b.quantityRemaining}</td>
-            <td>${b.expiryDate}</td>
-        </tr>
-    `).join('');
 }
