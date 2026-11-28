@@ -25,4 +25,9 @@ public class PurchaseItemController {
     public PurchaseItem getById(@PathVariable Long id) {
         return purchaseItemService.getById(id);
     }
+
+    @GetMapping("/purchase/{purchaseId}")
+    public List<PurchaseItem> getByPurchase(@PathVariable Long purchaseId) {
+        return purchaseItemService.getByPurchaseId(purchaseId);
+    }
 }

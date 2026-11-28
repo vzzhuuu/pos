@@ -852,3 +852,89 @@ input[type="month"] {
     color: var(--color-text);
     background: var(--color-surface);
 }
+
+/* Detail header (sale and purchase detail pages) */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 16px;
+}
+.detail-grid span { display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.detail-grid strong { font-size: 14px; }
+
+/* ============================================
+   RESPONSIVE LAYOUT (works down to about half a screen)
+   Paste at the end of style.css
+   ============================================ */
+
+/* Collapsible sidebar: the width variable drives the sidebar, the header and the content */
+#sidebar { transition: transform 0.2s ease; }
+#main-content { transition: margin-left 0.2s ease; }
+#header { transition: left 0.2s ease; }
+body.sidebar-collapsed { --sidebar-width: 0px; }
+body.sidebar-collapsed #sidebar { transform: translateX(-100%); }
+#header-left { display: flex; align-items: center; gap: 12px; }
+#sidebar-toggle { padding: 6px 10px; line-height: 1; font-size: 16px; }
+
+/* Keep labels from breaking into stacked letters/words */
+.chip,
+.btn-small,
+.page-actions h1,
+.data-table th,
+.data-table td.num { white-space: nowrap; }
+
+/* Wide tables keep a sensible width and scroll instead of squashing */
+#main-content .data-table { min-width: 640px; }
+#cart-table { min-width: 860px; }
+#cart-table td:nth-child(3) { min-width: 170px; }
+
+/* Toolbars wrap onto a second line instead of colliding */
+.page-actions { flex-wrap: wrap; row-gap: 8px; }
+
+/* A table straight after a title, banner or plain row never touches it */
+#main-content > div + .data-table,
+#main-content > h1 + .data-table,
+#main-content > p + .data-table,
+#main-content > .banner + .data-table { margin-top: 16px; }
+
+/* Sales / edit-sale / purchases: the middle scrolls on its own, the summary panel stays in view */
+#sales-container,
+#purchases-container {
+    height: auto;
+    align-items: flex-start;
+}
+#sales-left,
+#purchases-left {
+    overflow-x: auto;
+}
+#sales-right,
+#purchases-right {
+    position: sticky;
+    top: 16px;
+    flex: 0 0 300px;
+    min-width: 0;
+    max-width: 300px;
+}
+
+/* Half-screen and below */
+@media (max-width: 1100px) {
+    #main-content { padding: 20px 16px; }
+    #header { padding: 0 16px; }
+    .data-table th, .data-table td { padding: 8px 10px; }
+    #sales-right, #purchases-right { flex-basis: 260px; max-width: 260px; padding: 16px; }
+    /* the item code is the least useful column when space is tight */
+    #cart-table th:nth-child(2),
+    #cart-table td:nth-child(2) { display: none; }
+    .cart-price { width: 110px; }
+    .cart-discount { width: 90px; }
+}
+
+
+/* ---- purchases ---- */
+.muted { color: var(--color-text-muted); }
+input.input-warn { border-color: var(--color-warning-border); background: var(--color-warning-soft); }

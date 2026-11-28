@@ -1,23 +1,27 @@
+const PAGE_TITLES = {
+    'dashboard': 'Dashboard',
+    'sales': 'New Sale',
+    'salesHistory': 'Sales History',
+    'returns': 'Returns',
+    'products': 'Products',
+    'categories': 'Categories',
+    'suppliers': 'Suppliers',
+    'stockExpiry': 'Stock & Expiry',
+    'customers': 'Customers',
+    'purchases': 'Purchases',
+    'purchaseHistory': 'Purchase History',
+    'debts': 'Debts',
+    'reports': 'Reports',
+    'settings': 'Settings'
+};
+
 function navigate(page) {
-    // Remove active from all links;
+    // Remove active from all links, then mark the one for this page
     document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    const link = document.querySelector(`nav a[onclick="navigate('${page}')"]`);
+    if (link) link.classList.add('active');
 
-    // Add active to clicked link
-    document.querySelector(`nav a[onclick="navigate('${page}')"]`).classList.add('active');
-
-    const titles = {
-        'dashboard': 'Dashboard',
-        'products': 'Products',
-        'categories': 'Categories',
-        'suppliers': 'Suppliers',
-        'customers': 'Customers',
-        'sales': 'Sales',
-        'purchases': 'Purchases',
-        'reports': 'Reports',
-        'returns': 'Returns',
-    };
-
-    document.getElementById('page-title').textContent = titles[page] || page;
+    document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
 
     if (page === 'dashboard') renderDashboard();
     else if (page === 'settings') renderSettings();
@@ -31,6 +35,7 @@ function navigate(page) {
     else if (page === 'returns') renderReturns();
     else if (page === 'debts') renderDebts();
     else if (page === 'purchases') renderPurchases();
+    else if (page === 'purchaseHistory') renderPurchaseHistory();
     else if (page === 'reports') renderReports();
 }
 

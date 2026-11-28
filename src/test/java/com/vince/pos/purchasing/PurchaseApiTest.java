@@ -36,4 +36,9 @@ class PurchaseApiTest {
     void aPastPurchaseCannotBeDeleted() throws Exception {
         mockMvc.perform(delete("/api/purchases/1")).andExpect(status().isMethodNotAllowed());
     }
+
+    @Test
+    void theItemsOfAPurchaseCanBeListed() throws Exception {
+        mockMvc.perform(get("/api/purchase_items/purchase/1")).andExpect(status().isOk());
+    }
 }

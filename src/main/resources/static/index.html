@@ -26,6 +26,7 @@
     <!-- Top Header -->
     <div id="header">
         <div id="header-left">
+            <button id="sidebar-toggle" class="btn-secondary" onclick="toggleSidebar()" title="Show or hide the menu">☰</button>
             <span id="page-title">Dashboard</span>
         </div>
         <div id="header-right">
@@ -62,13 +63,13 @@
 
             <a href="#" onclick="navigate('customers')">Customers</a>
             <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchases')">Purchases</a>
+            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchaseHistory')">Purchase History</a>
 
             <div class="nav-group">
                 <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
                 <div class="nav-group-items" id="finance-group">
                     <a href="#" data-permission="DEBT_PAYMENT" onclick="navigate('debts')">Debts</a>
                     <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('reports')">Reports</a>
-                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('analytics')">Analytics</a>
                 </div>
             </div>
         </nav>
@@ -97,6 +98,7 @@
 <script src="js/pages/returns.js"></script>
 <script src="js/pages/debts.js"></script>
 <script src="js/pages/purchases.js"></script>
+<script src="js/pages/purchaseHistory.js"></script>
 <script src="js/pages/reports.js"></script>
 <script src="js/router.js"></script>
 <script>checkSession();</script>

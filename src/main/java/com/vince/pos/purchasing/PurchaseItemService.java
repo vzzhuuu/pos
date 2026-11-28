@@ -20,4 +20,8 @@ public class PurchaseItemService {
     public PurchaseItem getById(Long id) {
         return purchaseItemRepository.findById(id).orElseThrow();
     }
+
+    public List<PurchaseItem> getByPurchaseId(Long purchaseId) {
+        return purchaseItemRepository.findByPurchaseId(purchaseId);
+    }
 }
