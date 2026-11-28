@@ -6,6 +6,7 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
+import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.inventory.*;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
@@ -41,6 +42,7 @@ public class SaleService {
     private final SettingsRepository settingsRepository;
     private final PriceOverrideService priceOverrideService;
     private final NegativeStockOverrideService negativeStockOverrideService;
+    private final CurrentUserService currentUserService;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -58,7 +60,8 @@ public class SaleService {
                        CustomerRepository customerRepository,
                        SettingsRepository settingsRepository,
                        PriceOverrideService priceOverrideService,
-                       NegativeStockOverrideService negativeStockOverrideService
+                       NegativeStockOverrideService negativeStockOverrideService,
+                       CurrentUserService currentUserService
     ) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
@@ -75,6 +78,7 @@ public class SaleService {
         this.settingsRepository = settingsRepository;
         this.priceOverrideService = priceOverrideService;
         this.negativeStockOverrideService = negativeStockOverrideService;
+        this.currentUserService = currentUserService;
     }
 
     public List<Sale> getAll() {
@@ -183,6 +187,7 @@ public class SaleService {
         newSale.setSaleCode(documentNumberService.nextSaleCode(LocalDateTime.now()));
         newSale.setStatus(DocumentStatus.POSTED);
         newSale.setReversalOfId(null);
+        newSale.setUser(currentUserService.require());
 
         Sale sale = saleRepository.save(request.getSale());
         priceOverrideService.record(sale.getId(), overrides);

@@ -34,4 +34,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("error", "Wrong username or password", "code", "BAD_CREDENTIALS"));
     }
+
+    @ExceptionHandler(ApprovalFailedException.class)
+    public ResponseEntity<Map<String, String>> handleApprovalFailed(ApprovalFailedException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("error", ex.getMessage(), "code", "APPROVAL_FAILED"));
+    }
 }

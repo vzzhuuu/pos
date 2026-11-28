@@ -6,6 +6,7 @@ import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.catalog.ProductUnit;
 import com.vince.pos.catalog.ProductUnitRepository;
 import com.vince.pos.identity.ApprovalDTO;
+import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
@@ -57,6 +58,7 @@ class SaleServiceTest {
     @Mock private SettingsRepository settingsRepository;
     @Mock PriceOverrideService priceOverrideService;
     @Mock NegativeStockOverrideService negativeStockOverrideService;
+    @Mock CurrentUserService currentUserService;
 
     @InjectMocks private SaleService saleService;
 

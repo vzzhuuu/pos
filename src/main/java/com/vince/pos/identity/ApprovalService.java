@@ -2,6 +2,7 @@ package com.vince.pos.identity;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.shared.exception.ApprovalFailedException;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.exception.ApprovalRequiredException;
 import org.springframework.security.access.AccessDeniedException;
@@ -46,21 +47,21 @@ public class ApprovalService {
         }
 
         User approver = userRepository.findByUsername(approval.getUsername().trim())
-                .orElseThrow(() -> new ValidationException(APPROVAL_FAILED));
+                .orElseThrow(() -> new ApprovalFailedException(APPROVAL_FAILED));
 
         LocalDateTime now = LocalDateTime.now();
         if (approver.getPinLockedUntil() != null && approver.getPinLockedUntil().isAfter(now)) {
-            throw new ValidationException("Too many wrong PINs. Try again in a few minutes");
+            throw new ApprovalFailedException("Too many wrong PINs. Try again in a few minutes");
         }
 
         if (approver.getPinHash() == null
                 || !passwordEncoder.matches(approval.getPin(), approver.getPinHash())) {
             recordWrongPin(approver, now);
-            throw new ValidationException(APPROVAL_FAILED);
+            throw new ApprovalFailedException(APPROVAL_FAILED);
         }
 
         if (!userDetailsService.permissionsOf(approver.getRole()).contains(needed)) {
-            throw new ValidationException("That user is not allowed to approve this");
+            throw new ApprovalFailedException("That user is not allowed to approve this");
         }
 
         approver.setPinFailedAttempts(0);

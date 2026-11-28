@@ -48,4 +48,14 @@ class ErrorCodesApiTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("BAD_CREDENTIALS"));
     }
+
+    @Test
+    @WithMockUser(authorities = "MANAGE_PURCHASES")
+    void anUnknownApproverIsReportedAsApprovalFailed() throws Exception {
+        mockMvc.perform(post("/api/purchases/999/reverse")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"entered twice\",\"approval\":{\"username\":\"nobody-here\",\"pin\":\"1234\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("APPROVAL_FAILED"));
+    }
 }
