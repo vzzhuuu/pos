@@ -1,4 +1,5 @@
 const PAGE_TITLES = {
+    'auditLog': 'Audit Log',
     'dashboard': 'Dashboard',
     'sales': 'New Sale',
     'salesHistory': 'Sales History',
@@ -9,10 +10,12 @@ const PAGE_TITLES = {
     'stockExpiry': 'Stock & Expiry',
     'customers': 'Customers',
     'purchases': 'Purchases',
+    'pendingCost': 'Missing Purchases',
     'purchaseHistory': 'Purchase History',
     'debts': 'Debts',
     'reports': 'Reports',
-    'settings': 'Settings'
+    'settings': 'Settings',
+    'roles': 'Roles & Permissions',
 };
 
 function navigate(page) {
@@ -24,6 +27,7 @@ function navigate(page) {
     document.getElementById('page-title').textContent = PAGE_TITLES[page] || page;
 
     if (page === 'dashboard') renderDashboard();
+    else if (page === 'auditLog') renderAuditLog();
     else if (page === 'settings') renderSettings();
     else if (page === 'products') renderProducts();
     else if (page === 'categories') renderCategories();
@@ -35,8 +39,10 @@ function navigate(page) {
     else if (page === 'returns') renderReturns();
     else if (page === 'debts') renderDebts();
     else if (page === 'purchases') renderPurchases();
+    else if (page === 'pendingCost') renderPendingCost();
     else if (page === 'purchaseHistory') renderPurchaseHistory();
     else if (page === 'reports') renderReports();
+    else if (page === 'roles') renderRoles();
 }
 
 function toggleNavGroup(groupId) {

@@ -2,6 +2,7 @@ let purchaseCart = [];
 let selectedSupplier = null;
 let purchaseSupplierCache = [];
 let purchaseProductCache = [];
+let purchasePrefill = null;
 
 function todayDateString() {
     const d = new Date();
@@ -101,6 +102,7 @@ function renderPurchases() {
     // keep a half-finished purchase when the user navigates away and back
     if (selectedSupplier) showSelectedSupplier();
     renderPurchaseCart();
+    applyPurchasePrefill();
 }
 
 async function searchSuppliers(query) {
@@ -397,4 +399,24 @@ async function savePurchase() {
     } catch (error) {
         showError(error);
     }
+}
+
+// Opened from "Missing Purchases": add that product with at least the units already sold
+async function applyPurchasePrefill() {
+    if (!purchasePrefill) return;
+    const { productId, quantity } = purchasePrefill;
+    purchasePrefill = null;
+    try {
+        purchaseProductCache = await apiGet('/api/products');
+    } catch (error) {
+        showError(error);
+        return;
+    }
+    await addToPurchaseCart(productId);
+    const item = purchaseCart.find(i => i.id === productId);
+    if (item) {
+        item.qty = Math.max(item.qty, quantity);
+        renderPurchaseCart();
+    }
+    toast('Product added. Choose the supplier, then enter the price and expiry.', 'info');
 }

@@ -64,6 +64,7 @@
             <a href="#" onclick="navigate('customers')">Customers</a>
             <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchases')">Purchases</a>
             <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchaseHistory')">Purchase History</a>
+            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('pendingCost')">Missing Purchases</a>
 
             <div class="nav-group">
                 <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
@@ -72,6 +73,10 @@
                     <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('reports')">Reports</a>
                 </div>
             </div>
+
+            <a href="#" data-permission="MANAGE_SETTINGS" onclick="navigate('settings')">Settings</a>
+            <a href="#" data-permission="VIEW_AUDIT_LOG" onclick="navigate('auditLog')">Audit Log
+            <a href="#" data-permission="MANAGE_USERS" onclick="navigate('roles')">Roles & Permissions</a>
         </nav>
     </div>
 
@@ -98,9 +103,12 @@
 <script src="js/pages/returns.js"></script>
 <script src="js/pages/debts.js"></script>
 <script src="js/pages/purchases.js"></script>
+<script src="js/pages/pendingCost.js"></script>v
 <script src="js/pages/purchaseHistory.js"></script>
 <script src="js/pages/reports.js"></script>
 <script src="js/router.js"></script>
+<script src="js/pages/auditLog.js"></script>
+<script src="js/pages/roles.js"></script>
 <script>checkSession();</script>
 </body>
 </html>
