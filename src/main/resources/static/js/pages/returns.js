@@ -1,14 +1,16 @@
 function renderReturns() {
     document.getElementById('main-content').innerHTML = `
-        <div>
+        <div class="page-actions">
             <h1>Returns</h1>
-            <label>Sale Date</label>
-            <input type="date" id="return-sale-date"/>
-
-            <label>Sale Number</label>
-            <input type="number" id="return-sale-number" placeholder="e.g. 1" min="1"/>
-
-            <button onclick="lookupSaleForReturn()">Find Sale</button>
+        </div>
+        <div class="page-actions">
+            <label style="margin: 0;">Sale date</label>
+            <input type="date" id="return-sale-date" style="max-width: 170px; margin: 0;"/>
+            <label style="margin: 0;">Sale number</label>
+            <input type="number" id="return-sale-number" placeholder="e.g. 1" min="1"
+                   style="max-width: 110px; margin: 0;"
+                   onkeydown="if(event.key === 'Enter') lookupSaleForReturn()"/>
+            <button onclick="lookupSaleForReturn()">Find sale</button>
         </div>
         <div id="return-details"></div>
     `;
@@ -21,7 +23,7 @@ async function lookupSaleForReturn() {
     const numberValue = document.getElementById('return-sale-number').value;
 
     if (!dateValue || !numberValue) {
-        alert('Please select a date and enter a sale number');
+        toast('Pick a date and enter a sale number', 'warning');
         return;
     }
 
@@ -29,53 +31,57 @@ async function lookupSaleForReturn() {
     const paddedNumber = String(numberValue).padStart(4, '0');
     const fullCode = `${dateCode}-${paddedNumber}`;
 
-    const allSales = await apiGet('/api/sales');
-    const sale = allSales.find(s => s.saleCode === fullCode);
+    try {
+        const allSales = await apiGet('/api/sales');
+        const sale = allSales.find(s => s.saleCode === fullCode);
 
-    if (!sale) {
-        document.getElementById('return-details').innerHTML = `<p>No sale found with code "${fullCode}"</p>`;
-        return;
+        if (!sale) {
+            document.getElementById('return-details').innerHTML =
+                `<div class="banner banner-warning">No sale found with code ${escapeHtml(fullCode)}</div>`;
+            return;
+        }
+
+        const info = await apiGet(`/api/sales/${sale.id}/return-info`);
+        renderReturnInfo(info);
+    } catch (error) {
+        showError(error);
     }
-
-    const info = await apiGet(`/api/sales/${sale.id}/return-info`);
-    renderReturnInfo(info);
 }
 
 function renderReturnInfo(info) {
     const detailsDiv = document.getElementById('return-details');
 
     detailsDiv.innerHTML = `
-        <h2>Sale ${info.saleCode}</h2>
-        <p>Customer: ${info.customer}</p>
-        <p>Sale Date: ${info.saleDate}</p>
+        <h2>Sale ${escapeHtml(info.saleCode)}</h2>
+        <p>Customer: ${escapeHtml(info.customer)} &nbsp;|&nbsp; Date: ${escapeHtml(info.saleDate)}</p>
         <table class="data-table">
             <thead>
                 <tr>
                     <th>Product</th>
-                    <th>Qty Sold</th>
-                    <th>Unit Price</th>
-                    <th>Batch Expiry</th>
-                    <th>Status</th>
-                    <th>Return Qty</th>
+                    <th class="num">Qty sold</th>
+                    <th class="num">Unit price</th>
+                    <th>Batch expiry</th>
+                    <th>Stock</th>
+                    <th>Return qty</th>
                     <th>Reason</th>
-                    <th>Action</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 ${info.items.map(item => `
                     <tr>
-                        <td>${item.productName}</td>
-                        <td>${item.quantitySold}</td>
-                        <td>${item.unitPrice}</td>
-                        <td>${item.batchExpiryDate || 'N/A'}</td>
+                        <td>${escapeHtml(item.productName)}</td>
+                        <td class="num">${item.quantitySold}</td>
+                        <td class="num">${formatMoney(item.unitPrice)}</td>
+                        <td>${escapeHtml(item.batchExpiryDate || 'N/A')}</td>
                         <td>
                             ${item.wouldRestock
-                                ? '<span style="color:green">Will restock</span>'
-                                : '<span style="color:red">Won\'t restock - ' + (item.expiredAtTimeOfSale ? 'EXPIRED AT TIME OF SALE!' : 'expired now') + '</span>'}
+        ? '<span class="chip chip-success">Will restock</span>'
+        : '<span class="chip chip-danger">Won\'t restock: ' + (item.expiredAtTimeOfSale ? 'expired at time of sale' : 'expired now') + '</span>'}
                         </td>
-                        <td><input type="number" id="return-qty-${item.saleItemId}" min="1" max="${item.quantitySold}" value="1" style="width:60px"/></td>
-                        <td><input type="text" id="return-reason-${item.saleItemId}" placeholder="Reason" style="width:120px"/></td>
-                        <td><button onclick="confirmReturn(${item.saleItemId})">Process Return</button></td>
+                        <td><input type="number" id="return-qty-${item.saleItemId}" min="1" max="${item.quantitySold}" value="1" style="width:70px; margin:0;"/></td>
+                        <td><input type="text" id="return-reason-${item.saleItemId}" placeholder="Reason" style="width:160px; margin:0;"/></td>
+                        <td><button class="btn-small" onclick="confirmReturn(${item.saleItemId})">Process return</button></td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -88,13 +94,16 @@ async function confirmReturn(saleItemId) {
     const reason = document.getElementById(`return-reason-${saleItemId}`).value || 'No reason provided';
 
     if (!qty || qty <= 0) {
-        alert('Please enter a valid return quantity');
+        toast('Enter a valid return quantity', 'warning');
         return;
     }
 
-    if (!confirm(`Process return of ${qty} unit(s)? This action cannot be undone.`)) {
-        return;
-    }
+    const ok = await confirmDialog({
+        title: 'Process return',
+        message: `Return ${qty} unit(s)? This cannot be undone.`,
+        confirmText: 'Process return'
+    });
+    if (!ok) return;
 
     try {
         await apiPost('/api/sales/return', {
@@ -102,9 +111,9 @@ async function confirmReturn(saleItemId) {
             returnQuantity: qty,
             reason: reason
         });
-        alert('Return processed!');
+        toast('Return processed');
         renderReturns();
     } catch (error) {
-        alert('Error: ' + error.message);
+        showError(error);
     }
 }

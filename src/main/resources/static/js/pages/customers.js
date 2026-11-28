@@ -1,98 +1,111 @@
+let customersCache = new Map();
+
 function renderCustomers() {
     document.getElementById('main-content').innerHTML = `
-        <div>
+        <div class="page-actions">
             <h1>Customers</h1>
-            <button onclick="showAddCustomer()">+ Add Customer</button>
+            <span class="spacer"></span>
+            <button onclick="showCustomerForm()">+ Add customer</button>
         </div>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Name</th>
                     <th>Phone</th>
                     <th>Address</th>
-                    <th>Discount(%)</th>
-                    <th>Price Tier</th>
-                    <th>Created At</th>
+                    <th class="num">Discount</th>
+                    <th>Price tier</th>
+                    <th>Added</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="customers-tbody">
-                <tr><td colspan="8">Loading...</td></tr>
+                <tr><td colspan="7">Loading...</td></tr>
             </tbody>
         </table>
     `;
-    
+
     loadCustomers();
 }
 
 async function loadCustomers() {
-    const customers = await apiGet('/api/customers');
-    const tbody = document.getElementById('customers-tbody');
+    try {
+        const customers = await apiGet('/api/customers');
+        const tbody = document.getElementById('customers-tbody');
+        customersCache = new Map(customers.map(c => [c.id, c]));
 
-    if (customers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8">No customers Found</td></tr>`;
-        return;
+        if (customers.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7">No customers found</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = customers.map(cust => `
+            <tr>
+                <td>${escapeHtml(cust.name)}</td>
+                <td>${escapeHtml(cust.phone ?? '')}</td>
+                <td>${escapeHtml(cust.address ?? '')}</td>
+                <td class="num">${formatDiscount(cust.discountPercentage)}%</td>
+                <td><span class="chip ${cust.priceTier === 'WHOLESALE' ? 'chip-info' : ''}">${escapeHtml(cust.priceTier)}</span></td>
+                <td>${escapeHtml((cust.createdAt || '').slice(0, 10))}</td>
+                <td>
+                    <button class="btn-small btn-secondary" onclick="showCustomerForm(${cust.id})">Edit</button>
+                    <button class="btn-small btn-danger" onclick="deleteCustomer(${cust.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        showError(error);
     }
-
-    tbody.innerHTML = customers.map(cust => `
-        <tr>
-            <td>${cust.id}</td>
-            <td>${cust.name}</td>
-            <td>${cust.phone}</td>
-            <td>${cust.address}</td>
-            <td>${cust.discountPercentage}</td>
-            <td>${cust.priceTier}</td>
-            <td>${cust.createdAt}</td>
-            <td>
-                <button onclick="editCustomer(${cust.id}, '${cust.name}', '${cust.phone}', '${cust.address}', '${cust.discountPercentage}', '${cust.priceTier}')">Edit</button>
-                <button onclick="deleteCustomer(${cust.id})">Delete</button>
-            </td>
-        </tr>
-    `).join('');
 }
 
 async function deleteCustomer(id) {
-    if (confirm('Are you sure you want to delete this customer?')) {
-        try {
-            await apiDelete(`/api/customers/${id}`);
-            loadCustomers();
-        } catch (error) {
-            alert('Error: ' + error.message);
-        }
-    }
-}
-
-function showAddCustomer() {
-    const name = prompt('Customer name:');
-    const phone = prompt('Customer phone:');
-    const address = prompt('Customer address:');
-    const discountPercentage = prompt('customer discount percentage:');
-    const priceTier = prompt('Customer price tier:');
-    if (name) addCustomer(name, phone, address, discountPercentage, priceTier);
-}
-
-async function addCustomer(name, phone, address, discountPercentage, priceTier) {
+    const cust = customersCache.get(id);
+    const ok = await confirmDialog({
+        title: 'Delete customer',
+        message: `Delete "${cust ? cust.name : 'this customer'}"?`,
+        confirmText: 'Delete',
+        danger: true
+    });
+    if (!ok) return;
     try {
-        await apiPost('/api/customers', { name, phone, address, discountPercentage, priceTier });
+        await apiDelete(`/api/customers/${id}`);
+        toast('Customer deleted');
         loadCustomers();
     } catch (error) {
-        alert('Error: ' + error.message);
+        showError(error);
     }
 }
 
-async function editCustomer(id, currentName, currentPhone, currentAddress, currentDiscount, currentPriceTier) {
-    const name = prompt('New name:', currentName);
-    const phone = prompt('New phone:', currentPhone);
-    const address = prompt('New address:', currentAddress);
-    const discountPercentage = prompt('New discount:', currentDiscount);
-    const priceTier = prompt('New price tier:', currentPriceTier);
-    if (name) {
-        try {
-            await apiPut(`/api/customers/${id}`, { name, phone, address, discountPercentage, priceTier });
-            loadCustomers();
-        } catch (error) {
-            alert('Error: ' + error.message);
+async function showCustomerForm(id) {
+    const existing = id ? customersCache.get(id) : null;
+
+    const values = await formDialog({
+        title: existing ? 'Edit customer' : 'Add customer',
+        submitText: existing ? 'Save changes' : 'Add customer',
+        fields: [
+            { name: 'name', label: 'Name', type: 'text', required: true, value: existing?.name },
+            { name: 'phone', label: 'Phone', type: 'text', value: existing?.phone },
+            { name: 'address', label: 'Address', type: 'text', value: existing?.address },
+            { name: 'discountPercentage', label: 'Discount (%)', type: 'number', step: '0.01', min: 0, value: existing?.discountPercentage ?? 0 },
+            {
+                name: 'priceTier', label: 'Price tier', type: 'select',
+                value: existing?.priceTier ?? 'RETAIL',
+                options: [{ value: 'RETAIL', label: 'Retail' }, { value: 'WHOLESALE', label: 'Wholesale' }]
+            }
+        ]
+    });
+    if (!values) return;
+
+    try {
+        if (existing) {
+            await apiPut(`/api/customers/${id}`, values);
+            toast('Customer updated');
+        } else {
+            await apiPost('/api/customers', values);
+            toast('Customer added');
         }
+        loadCustomers();
+    } catch (error) {
+        showError(error);
     }
 }

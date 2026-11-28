@@ -1,4 +1,46 @@
 let shopTaxPercentage = 0;
+let customerResultsCache = new Map();   // search results, so buttons only need the id
+let productResultsCache = new Map();
+
+// "15,000" -> 15000 (inputs show grouped numbers so big IDR amounts stay readable)
+function parseNumber(text) {
+    const n = parseFloat(String(text ?? '').replace(/,/g, ''));
+    return Number.isNaN(n) ? 0 : n;
+}
+
+// Number for an input box: grouped, no forced decimals
+function inputNumber(value) {
+    return Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function lineDiscountAmount(item) {
+    return item.discountType === 'percent'
+        ? (item.qty * item.unitPrice) * (item.discount / 100)
+        : item.discount;
+}
+
+// The one place that works out the money for a cart (screen, payload and receipt all use it).
+// The server recalculates everything again when the sale is saved.
+function computeTotals(context) {
+    const cart = context.cart;
+    const subtotal = cart.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+    const itemDiscount = cart.reduce((sum, item) => sum + lineDiscountAmount(item), 0);
+    const customerDiscount = context.selectedCustomer
+        ? (subtotal - itemDiscount) * context.selectedCustomer.discount / 100 : 0;
+    const afterTwoLayers = subtotal - itemDiscount - customerDiscount;
+
+    const overallInput = document.getElementById('overall-discount');
+    const overallType = document.getElementById('overall-discount-type');
+    let overallDiscount = 0;
+    if (overallInput && overallType) {
+        const raw = parseNumber(overallInput.value);
+        overallDiscount = overallType.value === 'percent' ? afterTwoLayers * (raw / 100) : raw;
+    }
+
+    const afterAll = afterTwoLayers - overallDiscount;
+    const tax = afterAll * (shopTaxPercentage / 100);
+    return { subtotal, itemDiscount, customerDiscount, overallDiscount, tax, finalAmount: afterAll + tax };
+}
 
 async function renderSales() {
     const activeTab = getActiveTab();
@@ -7,17 +49,18 @@ async function renderSales() {
         <div id="sales-tabs">
             ${openSales.map(tab => `
                 <button class="${tab.id === activeTabId ? 'tab-active' : ''}" onclick="switchTab('${tab.id}')">
-                    ${tab.label} ${tab.selectedCustomer ? '(' + tab.selectedCustomer.name + ')' : ''}
+                    ${escapeHtml(tab.label)} ${tab.selectedCustomer ? '(' + escapeHtml(tab.selectedCustomer.name) + ')' : ''}
                     <span onclick="event.stopPropagation(); closeTab('${tab.id}')">✕</span>
                 </button>
             `).join('')}
-            <button onclick="createNewTab()">+ New Sale</button>
+            <button onclick="createNewTab()">+ New sale</button>
         </div>
 
         <div id="sales-container">
             <div id="sales-left">
                 <div class="search-wrapper">
                     <input type="text" id="product-search" placeholder="Search product by name or code..."
+                           style="width: 100%;"
                            oninput="searchProducts(this.value, '')"
                            onkeydown="handleSearchKeydown(event, 'product-search', 'search-results')"
                            autocomplete="off"/>
@@ -31,10 +74,10 @@ async function renderSales() {
                             <th>Code</th>
                             <th>Product</th>
                             <th>Unit</th>
-                            <th>Qty</th>
-                            <th>Unit Price</th>
-                            <th>Discount</th>
-                            <th>Subtotal</th>
+                            <th class="num">Qty</th>
+                            <th class="num">Unit price</th>
+                            <th class="num">Discount</th>
+                            <th class="num">Subtotal</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -50,6 +93,7 @@ async function renderSales() {
                     <label>Customer</label>
                     <div class="search-wrapper">
                         <input type="text" id="customer-search" placeholder="Search customer..."
+                               style="width: 100%;"
                                oninput="searchCustomers(this.value)"
                                onkeydown="handleSearchKeydown(event, 'customer-search', 'customer-results')"
                                autocomplete="off"/>
@@ -60,32 +104,32 @@ async function renderSales() {
 
                 <div id="date-section">
                     <label>Date</label>
-                    <input type="text" id="sale-date" readonly/>
+                    <input type="text" id="sale-date" readonly style="width: 100%;"/>
                 </div>
 
                 <div id="summary-section">
                     <div class="summary-row"><span>Subtotal</span><span id="summary-subtotal">0</span></div>
-                    <div class="summary-row"><span>Item + Customer Discount</span><span id="summary-discount">0</span></div>
-                        <div class="summary-row">
-                            <span>Overall Discount</span>
-                            <span>
-                                <input type="number" id="overall-discount" value="0" min="0" style="width:60px"
-                                       onchange="renderCart()"
-                                       onblur="this.value = formatDiscount(this.value); renderCart();"/>
-                                <select id="overall-discount-type" onchange="renderCart()">
-                                    <option value="dollar">$</option>
-                                    <option value="percent">%</option>
-                                </select>
-                            </span>
-                        </div>
+                    <div class="summary-row"><span>Item + customer discount</span><span id="summary-discount">0</span></div>
+                    <div class="summary-row">
+                        <span>Overall discount</span>
+                        <span>
+                            <input type="number" id="overall-discount" value="0" min="0" style="width:110px; text-align:right;"
+                                   onchange="renderCart()"
+                                   onblur="this.value = formatDiscount(this.value); renderCart();"/>
+                            <select id="overall-discount-type" onchange="renderCart()">
+                                <option value="dollar">Rp</option>
+                                <option value="percent">%</option>
+                            </select>
+                        </span>
+                    </div>
                     <div class="summary-row"><span>Tax</span><span id="summary-tax">0</span></div>
                     <div class="summary-row total-row"><span>Total</span><span id="summary-total">0</span></div>
                 </div>
 
-                <div id="sales-actions">
-                    <button onclick="clearSale()">Clear</button>
-                    <button onclick="saveSale()">Save</button>
-                    <button onclick="printReceipt()">Print</button>
+                <div id="sales-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-secondary" onclick="clearSale()">Clear</button>
+                    <button class="btn-secondary" onclick="printReceipt()">Print</button>
+                    <button onclick="saveSale()" style="flex:1;">Complete sale</button>
                 </div>
             </div>
         </div>
@@ -98,8 +142,8 @@ async function renderSales() {
         document.getElementById('customer-search').value = activeTab.selectedCustomer.name;
         document.getElementById('customer-search').disabled = true;
         document.getElementById('selected-customer').innerHTML = `
-            <small>${activeTab.selectedCustomer.priceTier} · ${activeTab.selectedCustomer.discount}% discount</small>
-            <button onclick="clearCustomer()">Change</button>
+            <small>${escapeHtml(activeTab.selectedCustomer.priceTier)} · ${activeTab.selectedCustomer.discount}% discount</small>
+            <button class="btn-small btn-secondary" onclick="clearCustomer()">Change</button>
         `;
     }
 
@@ -115,50 +159,63 @@ async function searchCustomers(query) {
         return;
     }
 
-    const customers = await apiGet('/api/customers');
-    const filtered = customers.filter(c =>
-        (c.name && c.name.toLowerCase().includes(query.toLowerCase())) ||
-        (c.phone && c.phone.toLowerCase().includes(query.toLowerCase()))
-    );
+    try {
+        const customers = await apiGet('/api/customers');
+        const filtered = customers.filter(c =>
+            (c.name && c.name.toLowerCase().includes(query.toLowerCase())) ||
+            (c.phone && c.phone.toLowerCase().includes(query.toLowerCase()))
+        );
+        customerResultsCache = new Map(filtered.map(c => [c.id, c]));
 
-    if (filtered.length === 0) {
-        resultsDiv.innerHTML = `<div class="search-no-results">No customers found</div>`;
-        return;
-    }
-
-    resultsDiv.innerHTML = filtered.map(c => `
-        <div class="search-result-item" onclick="selectCustomer(${c.id}, '${c.name}', '${c.priceTier}', ${c.discountPercentage})">
-            <span class="result-name">${c.name}</span>
-            <span class="result-code">${c.priceTier}</span>
-        </div>
-    `).join('');
-}
-
-function selectCustomer(id, name, priceTier, discount) {
-    const activeTab = getActiveTab();
-        activeTab.selectedCustomer = { id, name, priceTier, discount };
-        document.getElementById('customer-results').innerHTML = '';
-        document.getElementById('customer-search').value = name;
-        document.getElementById('customer-search').disabled = true;
-        document.getElementById('selected-customer').innerHTML = `
-            <small>${priceTier} · ${discount}% discount</small>
-            <button onclick="clearCustomer()">Change</button>
-        `;
-        saveSalesState();
-}
-
-function clearCustomer() {
-    const activeTab = getActiveTab();
-        if (activeTab.cart.length > 0) {
-            if (!confirm('Changing customer will clear the cart. Continue?')) return;
-            activeTab.cart = [];
-            renderCart();
+        if (filtered.length === 0) {
+            resultsDiv.innerHTML = `<div class="search-no-results">No customers found</div>`;
+            return;
         }
-        activeTab.selectedCustomer = null;
-        document.getElementById('customer-search').value = '';
-        document.getElementById('customer-search').disabled = false;
-        document.getElementById('selected-customer').innerHTML = '';
-        saveSalesState();
+
+        resultsDiv.innerHTML = filtered.map(c => `
+            <div class="search-result-item" onclick="selectCustomer(${c.id})">
+                <span class="result-name">${escapeHtml(c.name)}</span>
+                <span class="result-code">${escapeHtml(c.priceTier)}</span>
+            </div>
+        `).join('');
+    } catch (error) {
+        showError(error);
+    }
+}
+
+function selectCustomer(id) {
+    const c = customerResultsCache.get(id);
+    if (!c) return;
+    const activeTab = getActiveTab();
+    activeTab.selectedCustomer = { id: c.id, name: c.name, priceTier: c.priceTier, discount: c.discountPercentage };
+    document.getElementById('customer-results').innerHTML = '';
+    document.getElementById('customer-search').value = c.name;
+    document.getElementById('customer-search').disabled = true;
+    document.getElementById('selected-customer').innerHTML = `
+        <small>${escapeHtml(c.priceTier)} · ${c.discountPercentage}% discount</small>
+        <button class="btn-small btn-secondary" onclick="clearCustomer()">Change</button>
+    `;
+    saveSalesState();
+    renderCart();
+}
+
+async function clearCustomer() {
+    const activeTab = getActiveTab();
+    if (activeTab.cart.length > 0) {
+        const ok = await confirmDialog({
+            title: 'Change customer',
+            message: 'Changing the customer will clear the cart. Continue?',
+            confirmText: 'Clear cart and change'
+        });
+        if (!ok) return;
+        activeTab.cart = [];
+        renderCart();
+    }
+    activeTab.selectedCustomer = null;
+    document.getElementById('customer-search').value = '';
+    document.getElementById('customer-search').disabled = false;
+    document.getElementById('selected-customer').innerHTML = '';
+    saveSalesState();
 }
 
 async function searchProducts(query, contextId) {
@@ -177,50 +234,62 @@ async function searchProducts(query, contextId) {
         return;
     }
 
-    const products = await apiGet('/api/products');
-    const filtered = products.filter(p =>
-        p.available && (
-            p.name.toLowerCase().includes(query.toLowerCase()) ||
-            (p.code && p.code.toLowerCase().includes(query.toLowerCase()))
-        )
-    );
+    try {
+        const products = await apiGet('/api/products');
+        const filtered = products.filter(p =>
+                p.available && (
+                    p.name.toLowerCase().includes(query.toLowerCase()) ||
+                    (p.code && p.code.toLowerCase().includes(query.toLowerCase()))
+                )
+        );
+        productResultsCache = new Map(filtered.map(p => [p.id, p]));
 
-    if (filtered.length === 0) {
-        resultsDiv.innerHTML = `<div class="search-no-results">No products found</div>`;
-        return;
+        if (filtered.length === 0) {
+            resultsDiv.innerHTML = `<div class="search-no-results">No products found</div>`;
+            return;
+        }
+
+        resultsDiv.innerHTML = filtered.map(p => `
+            <div class="search-result-item" onclick="addToCart(${p.id}, '${contextId || ''}')">
+                <span class="result-code">${escapeHtml(p.code)}</span>
+                <span class="result-name">${escapeHtml(p.name)}</span>
+                <span class="result-stock">Stock: ${p.stock}</span>
+            </div>
+        `).join('');
+    } catch (error) {
+        showError(error);
     }
-
-    resultsDiv.innerHTML = filtered.map(p => `
-        <div class="search-result-item" onclick="addToCart(${p.id}, '${p.code}', '${p.name}', '${p.unit}', ${p.priceRetail}, ${p.priceWholesale}, ${p.stock}, '${contextId || ''}')">
-            <span class="result-code">${p.code}</span>
-            <span class="result-name">${p.name}</span>
-            <span class="result-stock">Stock: ${p.stock}</span>
-        </div>
-    `).join('');
 }
 
-async function addToCart(id, code, name, unit, retailPrice, wholesalePrice, stock, contextId) {
+async function addToCart(id, contextId) {
+    const p = productResultsCache.get(id);
+    if (!p) return;
     const context = getContextById(contextId);
     const existing = context.cart.find(item => item.id === id);
-    const price = context.selectedCustomer.priceTier === 'WHOLESALE' ? wholesalePrice : retailPrice;
-    const units = await apiGet(`/api/product_units/product/${id}`);
+    const price = context.selectedCustomer.priceTier === 'WHOLESALE' ? p.priceWholesale : p.priceRetail;
 
-    if (existing) {
-        existing.qty += 1;
-    } else {
-        context.cart.push({
-            id, code, name,
-            unit: unit,
-            availableUnits: units,
-            selectedUnitId: null,
-            qty: 1,
-            unitPrice: price,
-            baseRetailPrice: retailPrice,
-            baseWholesalePrice: wholesalePrice,
-            discount: 0,
-            discountType: 'dollar',
-            stock: stock
-        });
+    try {
+        if (existing) {
+            existing.qty += 1;
+        } else {
+            const units = await apiGet(`/api/product_units/product/${id}`);
+            context.cart.push({
+                id, code: p.code, name: p.name,
+                unit: p.unit,
+                availableUnits: units,
+                selectedUnitId: null,
+                qty: 1,
+                unitPrice: price,
+                baseRetailPrice: p.priceRetail,
+                baseWholesalePrice: p.priceWholesale,
+                discount: 0,
+                discountType: 'dollar',
+                stock: p.stock
+            });
+        }
+    } catch (error) {
+        showError(error);
+        return;
     }
 
     document.getElementById('search-results').innerHTML = '';
@@ -233,64 +302,56 @@ function renderCart(context) {
     context = context || getActiveTab();
     const cart = context.cart;
     const tbody = document.getElementById('cart-tbody');
+    const ctx = context.contextId || '';
 
     if (cart.length === 0) {
         tbody.innerHTML = `<tr><td colspan="10" id="cart-empty">No items in cart</td></tr>`;
-        updateSummary(context, 0, 0, 0);
+        updateSummary(context);
         return;
     }
 
     tbody.innerHTML = cart.map((item, index) => {
-        const itemDiscountAmount = item.discountType === 'percent'
-            ? (item.qty * item.unitPrice) * (item.discount / 100)
-            : item.discount;
-        const itemSubtotal = (item.qty * item.unitPrice) - itemDiscountAmount;
+        const itemSubtotal = (item.qty * item.unitPrice) - lineDiscountAmount(item);
+        const short = item.qty > item.stock;
 
         return `
         <tr>
             <td>${index + 1}</td>
-            <td>${item.code}</td>
-            <td>${item.name}</td>
+            <td>${escapeHtml(item.code)}</td>
             <td>
-                <select onchange="changeUnit(${index}, this.value, '${context.contextId || ''}')">
-                    <option value="" ${!item.selectedUnitId ? 'selected' : ''}>${item.unit} (base)</option>
+                ${escapeHtml(item.name)}
+                ${short ? `<br><span class="chip chip-warning">Only ${item.stock} in stock</span>` : ''}
+            </td>
+            <td>
+                <select onchange="changeUnit(${index}, this.value, '${ctx}')">
+                    <option value="" ${!item.selectedUnitId ? 'selected' : ''}>${escapeHtml(item.unit)} (base)</option>
                     ${item.availableUnits.map(u => `
-                        <option value="${u.id}" ${item.selectedUnitId == u.id ? 'selected' : ''}>${u.unitName}</option>
+                        <option value="${u.id}" ${item.selectedUnitId == u.id ? 'selected' : ''}>${escapeHtml(u.unitName)}</option>
                     `).join('')}
                 </select>
             </td>
-            <td><input type="number" value="${item.qty}" min="1" onchange="updateCartItem(${index}, 'qty', this.value, '${context.contextId || ''}')" style="width:60px"/></td>
-            <td><input type="number" value="${item.unitPrice}" onchange="updateCartItem(${index}, 'unitPrice', this.value, '${context.contextId || ''}')" style="width:80px"/></td>
-            <td>
-                <input type="number" value="${item.discount}"
-                       onchange="updateCartItem(${index}, 'discount', this.value, '${context.contextId || ''}')"
-                       onblur="this.value = formatDiscount(this.value)"
-                       style="width:50px"/>
-                <select onchange="updateCartItem(${index}, 'discountType', this.value, '${context.contextId || ''}')">
-                    <option value="dollar" ${item.discountType === 'dollar' ? 'selected' : ''}>$</option>
-                    <option value="percent" ${item.discountType === 'percent' ? 'selected' : ''}>%</option>
-                </select>
+            <td class="num"><input type="text" inputmode="numeric" class="cart-input cart-qty" value="${item.qty}"
+                       onchange="updateCartItem(${index}, 'qty', this.value, '${ctx}')"/></td>
+            <td class="num"><input type="text" inputmode="decimal" class="cart-input cart-price" value="${inputNumber(item.unitPrice)}"
+                       onchange="updateCartItem(${index}, 'unitPrice', this.value, '${ctx}')"/></td>
+            <td class="num">
+                <div class="cart-discount-cell">
+                    <input type="text" inputmode="decimal" class="cart-input cart-discount" value="${inputNumber(item.discount)}"
+                           onchange="updateCartItem(${index}, 'discount', this.value, '${ctx}')"/>
+                    <select onchange="updateCartItem(${index}, 'discountType', this.value, '${ctx}')">
+                        <option value="dollar" ${item.discountType === 'dollar' ? 'selected' : ''}>Rp</option>
+                        <option value="percent" ${item.discountType === 'percent' ? 'selected' : ''}>%</option>
+                    </select>
+                </div>
             </td>
-            <td>${formatMoney(itemSubtotal)}</td>
-            <td><button onclick="showPriceHistory(${item.id}, '${context.contextId || ''}')">History</button></td>
-            <td><button onclick="removeFromCart(${index}, '${context.contextId || ''}')">✕</button></td>
+            <td class="num">${formatMoney(itemSubtotal)}</td>
+            <td><button class="btn-small btn-secondary" onclick="showPriceHistory(${item.id}, '${ctx}')">History</button></td>
+            <td><button class="btn-small btn-danger" onclick="removeFromCart(${index}, '${ctx}')">✕</button></td>
         </tr>
         `;
     }).join('');
 
-    const subtotal = cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
-    const totalItemDiscount = cart.reduce((sum, item) => {
-        const itemDiscountAmount = item.discountType === 'percent'
-            ? (item.qty * item.unitPrice) * (item.discount / 100)
-            : item.discount;
-        return sum + itemDiscountAmount;
-    }, 0);
-
-    const customerDiscountForTax = context.selectedCustomer ? (subtotal - totalItemDiscount) * context.selectedCustomer.discount / 100 : 0;
-    const amountAfterDiscount = subtotal - totalItemDiscount - customerDiscountForTax;
-    const tax = amountAfterDiscount * (shopTaxPercentage / 100);
-
-    updateSummary(context, subtotal, totalItemDiscount, tax);
+    updateSummary(context);
 }
 
 async function changeUnit(index, unitId, contextId) {
@@ -318,16 +379,18 @@ async function changeUnit(index, unitId, contextId) {
 
 function updateCartItem(index, field, value, contextId) {
     const context = getContextById(contextId);
-    context.cart[index][field] = field === 'qty'
-        ? Math.max(1, parseInt(value, 10) || 1)
-        : (field === 'unitPrice' || field === 'discount') ? parseFloat(value) : value;
+    const item = context.cart[index];
 
-    if (field === 'qty' && context.cart[index].qty > context.cart[index].stock) {
-        if (!confirm(`Warning: stock is ${context.cart[index].stock}. Continue anyway?`)) {
-            context.cart[index].qty = context.cart[index].stock;
-        }
+    if (field === 'qty') {
+        item.qty = Math.max(1, parseInt(String(value).replace(/,/g, ''), 10) || 1);
+    } else if (field === 'unitPrice' || field === 'discount') {
+        item[field] = Math.max(0, parseNumber(value));
+    } else {
+        item[field] = value;
     }
 
+    // Selling more than the stock is allowed here; the cart shows a warning and the
+    // "sell anyway" step (reason + approval) happens when the sale is completed.
     if (contextId) saveEditingCartState(); else saveSalesState();
     renderCart(context);
 }
@@ -339,28 +402,14 @@ function removeFromCart(index, contextId) {
     renderCart(context);
 }
 
-function updateSummary(context, subtotal, itemDiscount, tax) {
-    const customerDiscount = context.selectedCustomer ? (subtotal - itemDiscount) * context.selectedCustomer.discount / 100 : 0;
+function updateSummary(context) {
+    context = context || getActiveTab();
+    const t = computeTotals(context);
 
-    const amountAfterFirstTwoLayers = subtotal - itemDiscount - customerDiscount;
-    const overallDiscountInput = document.getElementById('overall-discount');
-    const overallDiscountType = document.getElementById('overall-discount-type');
-
-    let overallDiscount = 0;
-    if (overallDiscountInput && overallDiscountType) {
-        const rawValue = parseFloat(overallDiscountInput.value) || 0;
-        overallDiscount = overallDiscountType.value === 'percent'
-            ? amountAfterFirstTwoLayers * (rawValue / 100)
-            : rawValue;
-    }
-
-    const totalDiscount = itemDiscount + customerDiscount + overallDiscount;
-    const total = subtotal - totalDiscount + tax;
-
-    document.getElementById('summary-subtotal').textContent = formatMoney(subtotal);
-    document.getElementById('summary-discount').textContent = formatDiscount(itemDiscount + customerDiscount);
-    document.getElementById('summary-tax').textContent = formatMoney(tax);
-    document.getElementById('summary-total').textContent = formatMoney(total);
+    document.getElementById('summary-subtotal').textContent = formatMoney(t.subtotal);
+    document.getElementById('summary-discount').textContent = formatMoney(t.itemDiscount + t.customerDiscount);
+    document.getElementById('summary-tax').textContent = formatMoney(t.tax);
+    document.getElementById('summary-total').textContent = formatMoney(t.finalAmount);
 }
 
 function clearSale() {
@@ -374,88 +423,112 @@ function clearSale() {
     renderCart();
 }
 
+// Posts the sale. If the server says there isn't enough stock, asks for a reason and tries
+// again as "sell anyway". Missing approvals (price override, sell-anyway) are handled by
+// the PIN dialog inside apiPost.
+async function postSale(payload) {
+    try {
+        return await apiPost('/api/sales/complete', payload);
+    } catch (error) {
+        if (!(error.message || '').startsWith('Not enough stock')) throw error;
+
+        const answer = await formDialog({
+            title: 'Not enough stock',
+            intro: error.message + '. You can sell anyway; the cost of the missing units is filled in when the purchase is entered.',
+            submitText: 'Sell anyway',
+            danger: true,
+            fields: [
+                {
+                    name: 'reason', label: 'Reason', type: 'select', value: 'Purchase not entered yet',
+                    options: [
+                        { value: 'Purchase not entered yet', label: 'Purchase not entered yet' },
+                        { value: 'Stock count is wrong', label: 'Stock count is wrong' },
+                        { value: 'Other', label: 'Other' }
+                    ]
+                },
+                { name: 'note', label: 'Details (optional)', type: 'text' }
+            ]
+        });
+        if (!answer) throw new ApiError('Cancelled', 400, 'CANCELLED');
+
+        const reason = answer.note ? `${answer.reason}: ${answer.note}` : answer.reason;
+        return apiPost('/api/sales/complete', { ...payload, allowNegativeStock: true, negativeStockReason: reason });
+    }
+}
+
 async function saveSale() {
     const activeTab = getActiveTab();
 
     if (activeTab.cart.length === 0) {
-        alert('Cart is empty!');
+        toast('The cart is empty', 'warning');
         return;
     }
 
-    const isPaid = confirm('Is this sale paid?');
-    const paymentStatus = isPaid ? 'SETTLED' : 'PENDING';
+    const t = computeTotals(activeTab);
 
-    let paymentTerm = 'COD';
-    if (!isPaid) {
-        const termChoice = prompt('Payment term (COD/WEEKLY/MONTHLY):', 'COD');
-        paymentTerm = termChoice ? termChoice.toUpperCase() : 'COD';
-    }
+    const answer = await formDialog({
+        title: 'Complete sale',
+        intro: `Total to pay: ${formatMoney(t.finalAmount)}`,
+        submitText: 'Complete sale',
+        fields: [
+            {
+                name: 'payment', label: 'Payment', type: 'select', value: 'PAID',
+                options: [
+                    { value: 'PAID', label: 'Paid now' },
+                    { value: 'COD', label: 'Pay later: cash on delivery (COD)' },
+                    { value: 'WEEKLY', label: 'Pay later: weekly' },
+                    { value: 'MONTHLY', label: 'Pay later: monthly' }
+                ]
+            }
+        ]
+    });
+    if (!answer) return;
 
-    const subtotal = activeTab.cart.reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
-    const discount = activeTab.cart.reduce((sum, item) => {
-        const itemDiscountAmount = item.discountType === 'percent'
-            ? (item.qty * item.unitPrice) * (item.discount / 100)
-            : item.discount;
-        return sum + itemDiscountAmount;
-    }, 0);
-    const customerDiscount = activeTab.selectedCustomer ? (subtotal - discount) * activeTab.selectedCustomer.discount / 100 : 0;
-
-    const amountAfterFirstTwoLayers = subtotal - discount - customerDiscount;
-    const overallDiscountInput = document.getElementById('overall-discount');
-    const overallDiscountType = document.getElementById('overall-discount-type');
-
-    let overallDiscount = 0;
-    if (overallDiscountInput && overallDiscountType) {
-        const rawValue = parseFloat(overallDiscountInput.value) || 0;
-        overallDiscount = overallDiscountType.value === 'percent'
-        ? amountAfterFirstTwoLayers * (rawValue / 100)
-        : rawValue;
-    }
-
-    const amountAfterAllDiscount = amountAfterFirstTwoLayers - overallDiscount;
-    const tax = amountAfterAllDiscount * (shopTaxPercentage / 100);
-    const finalAmount = amountAfterAllDiscount + tax;
+    const paid = answer.payment === 'PAID';
 
     const payload = {
         sale: {
-            user: { id: currentUser.id },
             customer: activeTab.selectedCustomer ? { id: activeTab.selectedCustomer.id } : null,
-            total: subtotal,
-            discount: discount + customerDiscount + overallDiscount,
-            tax: tax,
-            finalAmount: finalAmount,
-            paymentStatus: paymentStatus,
-            paymentTerm: paymentTerm,
+            total: t.subtotal,
+            discount: t.itemDiscount + t.customerDiscount + t.overallDiscount,
+            tax: t.tax,
+            finalAmount: t.finalAmount,
+            paymentStatus: paid ? 'SETTLED' : 'PENDING',
+            paymentTerm: paid ? 'COD' : answer.payment,
             date: new Date().toISOString()
         },
-        overallDiscount: overallDiscount,
+        overallDiscount: t.overallDiscount,
         items: activeTab.cart.map(item => {
-            const itemDiscountAmount = item.discountType === 'percent'
-                ? (item.qty * item.unitPrice) * (item.discount / 100)
-                : item.discount;
+            const discountAmount = lineDiscountAmount(item);
             return {
                 product: { id: item.id },
                 productUnit: item.selectedUnitId ? { id: item.selectedUnitId } : null,
                 quantity: item.qty,
                 unitPrice: item.unitPrice,
-                discount: itemDiscountAmount,
-                subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
+                discount: discountAmount,
+                subtotal: (item.qty * item.unitPrice) - discountAmount
             };
         })
     };
 
     try {
-        await apiPost('/api/sales/complete', payload);
-        alert('Sale saved!');
+        await postSale(payload);
+        toast('Sale completed');
         clearSale();
     } catch (error) {
-        alert('Error: ' + error.message);
+        showError(error);
     }
 }
 
 async function showPriceHistory(productId) {
     const activeTab = getActiveTab();
-    const history = await apiGet(`/api/reports/price-history?productId=${productId}&customerId=${activeTab.selectedCustomer.id}`);
+    let history;
+    try {
+        history = await apiGet(`/api/reports/price-history?productId=${productId}&customerId=${activeTab.selectedCustomer.id}`);
+    } catch (error) {
+        showError(error);
+        return;
+    }
 
     let overlay = document.getElementById(`price-history-overlay`);
     if (!overlay) {
@@ -467,19 +540,19 @@ async function showPriceHistory(productId) {
     overlay.innerHTML = `
         <div id="price-history-box">
             <div id="price-history-header">
-                <h3>Price History</h3>
+                <h3>Price history</h3>
                 <button class="btn-secondary" onclick="closePriceHistory()">Close</button>
             </div>
             ${history.length === 0 ? '<p>No previous sales to this customer</p>' : `
                 <table class="data-table">
-                    <thead><tr><th>Date</th><th>Qty</th><th>Unit</th><th>Price</th></tr></thead>
+                    <thead><tr><th>Date</th><th class="num">Qty</th><th>Unit</th><th class="num">Price</th></tr></thead>
                     <tbody>
                         ${history.map(h => `
                             <tr>
-                                <td>${h.sale.date}</td>
-                                <td>${h.quantity}</td>
-                                <td>${h.productUnit?.unitName || 'base unit'}</td>
-                                <td>${formatMoney(h.unitPrice)}</td>
+                                <td>${escapeHtml((h.sale.date || '').slice(0, 10))}</td>
+                                <td class="num">${h.quantity}</td>
+                                <td>${escapeHtml(h.productUnit?.unitName || 'base unit')}</td>
+                                <td class="num">${formatMoney(h.unitPrice)}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -497,35 +570,37 @@ function closePriceHistory() {
 function printReceipt() {
     const activeTab = getActiveTab();
     if (activeTab.cart.length === 0) {
-        alert('Cart is empty!');
+        toast('The cart is empty', 'warning');
         return;
     }
 
     const items = activeTab.cart.map(item => {
-        const itemDiscountAmount = item.discountType === 'percent'
-            ? (item.qty * item.unitPrice) * (item.discount / 100)
-            : item.discount;
+        const discountAmount = lineDiscountAmount(item);
         return {
             name: item.name,
             qty: item.qty,
             unit: item.unit,
-            discount: itemDiscountAmount,
-            subtotal: (item.qty * item.unitPrice) - itemDiscountAmount
+            discount: discountAmount,
+            subtotal: (item.qty * item.unitPrice) - discountAmount
         };
     });
-    const total = items.reduce((sum, i) => sum + i.subtotal, 0);
 
     renderAndPrintReceipt(
         activeTab.selectedCustomer?.name || 'Walk-in',
         new Date().toLocaleString(),
         items,
-        total
+        computeTotals(activeTab).finalAmount
     );
 }
 
 async function loadShopSettings() {
-    const settingsData = await apiGet('/api/settings');
-    shopTaxPercentage = settingsData.length > 0 ? settingsData[0].taxPercentage : 0;
+    try {
+        const settingsData = await apiGet('/api/settings');
+        shopTaxPercentage = settingsData.length > 0 ? settingsData[0].taxPercentage : 0;
+    } catch (error) {
+        shopTaxPercentage = 0;
+        showError(error);
+    }
 }
 
 function getContextById(contextId) {

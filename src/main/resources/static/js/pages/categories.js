@@ -1,20 +1,22 @@
+let categoriesCache = new Map();
+
 function renderCategories() {
     document.getElementById('main-content').innerHTML = `
-        <div>
+        <div class="page-actions">
             <h1>Categories</h1>
-            <button onclick="showAddCategory()">+ Add Category</button>
+            <span class="spacer"></span>
+            <button onclick="showCategoryForm()">+ Add category</button>
         </div>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Name</th>
-                    <th>Prefix</th>
+                    <th>Code prefix</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="categories-tbody">
-                <tr><td colspan="4">Loading...</td></tr>
+                <tr><td colspan="3">Loading...</td></tr>
             </tbody>
         </table>
     `;
@@ -23,62 +25,75 @@ function renderCategories() {
 }
 
 async function loadCategories() {
-    const categories = await apiGet('/api/categories');
-    const tbody = document.getElementById('categories-tbody');
+    try {
+        const categories = await apiGet('/api/categories');
+        const tbody = document.getElementById('categories-tbody');
+        categoriesCache = new Map(categories.map(c => [c.id, c]));
 
-    if (categories.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4">No Categories Found</td></tr>`;
-        return;
+        if (categories.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3">No categories found</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = categories.map(cat => `
+            <tr>
+                <td>${escapeHtml(cat.name)}</td>
+                <td><span class="chip chip-info">${escapeHtml(cat.prefix)}</span></td>
+                <td>
+                    <button class="btn-small btn-secondary" onclick="showCategoryForm(${cat.id})">Edit</button>
+                    <button class="btn-small btn-danger" onclick="deleteCategory(${cat.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        showError(error);
     }
-
-    tbody.innerHTML = categories.map(cat => `
-        <tr>
-            <td>${cat.id}</td>
-            <td>${cat.name}</td>
-            <td>${cat.prefix}</td>
-            <td>
-                <button onclick="editCategory(${cat.id}, '${cat.name}', '${cat.prefix}')">Edit</button>
-                <button onclick="deleteCategory(${cat.id})">Delete</button>
-            </td>
-        </tr>
-    `).join('');
 }
 
 async function deleteCategory(id) {
-    if (confirm('Are you sure you want to delete this category?')) {
-        try {
-            await apiDelete(`/api/categories/${id}`);
-            loadCategories();
-        } catch (error) {
-            alert('Error: ' + error.message);
-        }
-    }
-}
-
-function showAddCategory() {
-    const name = prompt('Category name:');
-    const prefix = prompt('Category prefix (e.g. ANT):');
-    if (name) addCategory(name, prefix);
-}
-
-async function addCategory(name, prefix) {
+    const cat = categoriesCache.get(id);
+    const ok = await confirmDialog({
+        title: 'Delete category',
+        message: `Delete "${cat ? cat.name : 'this category'}"?`,
+        confirmText: 'Delete',
+        danger: true
+    });
+    if (!ok) return;
     try {
-        await apiPost('/api/categories', { name, prefix });
+        await apiDelete(`/api/categories/${id}`);
+        toast('Category deleted');
         loadCategories();
     } catch (error) {
-        alert('Error: ' + error.message);
+        showError(error);
     }
 }
 
-async function editCategory(id, currentName, currentPrefix) {
-    const name = prompt('New name:', currentName);
-    const prefix = prompt('New prefix:', currentPrefix);
-    if (name) {
-        try {
-            await apiPut(`/api/categories/${id}`, { name, prefix });
-            loadCategories();
-        } catch (error) {
-            alert('Error: ' + error.message);
+// One form for add (no id) and edit (id of an existing category).
+async function showCategoryForm(id) {
+    const existing = id ? categoriesCache.get(id) : null;
+
+    const values = await formDialog({
+        title: existing ? 'Edit category' : 'Add category',
+        submitText: existing ? 'Save changes' : 'Add category',
+        intro: existing ? 'Changing the prefix only affects new product codes. Existing codes stay as they are.' : '',
+        fields: [
+            { name: 'name', label: 'Name', type: 'text', required: true, value: existing?.name },
+            { name: 'prefix', label: 'Code prefix (1-6 letters or digits, e.g. ANT)', type: 'text', required: true, value: existing?.prefix }
+        ]
+    });
+    if (!values) return;
+
+    const body = { name: values.name, prefix: values.prefix };
+    try {
+        if (existing) {
+            await apiPut(`/api/categories/${id}`, body);
+            toast('Category updated');
+        } else {
+            await apiPost('/api/categories', body);
+            toast('Category added');
         }
+        loadCategories();
+    } catch (error) {
+        showError(error);
     }
 }

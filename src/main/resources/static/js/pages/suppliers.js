@@ -1,13 +1,15 @@
+let suppliersCache = new Map();
+
 function renderSuppliers() {
     document.getElementById('main-content').innerHTML = `
-        <div>
+        <div class="page-actions">
             <h1>Suppliers</h1>
-            <button onclick="showAddSupplier()">+ Add Supplier</button>
+            <span class="spacer"></span>
+            <button onclick="showSupplierForm()">+ Add supplier</button>
         </div>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th>
                     <th>Name</th>
                     <th>Phone</th>
                     <th>Address</th>
@@ -15,7 +17,7 @@ function renderSuppliers() {
                 </tr>
             </thead>
             <tbody id="suppliers-tbody">
-                <tr><td colspan="5">Loading...</td></tr>
+                <tr><td colspan="4">Loading...</td></tr>
             </tbody>
         </table>
     `;
@@ -24,65 +26,74 @@ function renderSuppliers() {
 }
 
 async function loadSuppliers() {
-    const Suppliers = await apiGet('/api/suppliers');
-    const tbody = document.getElementById('suppliers-tbody');
+    try {
+        const suppliers = await apiGet('/api/suppliers');
+        const tbody = document.getElementById('suppliers-tbody');
+        suppliersCache = new Map(suppliers.map(s => [s.id, s]));
 
-    if (Suppliers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5">No Suppliers Found</td></tr>`;
-        return;
+        if (suppliers.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4">No suppliers found</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = suppliers.map(sup => `
+            <tr>
+                <td>${escapeHtml(sup.name)}</td>
+                <td>${escapeHtml(sup.phone ?? '')}</td>
+                <td>${escapeHtml(sup.address ?? '')}</td>
+                <td>
+                    <button class="btn-small btn-secondary" onclick="showSupplierForm(${sup.id})">Edit</button>
+                    <button class="btn-small btn-danger" onclick="deleteSupplier(${sup.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        showError(error);
     }
-
-    tbody.innerHTML = Suppliers.map(sup => `
-        <tr>
-            <td>${sup.id}</td>
-            <td>${sup.name}</td>
-            <td>${sup.phone}</td>
-            <td>${sup.address}</td>
-            <td>
-                <button onclick="editSupplier(${sup.id}, '${sup.name}', '${sup.phone}', '${sup.address}')">Edit</button>
-                <button onclick="deleteSupplier(${sup.id})">Delete</button>
-            </td>
-        </tr>
-    `).join('');
 }
 
 async function deleteSupplier(id) {
-    if (confirm('Are you sure you want to delete this supplier?')) {
-        try {
-            await apiDelete(`/api/suppliers/${id}`);
-            loadSuppliers();
-        } catch (error) {
-            alert('Error: ' + error.message);
-        }
-    }
-}
-
-function showAddSupplier() {
-    const name = prompt('Supplier name:');
-    const phone = prompt('Supplier phone:');
-    const address = prompt('Supplier address:');
-    if (name) addSupplier(name, phone, address);
-}
-
-async function addSupplier(name, phone, address) {
+    const sup = suppliersCache.get(id);
+    const ok = await confirmDialog({
+        title: 'Delete supplier',
+        message: `Delete "${sup ? sup.name : 'this supplier'}"?`,
+        confirmText: 'Delete',
+        danger: true
+    });
+    if (!ok) return;
     try {
-        await apiPost('/api/suppliers', { name, phone, address });
+        await apiDelete(`/api/suppliers/${id}`);
+        toast('Supplier deleted');
         loadSuppliers();
     } catch (error) {
-        alert('Error: ' + error.message);
+        showError(error);
     }
 }
 
-async function editSupplier(id, currentName, currentPhone, currentAddress) {
-    const name = prompt('New supplier name:', currentName);
-    const phone = prompt('New phone:', currentPhone);
-    const address = prompt('New address:', currentAddress);
-    if (name) {
-        try {
-            await apiPut(`/api/suppliers/${id}`, { name, phone, address });
-            loadSuppliers();
-        } catch (error) {
-            alert('Error: ' + error.message);
+async function showSupplierForm(id) {
+    const existing = id ? suppliersCache.get(id) : null;
+
+    const values = await formDialog({
+        title: existing ? 'Edit supplier' : 'Add supplier',
+        submitText: existing ? 'Save changes' : 'Add supplier',
+        fields: [
+            { name: 'name', label: 'Name', type: 'text', required: true, value: existing?.name },
+            { name: 'phone', label: 'Phone', type: 'text', value: existing?.phone },
+            { name: 'address', label: 'Address', type: 'text', value: existing?.address }
+        ]
+    });
+    if (!values) return;
+
+    try {
+        if (existing) {
+            await apiPut(`/api/suppliers/${id}`, values);
+            toast('Supplier updated');
+        } else {
+            await apiPost('/api/suppliers', values);
+            toast('Supplier added');
         }
+        loadSuppliers();
+    } catch (error) {
+        showError(error);
     }
 }

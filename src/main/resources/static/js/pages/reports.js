@@ -191,7 +191,7 @@ async function runReport() {
     const groupBy = document.getElementById('group-by').value;
 
     if (!startDate || !endDate) {
-        alert('Please select both start and end dates');
+        toast('Select both start and end dates', 'warning');
         return;
     }
 

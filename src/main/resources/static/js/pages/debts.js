@@ -2,22 +2,24 @@ let currentDebtsData = [];
 
 function renderDebts() {
     document.getElementById('main-content').innerHTML = `
-        <div>
+        <div class="page-actions">
             <h1>Debts</h1>
-            <input type="month" id="debts-month"/>
+            <span class="spacer"></span>
+            <input type="text" id="debts-search" placeholder="Search by customer..."
+                   oninput="filterDebtsTable()" style="max-width: 240px; margin: 0;"/>
+            <input type="month" id="debts-month" style="max-width: 170px; margin: 0;"/>
             <button onclick="loadDebts()">Filter</button>
-            <button class="btn-secondary" onclick="clearDebtsFilter()">Show All</button>
-            <input type="text" id="debts-search" placeholder="Search by customer..." oninput="filterDebtsTable()"/>
+            <button class="btn-secondary" onclick="clearDebtsFilter()">Show all</button>
         </div>
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Customer Name</th>
-                    <th>Amount Owed</th>
-                    <th>Amount Paid</th>
-                    <th>Due Date</th>
-                    <th>Payment Status</th>
+                    <th>Customer</th>
+                    <th class="num">Amount owed</th>
+                    <th class="num">Amount paid</th>
+                    <th class="num">Remaining</th>
+                    <th>Due date</th>
+                    <th>Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -35,7 +37,8 @@ function renderDebts() {
 }
 
 async function loadDebts() {
-    const monthValue = document.getElementById('debts-month').value;
+    try {
+        const monthValue = document.getElementById('debts-month').value;
         const debts = await apiGet('/api/debts');
 
         let filtered = debts;
@@ -45,6 +48,15 @@ async function loadDebts() {
 
         currentDebtsData = filtered;
         renderDebtsRows(filtered);
+    } catch (error) {
+        showError(error);
+    }
+}
+
+function debtStatusChip(status) {
+    const label = String(status || '').replace(/_/g, ' ').toLowerCase();
+    const cls = status === 'SETTLED' ? 'chip-success' : 'chip-warning';
+    return `<span class="chip ${cls}">${escapeHtml(label)}</span>`;
 }
 
 function renderDebtsRows(data) {
@@ -53,19 +65,23 @@ function renderDebtsRows(data) {
         tbody.innerHTML = `<tr><td colspan="7">No debts found</td></tr>`;
         return;
     }
-    tbody.innerHTML = data.map(debt => `
+    tbody.innerHTML = data.map(debt => {
+        const remaining = debt.amountOwed - debt.amountPaid;
+        return `
         <tr>
-            <td>${debt.id}</td>
-            <td>${debt.customer?.name}</td>
-            <td>${formatMoney(debt.amountOwed)}</td>
-            <td>${formatMoney(debt.amountPaid)}</td>
-            <td>${debt.dueDate}</td>
-            <td>${debt.paymentStatus}</td>
+            <td>${escapeHtml(debt.customer?.name ?? '')}</td>
+            <td class="num">${formatMoney(debt.amountOwed)}</td>
+            <td class="num">${formatMoney(debt.amountPaid)}</td>
+            <td class="num">${formatMoney(remaining)}</td>
+            <td>${escapeHtml(debt.dueDate ?? '')}</td>
+            <td>${debtStatusChip(debt.paymentStatus)}</td>
             <td>
-                ${debt.paymentStatus !== 'SETTLED' ? `<button onclick="recordDebtPayment(${debt.id}, ${(debt.amountOwed - debt.amountPaid).toFixed(2)})">Record Payment</button>` : ''}
+                ${debt.paymentStatus !== 'SETTLED'
+            ? `<button class="btn-small" onclick="recordDebtPayment(${debt.id}, ${remaining.toFixed(2)})">Record payment</button>`
+            : ''}
             </td>
-        </tr>
-    `).join('');
+        </tr>`;
+    }).join('');
 }
 
 function filterDebtsTable() {
@@ -79,17 +95,25 @@ function filterDebtsTable() {
 function clearDebtsFilter() {
     document.getElementById('debts-month').value = '';
     document.getElementById('debts-search').value = '';
-    renderDebtsRows(currentDebtsData);
+    loadDebts();
 }
 
 async function recordDebtPayment(id, remaining) {
-    const input = prompt(`Payment amount (remaining ${formatMoney(remaining)}):`, remaining);
-    if (input === null) return;               // cancelled
-    const amount = parseFloat(input);
-    if (!(amount > 0)) {
-        alert('Enter an amount greater than 0');
-        return;
+    const values = await formDialog({
+        title: 'Record payment',
+        submitText: 'Record payment',
+        intro: `Remaining on this debt: ${formatMoney(remaining)}`,
+        fields: [
+            { name: 'amount', label: 'Payment amount', type: 'number', step: '0.01', min: 0.01, required: true, value: remaining }
+        ]
+    });
+    if (!values) return;
+
+    try {
+        await apiPost(`/api/debts/${id}/payments`, { amount: values.amount });
+        toast('Payment recorded');
+        loadDebts();
+    } catch (error) {
+        showError(error);
     }
-    await apiPost(`/api/debts/${id}/payments`, { amount: amount });
-    loadDebts();
 }

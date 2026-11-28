@@ -23,12 +23,18 @@ function switchTab(tabId) {
     renderSales();
 }
 
-function closeTab(tabId) {
+async function closeTab(tabId) {
     if (openSales.length === 1) {
-        alert('Cannot close the last tab');
+        toast("You can't close the last sale tab", 'warning');
         return;
     }
-    if (!confirm('Close this sale tab? Any unsaved cart will be lost.')) return;
+    const ok = await confirmDialog({
+        title: 'Close sale tab',
+        message: 'Close this tab? Anything in its cart will be lost.',
+        confirmText: 'Close tab',
+        danger: true
+    });
+    if (!ok) return;
     openSales = openSales.filter(t => t.id !== tabId);
     if (activeTabId === tabId) {
         activeTabId = openSales[0].id;

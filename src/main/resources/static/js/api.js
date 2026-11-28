@@ -49,8 +49,9 @@ async function request(method, endpoint, data, options = {}) {
             try {
                 return await request(method, endpoint, { ...data, approval }, { ...options, noApproval: true });
             } catch (error) {
-                // Wrong PIN etc. -> ask again with the reason shown. Anything else is final.
-                if (error.status === 400) {
+                // Wrong PIN, unknown approver, locked out -> ask again with the reason shown.
+                // Any other error (e.g. not enough stock) is final and goes back to the caller.
+                if (error.code === 'APPROVAL_FAILED') {
                     approvalError = error.message;
                     continue;
                 }
@@ -164,8 +165,11 @@ function formatDiscount(value) {
     return Number(value || 0).toFixed(2);
 }
 
-// Only trims to 2 decimals if needed, otherwise shows the number as-is
+// Grouped with commas (15,000), and only shows decimals when there are some
 function formatMoney(value) {
     const num = Number(value || 0);
-    return num % 1 === 0 ? num.toString() : num.toFixed(2);
+    return num.toLocaleString('en-US', {
+        minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+    });
 }
