@@ -27,6 +27,7 @@ function showApp() {
     document.getElementById('app').style.display = 'flex';
     document.getElementById('current-user').textContent = currentUser.username + ' (' + currentUser.role + ')';
     applyRoleVisibility();
+    initSidebar();
 
     // Land on the dashboard if allowed, otherwise on the sales screen
     navigate(can('VIEW_REPORTS') ? 'dashboard' : 'sales');

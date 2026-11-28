@@ -189,3 +189,22 @@ async function askApproval(message = "This action needs a manager's approval", e
     });
     return answer ? { username: answer.username, pin: answer.pin } : null;
 }
+
+// ---------- Collapsible sidebar ----------
+
+function applySidebarCollapsed(collapsed) {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+}
+
+function toggleSidebar() {
+    const collapsed = !document.body.classList.contains('sidebar-collapsed');
+    applySidebarCollapsed(collapsed);
+    try { localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+}
+
+// Remembers the choice; with no saved choice, starts collapsed on narrow windows.
+function initSidebar() {
+    let saved = null;
+    try { saved = localStorage.getItem('sidebarCollapsed'); } catch (e) { /* storage unavailable */ }
+    applySidebarCollapsed(saved === null ? window.innerWidth < 1100 : saved === '1');
+}

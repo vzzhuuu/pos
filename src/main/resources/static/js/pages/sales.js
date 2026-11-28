@@ -320,7 +320,7 @@ function renderCart(context) {
             <td>${escapeHtml(item.code)}</td>
             <td>
                 ${escapeHtml(item.name)}
-                ${short ? `<br><span class="chip chip-warning">Only ${item.stock} in stock</span>` : ''}
+                ${short ? `<br><span class="chip chip-warning">${item.stock <= 0 ? 'Out of stock' : 'Only ' + item.stock + ' in stock'}</span>` : ''}
             </td>
             <td>
                 <select onchange="changeUnit(${index}, this.value, '${ctx}')">
