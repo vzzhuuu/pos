@@ -36,6 +36,7 @@ public class AnalyticsController {
         this.saleItemAllocationRepository = saleItemAllocationRepository;
     }
 
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     @GetMapping("/summary")
     public Map<String, Object> getSummary(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
@@ -74,6 +75,7 @@ public class AnalyticsController {
         return result;
     }
 
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     @GetMapping("/profit-by-category")
     public List<Map<String, Object>> getProfitByCategory(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
@@ -82,6 +84,7 @@ public class AnalyticsController {
                 PendingUnits.byId(saleItemAllocationRepository.getPendingUnitsByCategory(start, end)));
     }
 
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     @GetMapping("/profit-by-customer")
     public List<Map<String, Object>> getProfitByCustomer(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
@@ -169,6 +172,7 @@ public class AnalyticsController {
         return result;
     }
 
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     @GetMapping("/purchase-price-trend")
     public List<Map<String, Object>> getPurchasePriceTrend(@RequestParam Long productId) {
         List<Object[]> rows = purchaseItemRepository.getPurchasePriceHistory(productId);

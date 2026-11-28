@@ -29,6 +29,7 @@ public class StockController {
     }
 
     @GetMapping("/valuation")
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     public Map<String, Object> getStockValuation() {
         List<ProductBatch> batches = productBatchRepository.findAll();
         BigDecimal totalValue = batches.stream()

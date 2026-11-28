@@ -101,6 +101,7 @@ public class ReportController {
         return saleRepository.getFilteredSales(start, end, customerId, paymentStatus);
     }
 
+    @PreAuthorize("hasAuthority('VIEW_COST')")
     @GetMapping("/profit-by-product")
     public List<Map<String, Object>> getProfitByProduct(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
