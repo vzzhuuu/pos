@@ -11,6 +11,7 @@ import com.vince.pos.purchasing.PurchaseItem;
 import com.vince.pos.purchasing.PurchaseRequestDTO;
 import com.vince.pos.partners.*;
 import com.vince.pos.purchasing.PurchaseService;
+import com.vince.pos.shared.RandomSecret;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -83,12 +84,15 @@ public class DataSeeder implements CommandLineRunner {
         Product yogurt = productRepository.save(new Product(null, dairy, "Greek Yogurt 1kg", "DRY0009", "tub", m("6.00"), m("4.50"), 0, 10, true, 3, LocalDateTime.now()));
         Product handwash = productRepository.save(new Product(null, cleaning, "Dettol Hand Wash", "CLN0010", "bottle", m("5.00"), m("3.50"), 0, 10, true, 4, LocalDateTime.now()));
 
+        String adminPassword = RandomSecret.password();
         User admin = new User();
         admin.setUsername("admin");
-        admin.setPassword(passwordEncoder.encode("admin123"));
+        admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setRole("ADMIN");
         userRepository.save(admin);
-        System.out.println("Created admin user with password hash: " + admin.getPassword());
+        System.out.println();
+        System.out.println("Dev admin created. username: admin   password: " + adminPassword + "   (shown once)");
+        System.out.println();
 
         // Purchase batches for each product to establish stock
         seedPurchase(supplier1, admin, coke, 50, m("3.00"));
