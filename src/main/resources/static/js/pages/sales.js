@@ -423,12 +423,11 @@ function clearSale() {
     renderCart();
 }
 
-// Posts the sale. If the server says there isn't enough stock, asks for a reason and tries
-// again as "sell anyway". Missing approvals (price override, sell-anyway) are handled by
-// the PIN dialog inside apiPost.
-async function postSale(payload) {
+// Posts a sale (or an edited sale) to `url`. If the server says there isn't enough stock, asks for a reason
+// and tries again as "sell anyway". Missing approvals are handled by the PIN dialog inside apiPost.
+async function postWithSellAnyway(url, payload) {
     try {
-        return await apiPost('/api/sales/complete', payload);
+        return await apiPost(url, payload);
     } catch (error) {
         if (!(error.message || '').startsWith('Not enough stock')) throw error;
 
@@ -452,8 +451,11 @@ async function postSale(payload) {
         if (!answer) throw new ApiError('Cancelled', 400, 'CANCELLED');
 
         const reason = answer.note ? `${answer.reason}: ${answer.note}` : answer.reason;
-        return apiPost('/api/sales/complete', { ...payload, allowNegativeStock: true, negativeStockReason: reason });
-    }
+        return apiPost(url, { ...payload, allowNegativeStock: true, negativeStockReason: reason });    }
+}
+
+async function postSale(payload) {
+    return postWithSellAnyway('/api/sales/complete', payload);
 }
 
 async function saveSale() {
