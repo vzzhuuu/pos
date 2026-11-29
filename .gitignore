@@ -33,7 +33,7 @@ build/
 .vscode/
 
 *.db
-hs_err_pid*.log
-replay_pid*.log
+.env
+*log
 
 application-local.properties

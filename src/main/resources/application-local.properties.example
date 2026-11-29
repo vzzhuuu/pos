@@ -1,0 +1,5 @@
+# Copy this file to application-local.properties (same folder). That copy is git-ignored.
+# Use your own local Postgres details. Never commit real credentials.
+spring.datasource.url=jdbc:postgresql://localhost:5432/pos
+spring.datasource.username=postgres
+spring.datasource.password=CHANGE_ME
