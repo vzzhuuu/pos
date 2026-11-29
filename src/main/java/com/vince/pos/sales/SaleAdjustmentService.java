@@ -20,20 +20,4 @@ public class SaleAdjustmentService {
         return saleAdjustmentRepository.findById(id).orElseThrow();
     }
 
-    public SaleAdjustment create(SaleAdjustment saleAdjustment) {
-        return saleAdjustmentRepository.save(saleAdjustment);
-    }
-
-    public SaleAdjustment update(Long id, SaleAdjustment updated) {
-        SaleAdjustment existing = getById(id);
-        existing.setSale(updated.getSale());
-        existing.setUser(updated.getUser());
-        existing.setReason(updated.getReason());
-        existing.setAdjustedAt(updated.getAdjustedAt());
-        return saleAdjustmentRepository.save(existing);
-    }
-
-    public void delete(Long id) {
-        saleAdjustmentRepository.deleteById(id);
-    }
 }

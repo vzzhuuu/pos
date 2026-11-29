@@ -496,8 +496,7 @@ async function saveSale() {
             tax: t.tax,
             finalAmount: t.finalAmount,
             paymentStatus: paid ? 'SETTLED' : 'PENDING',
-            paymentTerm: paid ? 'COD' : answer.payment,
-            date: new Date().toISOString()
+            paymentTerm: paid ? 'COD' : answer.payment
         },
         overallDiscount: t.overallDiscount,
         items: activeTab.cart.map(item => {

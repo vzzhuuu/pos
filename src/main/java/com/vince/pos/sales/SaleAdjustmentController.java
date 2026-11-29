@@ -25,18 +25,4 @@ public class SaleAdjustmentController {
         return saleAdjustmentService.getById(id);
     }
 
-    @PostMapping
-    public SaleAdjustment post(@RequestBody SaleAdjustment saleAdjustment) {
-        return saleAdjustmentService.create(saleAdjustment);
-    }
-
-    @PutMapping("/{id}")
-    public SaleAdjustment put(@PathVariable Long id, @RequestBody SaleAdjustment saleAdjustment) {
-        return saleAdjustmentService.update(id, saleAdjustment);
-    }
-
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        saleAdjustmentService.delete(id);
-    }
 }

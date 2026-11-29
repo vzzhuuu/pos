@@ -185,6 +185,7 @@ public class SaleService {
         // Number and status are decided by the server, never by the browser
         Sale newSale = request.getSale();
         newSale.setSaleCode(documentNumberService.nextSaleCode(LocalDateTime.now()));
+        newSale.setDate(LocalDateTime.now());   // the till's clock is never trusted
         newSale.setStatus(DocumentStatus.POSTED);
         newSale.setReversalOfId(null);
         newSale.setUser(currentUserService.require());
@@ -376,7 +377,6 @@ public class SaleService {
         Sale replacement = new Sale();
         replacement.setUser(original.getUser());
         replacement.setCustomer(original.getCustomer());
-        replacement.setDate(original.getDate());
         replacement.setPaymentStatus(input.getPaymentStatus());
         replacement.setPaymentTerm(input.getPaymentTerm());
 
@@ -385,6 +385,7 @@ public class SaleService {
         Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items),
                 overall, request.getApproval(), request.isAllowNegativeStock(),
                 request.getNegativeStockReason()));
+        created.setDate(original.getDate());
         created.setReversalOfId(original.getId());
         created.setModified(true);
 
