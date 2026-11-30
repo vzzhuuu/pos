@@ -14,6 +14,7 @@ import com.vince.pos.settings.Settings;
 import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
+import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.Money;
 import org.springframework.stereotype.Service;
@@ -170,6 +171,14 @@ public class SaleService {
 
     @Transactional
     public Sale createWithItems(SaleRequestDTO request) {
+        // The same key twice means the browser repeated itself: hand back the sale already made
+        String key = IdempotencyKeys.clean(request.getSale().getIdempotencyKey());
+        request.getSale().setIdempotencyKey(key);
+        if (key != null) {
+            Optional<Sale> already = saleRepository.findByIdempotencyKey(key);
+            if (already.isPresent()) return already.get();
+        }
+
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw new ValidationException("A sale needs at least one item");
         }

@@ -3,6 +3,8 @@ let selectedSupplier = null;
 let purchaseSupplierCache = [];
 let purchaseProductCache = [];
 let purchasePrefill = null;
+let purchaseRequestKey = null;
+let purchaseInFlight = false;
 
 function todayDateString() {
     const d = new Date();
@@ -18,6 +20,13 @@ function localIsoNow() {
 
 function round2(n) {
     return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+// A random key per sale/purchase attempt. The server uses it to ignore a repeat of the same request.
+// (crypto.randomUUID only exists on https/localhost, and the shop PC may be plain http.)
+function newRequestKey() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
 }
 
 // One cart line: the price after the supplier's discount, and the line subtotal (tax is an amount, not a percentage)
@@ -315,6 +324,7 @@ function removeFromPurchaseCart(index) {
 }
 
 function resetPurchase() {
+    purchaseRequestKey = null;
     purchaseCart = [];
     selectedSupplier = null;
     const input = document.getElementById('supplier-search');
@@ -338,7 +348,7 @@ async function clearPurchase() {
     resetPurchase();
 }
 
-async function savePurchase() {
+async function savePurchaseInner() {
     if (!selectedSupplier) {
         toast('Please select a supplier', 'warning');
         return;
@@ -373,7 +383,8 @@ async function savePurchase() {
             supplier: { id: selectedSupplier.id },
             totalAmount: total,
             // today keeps the real time; an earlier day (an older invoice) is stamped midday
-            date: dateValue === todayDateString() ? localIsoNow() : `${dateValue}T12:00:00`
+            date: dateValue === todayDateString() ? localIsoNow() : `${dateValue}T12:00:00`,
+            idempotencyKey: (purchaseRequestKey = purchaseRequestKey || newRequestKey())
         },
         items: purchaseCart.map(item => {
             const { buyPrice, subtotal } = purchaseLineAmounts(item);
@@ -399,6 +410,12 @@ async function savePurchase() {
     } catch (error) {
         showError(error);
     }
+}
+
+async function savePurchase() {
+    if (purchaseInFlight) return;      // a second click while the first is still going does nothing
+    purchaseInFlight = true;
+    try { await savePurchaseInner(); } finally { purchaseInFlight = false; }
 }
 
 // Opened from "Missing Purchases": add that product with at least the units already sold

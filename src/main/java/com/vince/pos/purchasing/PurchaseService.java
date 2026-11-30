@@ -14,6 +14,7 @@ import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.sales.PendingCostService;
 import com.vince.pos.sales.SaleCostCorrectionService;
 import com.vince.pos.shared.DocumentStatus;
+import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class PurchaseService {
@@ -79,6 +81,14 @@ public class PurchaseService {
         Purchase header = request.getPurchase();
         if (header == null)
             throw new ValidationException("Purchase details are required");
+
+        String key = IdempotencyKeys.clean(header.getIdempotencyKey());
+        header.setIdempotencyKey(key);
+        if (key != null) {
+            Optional<Purchase> already = purchaseRepository.findByIdempotencyKey(key);
+            if (already.isPresent()) return already.get();
+        }
+
         if (request.getItems() == null || request.getItems().isEmpty())
             throw new ValidationException("A purchase needs at least one item");
         for (PurchaseItem item : request.getItems()) {

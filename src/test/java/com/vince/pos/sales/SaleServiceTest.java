@@ -345,4 +345,26 @@ class SaleServiceTest {
 
         verify(saleRepository, never()).save(any());
     }
+
+    @Test
+    void theSameSaleKeySentTwiceDoesNotPostASecondSale() {
+        Sale already = new Sale();
+        already.setId(77L);
+        when(saleRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.of(already));
+        SaleRequestDTO request = requestFor(1);
+        request.getSale().setIdempotencyKey("key-1");
+
+        Sale result = saleService.createWithItems(request);
+
+        assertThat(result).isSameAs(already);
+        verify(saleRepository, never()).save(any(Sale.class));
+    }
+
+    @Test
+    void aTooLongRequestKeyIsRefused() {
+        SaleRequestDTO request = requestFor(1);
+        request.getSale().setIdempotencyKey("x".repeat(65));
+        assertThatThrownBy(() -> saleService.createWithItems(request))
+                .isInstanceOf(ValidationException.class);
+    }
 }

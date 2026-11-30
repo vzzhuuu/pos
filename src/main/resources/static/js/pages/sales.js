@@ -1,6 +1,7 @@
 let shopTaxPercentage = 0;
 let customerResultsCache = new Map();   // search results, so buttons only need the id
 let productResultsCache = new Map();
+let saleInFlight = false;
 
 // "15,000" -> 15000 (inputs show grouped numbers so big IDR amounts stay readable)
 function parseNumber(text) {
@@ -415,6 +416,7 @@ function updateSummary(context) {
 function clearSale() {
     const activeTab = getActiveTab();
     activeTab.cart = [];
+    activeTab.requestKey = null;
     activeTab.selectedCustomer = null;
     document.getElementById('customer-search').value = '';
     document.getElementById('customer-search').disabled = false;
@@ -459,6 +461,12 @@ async function postSale(payload) {
 }
 
 async function saveSale() {
+    if (saleInFlight) return;
+    saleInFlight = true;
+    try { await saveSaleInner(); } finally { saleInFlight = false; }
+}
+
+async function saveSaleInner() {
     const activeTab = getActiveTab();
 
     if (activeTab.cart.length === 0) {
@@ -496,7 +504,8 @@ async function saveSale() {
             tax: t.tax,
             finalAmount: t.finalAmount,
             paymentStatus: paid ? 'SETTLED' : 'PENDING',
-            paymentTerm: paid ? 'COD' : answer.payment
+            paymentTerm: paid ? 'COD' : answer.payment,
+            idempotencyKey: (activeTab.requestKey = activeTab.requestKey || newRequestKey())
         },
         overallDiscount: t.overallDiscount,
         items: activeTab.cart.map(item => {

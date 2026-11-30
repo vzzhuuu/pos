@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
     List<Sale> findByDateBetweenAndStatus(LocalDateTime start, LocalDateTime end, DocumentStatus status);
@@ -31,4 +32,6 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
             @Param("customerId") Long customerId,
             @Param("paymentStatus") PaymentStatus paymentStatus
     );
+
+    Optional<Sale> findByIdempotencyKey(String idempotencyKey);
 }

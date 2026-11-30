@@ -35,7 +35,10 @@ public class Purchase {
     @Enumerated(EnumType.STRING)
     private DocumentStatus status = DocumentStatus.POSTED;
 
+    @Column(name = "idempotency_key", length = 64, updatable = false)
+    private String idempotencyKey;
+
     public Purchase(Long id, Supplier supplier, User user, BigDecimal totalAmount, LocalDateTime date) {
-        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED);
+        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED, null);
     }
 }

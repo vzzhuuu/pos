@@ -47,4 +47,7 @@ public class Sale {
     private DocumentStatus status = DocumentStatus.POSTED;
 
     private Long reversalOfId;
+
+    @Column(name = "idempotency_key", length = 64, updatable = false)
+    private String idempotencyKey;
 }

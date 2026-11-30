@@ -25,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class PurchaseDateAndTotalsTest {
@@ -132,5 +134,30 @@ class PurchaseDateAndTotalsTest {
         Purchase saved = service.createWithItems(dto);
         assertThat(dto.getItems().get(0).getSubtotal()).isEqualByComparingTo("20.00");
         assertThat(saved.getTotalAmount()).isEqualByComparingTo("20.00");
+    }
+
+    @Test
+    void theSamePurchaseKeySentTwiceDoesNotPostASecondPurchase() {
+        Purchase already = new Purchase();
+        already.setId(55L);
+        when(purchaseRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.of(already));
+        PurchaseRequestDTO dto = request(null, null, null, null, "2.00", 1, "0");
+        dto.getPurchase().setIdempotencyKey("key-1");
+
+        Purchase result = service.createWithItems(dto);
+
+        assertThat(result).isSameAs(already);
+        verify(purchaseRepository, never()).save(any(Purchase.class));
+    }
+
+    @Test
+    void aNewPurchaseKeyIsStoredWithThePurchase() {
+        givenEverythingElseWorks();
+        PurchaseRequestDTO dto = request(null, null, null, null, "2.00", 1, "0");
+        dto.getPurchase().setIdempotencyKey("  key-2  ");
+
+        Purchase saved = service.createWithItems(dto);
+
+        assertThat(saved.getIdempotencyKey()).isEqualTo("key-2");
     }
 }
