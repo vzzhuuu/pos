@@ -17,10 +17,12 @@ import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +40,10 @@ public class PurchaseService {
     private final PendingCostService pendingCostService;
     private final SupplierRepository supplierRepository;
     private final SaleCostCorrectionService saleCostCorrectionService;
+
+    // How far back a purchase may be dated (a delivery entered late). Change with pos.purchases.max-backdate-days
+    @Value("${pos.purchases.max-backdate-days:30}")
+    private int maxBackdateDays = 30;
 
     public PurchaseService(PurchaseRepository purchaseRepository, PurchaseItemRepository purchaseItemRepository,
                            ProductBatchRepository productBatchRepository, ProductRepository productRepository,
@@ -76,8 +82,13 @@ public class PurchaseService {
         if (request.getItems() == null || request.getItems().isEmpty())
             throw new ValidationException("A purchase needs at least one item");
         for (PurchaseItem item : request.getItems()) {
+            priceLine(item);                      // the server works out price and subtotal itself
             validatePurchaseItemData(item);
         }
+        header.setDate(checkedPurchaseDate(header.getDate()));
+        header.setTotalAmount(request.getItems().stream()
+                .map(PurchaseItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
 
         // The browser never decides who made the purchase, or which existing rows get overwritten
         header.setId(null);
@@ -135,6 +146,45 @@ public class PurchaseService {
                 (purchase.getSupplier() == null ? "no supplier" : "supplier " + purchase.getSupplier().getId())
                         + ", " + request.getItems().size() + " item(s), total " + purchase.getTotalAmount());
         return purchase;
+    }
+
+    // Same maths as the purchases screen: discount off the base price, then quantity x price + tax
+    private void priceLine(PurchaseItem item) {
+        BigDecimal base = item.getBasePrice();
+        BigDecimal discount = item.getSupplierDiscount() == null ? BigDecimal.ZERO : item.getSupplierDiscount();
+        if (discount.signum() < 0)
+            throw new ValidationException("Discount cannot be negative");
+        if (base != null && base.signum() > 0) {
+            BigDecimal discountAmount = "percent".equals(item.getDiscountType())
+                    ? base.multiply(discount).divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+                    : discount;
+            item.setBuyPrice(base.subtract(discountAmount).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
+        } else if (item.getBuyPrice() != null) {
+            item.setBasePrice(item.getBuyPrice());   // no breakdown sent: the price is final
+            discount = BigDecimal.ZERO;
+        }
+        item.setSupplierDiscount(discount);
+        BigDecimal tax = item.getTax() == null ? BigDecimal.ZERO : item.getTax();
+        item.setTax(tax);
+        if (item.getBuyPrice() != null) {
+            item.setSubtotal(item.getBuyPrice().multiply(BigDecimal.valueOf(item.getQuantity()))
+                    .add(tax).setScale(2, RoundingMode.HALF_UP));
+        }
+    }
+
+    // No date means now. Backdating is allowed (late entry) up to maxBackdateDays; the future never is.
+    private LocalDateTime checkedPurchaseDate(LocalDateTime date) {
+        LocalDateTime now = LocalDateTime.now();
+        if (date == null) return now;
+        checkNotInFuture(date);
+        if (date.toLocalDate().isBefore(now.toLocalDate().minusDays(maxBackdateDays)))
+            throw new ValidationException("A purchase can't be dated more than " + maxBackdateDays + " days ago");
+        return date;
+    }
+
+    private void checkNotInFuture(LocalDateTime date) {
+        if (date.toLocalDate().isAfter(LocalDate.now()))
+            throw new ValidationException("A purchase can't be dated in the future");
     }
 
     public void validatePurchaseItemData(PurchaseItem item) {
@@ -229,6 +279,7 @@ public class PurchaseService {
             purchase.setSupplier(newSupplier);
         }
         if (request.getDate() != null) {
+            checkNotInFuture(request.getDate());
             purchase.setDate(request.getDate());
         }
         purchaseRepository.save(purchase);
