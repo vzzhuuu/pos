@@ -6,6 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Map;
 
@@ -39,5 +40,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleApprovalFailed(ApprovalFailedException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", ex.getMessage(), "code", "APPROVAL_FAILED"));
+    }
+
+    // The database refused a write (duplicate name, row still in use, ...): say why in plain words
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String detail = ex.getMostSpecificCause().getMessage();
+        if (detail == null) detail = "";
+        String message = "This change conflicts with existing records";
+        if (detail.contains("uq_categories_name")) message = "A category with that name already exists";
+        else if (detail.contains("uq_suppliers_name")) message = "A supplier with that name already exists";
+        else if (detail.contains("uq_products_code")) message = "A product with that code already exists";
+        else if (detail.contains("uq_product_units_name")) message = "That product already has a unit with that name";
+        else if (detail.contains("idempotency_key")) message = "That request was already submitted";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", message, "code", "DUPLICATE"));
     }
 }
