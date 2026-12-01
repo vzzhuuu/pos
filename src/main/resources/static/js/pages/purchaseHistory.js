@@ -1,4 +1,9 @@
 let currentPurchaseHistoryData = [];
+let purchaseHistoryPage = 0;
+let purchaseHistoryTotalPages = 0;
+let purchaseHistoryTotal = 0;
+let purchaseHistoryTimer = null;
+let purchaseHistoryRequest = 0;
 
 function formatPurchaseDate(value) {
     return value ? String(value).slice(0, 16).replace('T', ' ') : '';
@@ -37,6 +42,7 @@ function renderPurchaseHistory() {
                 <tr><td colspan="7">Loading...</td></tr>
             </tbody>
         </table>
+        <div id="purchase-history-pager" class="page-actions"></div>
     `;
 
     const now = new Date();
@@ -45,30 +51,40 @@ function renderPurchaseHistory() {
     loadPurchaseHistory();
 }
 
-async function loadPurchaseHistory() {
+async function loadPurchaseHistory(page = 0) {
+    const thisRequest = ++purchaseHistoryRequest;   // ignore an older, slower response that arrives late
     try {
-        const monthValue = document.getElementById('purchase-history-month').value;
-        const all = await apiGet('/api/purchases');
-        let filtered = monthValue ? all.filter(p => p.date && p.date.startsWith(monthValue)) : all;
-        filtered = filtered.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        currentPurchaseHistoryData = filtered;
-        filterPurchaseHistoryTable();
+        const month = document.getElementById('purchase-history-month').value;
+        const text = document.getElementById('purchase-history-search').value.trim();
+        const params = new URLSearchParams({ page: page, size: 50 });
+        if (month) params.set('month', month);
+        if (text) params.set('q', text);
+        const result = await apiGet('/api/purchases/search?' + params.toString());
+        if (thisRequest !== purchaseHistoryRequest) return;
+        purchaseHistoryPage = result.page;
+        purchaseHistoryTotalPages = result.totalPages;
+        purchaseHistoryTotal = result.totalElements;
+        currentPurchaseHistoryData = result.content;
+        renderPurchaseHistoryRows(result.content);
+        renderPurchaseHistoryPager();
     } catch (error) {
         showError(error);
     }
 }
 
+// The search box asks the server, after a short pause so every keystroke isn't a request
 function filterPurchaseHistoryTable() {
-    const query = document.getElementById('purchase-history-search').value.toLowerCase();
-    const filtered = currentPurchaseHistoryData.filter(p =>
-        p.supplier?.name && p.supplier.name.toLowerCase().includes(query));
+    clearTimeout(purchaseHistoryTimer);
+    purchaseHistoryTimer = setTimeout(() => loadPurchaseHistory(0), 300);
+}
 
+function renderPurchaseHistoryRows(rows) {
     const tbody = document.getElementById('purchase-history-tbody');
-    if (filtered.length === 0) {
+    if (rows.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7">No purchases found</td></tr>`;
         return;
     }
-    tbody.innerHTML = filtered.map(p => `
+    tbody.innerHTML = rows.map(p => `
         <tr>
             <td>#${p.id}</td>
             <td>${escapeHtml(p.supplier?.name ?? '')}</td>
@@ -79,6 +95,21 @@ function filterPurchaseHistoryTable() {
             <td><button class="btn-small" onclick="viewPurchase(${p.id})">View</button></td>
         </tr>
     `).join('');
+}
+
+function renderPurchaseHistoryPager() {
+    const pager = document.getElementById('purchase-history-pager');
+    if (!pager) return;
+    if (purchaseHistoryTotalPages <= 1) {
+        pager.innerHTML = `<span class="muted">${purchaseHistoryTotal} purchase${purchaseHistoryTotal === 1 ? '' : 's'}</span>`;
+        return;
+    }
+    pager.innerHTML = `
+        <button class="btn-secondary" ${purchaseHistoryPage === 0 ? 'disabled' : ''}
+                onclick="loadPurchaseHistory(${purchaseHistoryPage - 1})">Previous</button>
+        <span class="muted">Page ${purchaseHistoryPage + 1} of ${purchaseHistoryTotalPages} · ${purchaseHistoryTotal} purchases</span>
+        <button class="btn-secondary" ${purchaseHistoryPage >= purchaseHistoryTotalPages - 1 ? 'disabled' : ''}
+                onclick="loadPurchaseHistory(${purchaseHistoryPage + 1})">Next</button>`;
 }
 
 function clearPurchaseHistoryFilter() {

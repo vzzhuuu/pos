@@ -2,10 +2,9 @@ package com.vince.pos.purchasing;
 
 import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;
+import com.vince.pos.shared.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @PreAuthorize("hasAuthority('MANAGE_PURCHASES')")
@@ -20,9 +19,12 @@ public class PurchaseController {
         this.approvalService = approvalService;
     }
 
-    @GetMapping
-    public List<Purchase> getAll() {
-        return purchaseService.getAll();
+    @GetMapping("/search")
+    public PageResponse<Purchase> search(@RequestParam(required = false) String month,
+                                         @RequestParam(required = false, name = "q") String text,
+                                         @RequestParam(defaultValue = "0") int page,
+                                         @RequestParam(defaultValue = "50") int size) {
+        return purchaseService.search(month, text, page, size);
     }
 
     @GetMapping("/{id}")

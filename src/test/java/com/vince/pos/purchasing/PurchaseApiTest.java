@@ -23,7 +23,7 @@ class PurchaseApiTest {
     @Test
     void aPurchaseCannotBeCreatedTheGenericWay() throws Exception {
         mockMvc.perform(post("/api/purchases").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -23,7 +23,7 @@ class CashierAccessTest {
     @Test
     void cashierIsRefusedEverythingSensitive() throws Exception {
         String[] forbiddenReads = {
-                "/api/purchases", "/api/purchase_items", "/api/users",
+                "/api/purchases/search", "/api/purchase_items", "/api/users",
                 "/api/audit", "/api/stock_adjustments", "/api/product_batches", "/api/sale_adjustments"
         };
         for (String url : forbiddenReads) {

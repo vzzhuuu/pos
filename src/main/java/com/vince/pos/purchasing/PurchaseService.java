@@ -15,6 +15,8 @@ import com.vince.pos.sales.PendingCostService;
 import com.vince.pos.sales.SaleCostCorrectionService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.IdempotencyKeys;
+import com.vince.pos.shared.ListPaging;
+import com.vince.pos.shared.PageResponse;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,8 +69,10 @@ public class PurchaseService {
         this.saleCostCorrectionService = saleCostCorrectionService;
     }
 
-    public List<Purchase> getAll() {
-        return purchaseRepository.findAll();
+    public PageResponse<Purchase> search(String month, String text, int page, int size) {
+        ListPaging.MonthRange range = ListPaging.month(month);
+        return PageResponse.of(purchaseRepository.search(range.unbounded(), range.from(), range.to(),
+                ListPaging.text(text), ListPaging.page(page, size)));
     }
 
     public Purchase getById(Long id) {

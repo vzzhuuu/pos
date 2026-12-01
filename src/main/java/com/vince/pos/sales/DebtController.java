@@ -2,10 +2,9 @@ package com.vince.pos.sales;
 
 import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;
+import com.vince.pos.shared.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/debts")
@@ -19,9 +18,12 @@ public class DebtController {
         this.approvalService = approvalService;
     }
 
-    @GetMapping
-    public List<Debt> getAll() {
-        return debtService.getAll();
+    @GetMapping("/search")
+    public PageResponse<Debt> search(@RequestParam(required = false) String month,
+                                     @RequestParam(required = false, name = "q") String text,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "50") int size) {
+        return debtService.search(month, text, page, size);
     }
 
     @GetMapping("/{id}")

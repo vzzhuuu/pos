@@ -3,7 +3,9 @@ package com.vince.pos.sales;
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
 import com.vince.pos.shared.DocumentStatus;
+import com.vince.pos.shared.ListPaging;
 import com.vince.pos.shared.Money;
+import com.vince.pos.shared.PageResponse;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +26,10 @@ public class DebtService {
         this.auditService = auditService;
     }
 
-    public List<Debt> getAll() {
-        return debtRepository.findAll();
+    public PageResponse<Debt> search(String month, String text, int page, int size) {
+        ListPaging.MonthRange range = ListPaging.month(month);
+        return PageResponse.of(debtRepository.search(range.unbounded(), range.from(), range.to(),
+                ListPaging.text(text), ListPaging.page(page, size)));
     }
 
     public Debt getById(Long id) {

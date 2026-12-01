@@ -1,4 +1,9 @@
 let currentDebtsData = [];
+let debtsPage = 0;
+let debtsTotalPages = 0;
+let debtsTotal = 0;
+let debtsTimer = null;
+let debtsRequest = 0;
 
 function renderDebts() {
     document.getElementById('main-content').innerHTML = `
@@ -27,6 +32,7 @@ function renderDebts() {
                 <tr><td colspan="7">Loading...</td></tr>
             </tbody>
         </table>
+        <div id="debts-pager" class="page-actions"></div>
     `;
 
     const now = new Date();
@@ -36,21 +42,45 @@ function renderDebts() {
     loadDebts();
 }
 
-async function loadDebts() {
+async function loadDebts(page = 0) {
+    const thisRequest = ++debtsRequest;
     try {
-        const monthValue = document.getElementById('debts-month').value;
-        const debts = await apiGet('/api/debts');
-
-        let filtered = debts;
-        if (monthValue) {
-            filtered = debts.filter(debt => debt.dueDate && debt.dueDate.startsWith(monthValue));
-        }
-
-        currentDebtsData = filtered;
-        renderDebtsRows(filtered);
+        const month = document.getElementById('debts-month').value;
+        const text = document.getElementById('debts-search').value.trim();
+        const params = new URLSearchParams({ page: page, size: 50 });
+        if (month) params.set('month', month);
+        if (text) params.set('q', text);
+        const result = await apiGet('/api/debts/search?' + params.toString());
+        if (thisRequest !== debtsRequest) return;
+        debtsPage = result.page;
+        debtsTotalPages = result.totalPages;
+        debtsTotal = result.totalElements;
+        currentDebtsData = result.content;
+        renderDebtsRows(result.content);
+        renderDebtsPager();
     } catch (error) {
         showError(error);
     }
+}
+
+function filterDebtsTable() {
+    clearTimeout(debtsTimer);
+    debtsTimer = setTimeout(() => loadDebts(0), 300);
+}
+
+function renderDebtsPager() {
+    const pager = document.getElementById('debts-pager');
+    if (!pager) return;
+    if (debtsTotalPages <= 1) {
+        pager.innerHTML = `<span class="muted">${debtsTotal} debt${debtsTotal === 1 ? '' : 's'}</span>`;
+        return;
+    }
+    pager.innerHTML = `
+        <button class="btn-secondary" ${debtsPage === 0 ? 'disabled' : ''}
+                onclick="loadDebts(${debtsPage - 1})">Previous</button>
+        <span class="muted">Page ${debtsPage + 1} of ${debtsTotalPages} · ${debtsTotal} debts</span>
+        <button class="btn-secondary" ${debtsPage >= debtsTotalPages - 1 ? 'disabled' : ''}
+                onclick="loadDebts(${debtsPage + 1})">Next</button>`;
 }
 
 function debtStatusChip(status) {
@@ -82,14 +112,6 @@ function renderDebtsRows(data) {
             </td>
         </tr>`;
     }).join('');
-}
-
-function filterDebtsTable() {
-    const query = document.getElementById('debts-search').value.toLowerCase();
-    const filtered = currentDebtsData.filter(debt =>
-        debt.customer?.name && debt.customer.name.toLowerCase().includes(query)
-    );
-    renderDebtsRows(filtered);
 }
 
 function clearDebtsFilter() {
