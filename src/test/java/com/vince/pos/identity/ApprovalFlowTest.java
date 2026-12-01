@@ -1,6 +1,7 @@
 package com.vince.pos.identity;
 
 import com.vince.pos.sales.SaleService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +13,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,7 +22,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles({"local", "test"})
-@Transactional
 class ApprovalFlowTest {
 
     @Autowired private MockMvc mockMvc;
@@ -32,12 +31,18 @@ class ApprovalFlowTest {
 
     @BeforeEach
     void createAnApproverWithAPin() {
+        removeTheApprover();   // a fresh one every time, so wrong-PIN counts from one test don't leak into the next
         User approver = new User();
         approver.setUsername("approver_test");
         approver.setPassword(passwordEncoder.encode("irrelevant"));
         approver.setRole("ADMIN");
         approver.setPinHash(passwordEncoder.encode("4321"));
         userRepository.save(approver);
+    }
+
+    @AfterEach
+    void removeTheApprover() {
+        userRepository.findByUsername("approver_test").ifPresent(userRepository::delete);
     }
 
     @Test

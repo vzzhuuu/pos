@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,7 @@ public class UserService {
         return userRepository.findById(id).orElseThrow();
     }
 
+    @Transactional
     public User create(User user) {
         validateUser(user);
         requireFreeUsername(user.getUsername(), null);
@@ -48,6 +50,7 @@ public class UserService {
         return saved;
     }
 
+    @Transactional
     public User update(Long id, User updated) {
         User existing = getById(id);
         if (updated.getUsername() == null || updated.getUsername().trim().isEmpty())
@@ -85,6 +88,7 @@ public class UserService {
         return saved;
     }
 
+    @Transactional
     public void delete(Long id) {
         User user = getById(id);
 

@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -33,8 +35,8 @@ public class ApprovalService {
         this.auditService = auditService;
     }
 
-    // Call this at the start of an action that needs a permission the person may borrow.
-    // Returns quietly when the action may go ahead; throws when it may not.
+    // Its own transaction: a wrong PIN must be counted even though the sale around it is rolled back
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApprovalFailedException.class)
     public void authorise(Permission needed, ApprovalDTO approval) {
         Authentication current = SecurityContextHolder.getContext().getAuthentication();
         if (current != null && current.getAuthorities().stream()
@@ -73,6 +75,7 @@ public class ApprovalService {
     }
 
     // A person sets their own PIN, and must prove it with their account password
+    @Transactional
     public void setPin(String username, String password, String pin) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ValidationException("Unknown user"));
