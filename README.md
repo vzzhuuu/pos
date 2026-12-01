@@ -39,14 +39,14 @@ You need Java 21 and PostgreSQL.
 2. Copy `src/main/resources/application-local.properties.example` to `application-local.properties` in the same folder and put your own database details in it. That file is git-ignored.
 3. Start the app:
 ```
-./mvnw spring-boot:run
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=local,dev"
 ```
 
 4. Open http://localhost:8080. On the first start the app creates sample data and prints the `admin` password once in the console. There are no default passwords.
    For a pharmacy-flavoured demo, with products, 30 days of sales, a reversed sale, a correction and a return, use a separate empty database and the `demo` profile:
 
 ```
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local,demo -Dspring-boot.run.arguments=--spring.datasource.url=jdbc:postgresql://localhost:5432/pos_demo
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=local,demo" "-Dspring-boot.run.arguments=--spring.datasource.url=jdbc:postgresql://localhost:5432/pos_demo"
 ```
 
 It prints logins for an admin, a manager (with an approval PIN) and a cashier. On Windows PowerShell, put each `-D...` argument in quotes.
