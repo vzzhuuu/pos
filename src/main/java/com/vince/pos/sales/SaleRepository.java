@@ -4,6 +4,9 @@ import com.vince.pos.shared.DocumentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,4 +37,17 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     );
 
     Optional<Sale> findByIdempotencyKey(String idempotencyKey);
+
+    Optional<Sale> findBySaleCode(String saleCode);
+
+    // One page of sales between two moments, optionally narrowed by text in the sale code or customer name.
+    // q is always lower case, and "" means "no text filter".
+    @EntityGraph(attributePaths = {"customer", "user"})   // loads the customer and user in the same query, not one by one
+    @Query("SELECT s FROM Sale s LEFT JOIN s.customer c " +
+            "WHERE s.date >= :from AND s.date < :to " +
+            "AND (:q = '' OR LOWER(s.saleCode) LIKE CONCAT('%', :q, '%') " +
+            "OR LOWER(c.name) LIKE CONCAT('%', :q, '%')) " +
+            "ORDER BY s.date DESC, s.id DESC")
+    Page<Sale> search(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+                      @Param("q") String q, Pageable pageable);
 }

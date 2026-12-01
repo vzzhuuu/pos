@@ -1,5 +1,10 @@
 let currentSalesHistoryData = [];
 let editingSaleContext = null;
+let salesHistoryPage = 0;
+let salesHistoryTotalPages = 0;
+let salesHistoryTotal = 0;
+let salesHistoryTimer = null;
+let salesHistoryRequest = 0;
 
 // "2026-11-19T05:41:48.576" -> "2026-11-19 05:41"
 function formatSaleDate(value) {
@@ -45,6 +50,7 @@ function renderSalesHistory() {
                 <tr><td colspan="7">Loading...</td></tr>
             </tbody>
         </table>
+        <div id="sales-history-pager" class="page-actions"></div>
     `;
 
     const now = new Date();
@@ -54,18 +60,22 @@ function renderSalesHistory() {
     loadSalesHistory();
 }
 
-async function loadSalesHistory() {
+async function loadSalesHistory(page = 0) {
+    const thisRequest = ++salesHistoryRequest;   // ignore an older, slower response that arrives late
     try {
-        const monthValue = document.getElementById('sales-history-month').value;
-        const history = await apiGet('/api/sales');
-
-        let filtered = history;
-        if (monthValue) {
-            filtered = history.filter(hist => hist.date && hist.date.startsWith(monthValue));
-        }
-
-        currentSalesHistoryData = filtered;
-        filterSalesHistoryTable();
+        const month = document.getElementById('sales-history-month').value;
+        const text = document.getElementById('sales-history-search').value.trim();
+        const params = new URLSearchParams({ page: page, size: 50 });
+        if (month) params.set('month', month);
+        if (text) params.set('q', text);
+        const result = await apiGet('/api/sales/search?' + params.toString());
+        if (thisRequest !== salesHistoryRequest) return;
+        salesHistoryPage = result.page;
+        salesHistoryTotalPages = result.totalPages;
+        salesHistoryTotal = result.totalElements;
+        currentSalesHistoryData = result.content;
+        renderSalesHistoryRows(result.content);
+        renderSalesHistoryPager();
     } catch (error) {
         showError(error);
     }
@@ -90,13 +100,25 @@ function renderSalesHistoryRows(data) {
     `).join('');
 }
 
+// The search box asks the server, after a short pause so every keystroke isn't a request
 function filterSalesHistoryTable() {
-    const query = document.getElementById('sales-history-search').value.toLowerCase();
-    const filtered = currentSalesHistoryData.filter(hist =>
-        (hist.saleCode && hist.saleCode.toLowerCase().includes(query)) ||
-        (hist.customer?.name && hist.customer.name.toLowerCase().includes(query))
-    );
-    renderSalesHistoryRows(filtered);
+    clearTimeout(salesHistoryTimer);
+    salesHistoryTimer = setTimeout(() => loadSalesHistory(0), 300);
+}
+
+function renderSalesHistoryPager() {
+    const pager = document.getElementById('sales-history-pager');
+    if (!pager) return;
+    if (salesHistoryTotalPages <= 1) {
+        pager.innerHTML = `<span class="muted">${salesHistoryTotal} sale${salesHistoryTotal === 1 ? '' : 's'}</span>`;
+        return;
+    }
+    pager.innerHTML = `
+        <button class="btn-secondary" ${salesHistoryPage === 0 ? 'disabled' : ''}
+                onclick="loadSalesHistory(${salesHistoryPage - 1})">Previous</button>
+        <span class="muted">Page ${salesHistoryPage + 1} of ${salesHistoryTotalPages} · ${salesHistoryTotal} sales</span>
+        <button class="btn-secondary" ${salesHistoryPage >= salesHistoryTotalPages - 1 ? 'disabled' : ''}
+                onclick="loadSalesHistory(${salesHistoryPage + 1})">Next</button>`;
 }
 
 function clearSalesHistoryFilter() {
@@ -189,8 +211,7 @@ async function editSaleView(saleId) {
     let sale, items, cartItems = [];
     try {
         sale = await apiGet(`/api/sales/${saleId}`);
-        const allItems = await apiGet('/api/sale_items');
-        items = allItems.filter(item => item.sale.id === saleId);
+        items = await apiGet(`/api/sale_items/sale/${saleId}`);
 
         for (const item of items) {
             const units = await apiGet(`/api/product_units/product/${item.product.id}`);
@@ -387,8 +408,8 @@ async function saveEditedSale() {
 async function printSaleReceipt(saleId) {
     try {
         const sale = await apiGet(`/api/sales/${saleId}`);
-        const allItems = await apiGet('/api/sale_items');
-        const items = allItems.filter(item => item.sale.id === saleId).map(item => ({
+        const saleItems = await apiGet(`/api/sale_items/sale/${saleId}`);
+        const items = saleItems.map(item => ({
             name: item.product.name,
             qty: item.quantity,
             unit: item.productUnit?.unitName || item.product.unit,

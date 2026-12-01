@@ -17,13 +17,18 @@ import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.Money;
+import com.vince.pos.shared.PageResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+
 
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.math.BigDecimal;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 
 @Service
 public class SaleService {
@@ -46,6 +51,7 @@ public class SaleService {
     private final CurrentUserService currentUserService;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final int MAX_PAGE_SIZE = 100;
 
     public SaleService(SaleRepository saleRepository,
                        SaleItemRepository saleItemRepository,
@@ -82,8 +88,28 @@ public class SaleService {
         this.currentUserService = currentUserService;
     }
 
-    public List<Sale> getAll() {
-        return saleRepository.findAll();
+    // One page of sales, newest first. month is "2026-11" or blank for all time.
+    public PageResponse<Sale> search(String month, String text, int page, int size) {
+        LocalDateTime from = LocalDateTime.of(1900, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(3000, 1, 1, 0, 0);
+        if (month != null && !month.isBlank()) {
+            try {
+                YearMonth ym = YearMonth.parse(month.trim());
+                from = ym.atDay(1).atStartOfDay();
+                to = ym.plusMonths(1).atDay(1).atStartOfDay();
+            } catch (DateTimeParseException e) {
+                throw new ValidationException("Month must look like 2026-11");
+            }
+        }
+        String q = text == null ? "" : text.trim().toLowerCase();
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 0);
+        return PageResponse.of(saleRepository.search(from, to, q, PageRequest.of(safePage, safeSize)));
+    }
+
+    public Sale getBySaleCode(String saleCode) {
+        return saleRepository.findBySaleCode(saleCode)
+                .orElseThrow(() -> new ValidationException("No sale found with code " + saleCode));
     }
 
     public Sale getById(Long id) {

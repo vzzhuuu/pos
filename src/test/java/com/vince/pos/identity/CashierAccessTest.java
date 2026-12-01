@@ -53,6 +53,6 @@ class CashierAccessTest {
     void salesCanNoLongerBeDeletedOrCreatedTheGenericWay() throws Exception {
         mockMvc.perform(delete("/api/sales/1")).andExpect(status().isMethodNotAllowed());
         mockMvc.perform(post("/api/sales").contentType("application/json").content("{}"))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isNotFound());
     }
 }

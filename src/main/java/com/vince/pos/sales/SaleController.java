@@ -2,6 +2,7 @@ package com.vince.pos.sales;
 
 import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;
+import com.vince.pos.shared.PageResponse;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -20,9 +21,17 @@ public class SaleController {
         this.approvalService = approvalService;
     }
 
-    @GetMapping
-    public List<Sale> getAll() {
-        return saleService.getAll();
+    @GetMapping("/search")
+    public PageResponse<Sale> search(@RequestParam(required = false) String month,
+                                     @RequestParam(required = false, name = "q") String text,
+                                     @RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "50") int size) {
+        return saleService.search(month, text, page, size);
+    }
+
+    @GetMapping("/by-code/{saleCode}")
+    public Sale getByCode(@PathVariable String saleCode) {
+        return saleService.getBySaleCode(saleCode);
     }
 
     @GetMapping("/{id}")

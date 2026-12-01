@@ -15,9 +15,9 @@ public class SaleItemController {
         this.saleItemService = saleItemService;
     }
 
-    @GetMapping
-    public List<SaleItem> getAll() {
-        return saleItemService.getAll();
+    @GetMapping("/sale/{saleId}")
+    public List<SaleItem> getBySale(@PathVariable Long saleId) {
+        return saleItemService.getBySaleId(saleId);
     }
 
     @GetMapping("/{id}")

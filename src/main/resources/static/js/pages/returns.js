@@ -32,10 +32,10 @@ async function lookupSaleForReturn() {
     const fullCode = `${dateCode}-${paddedNumber}`;
 
     try {
-        const allSales = await apiGet('/api/sales');
-        const sale = allSales.find(s => s.saleCode === fullCode);
-
-        if (!sale) {
+        let sale;
+        try {
+            sale = await apiGet(`/api/sales/by-code/${encodeURIComponent(fullCode)}`);
+        } catch (lookupError) {
             document.getElementById('return-details').innerHTML =
                 `<div class="banner banner-warning">No sale found with code ${escapeHtml(fullCode)}</div>`;
             return;

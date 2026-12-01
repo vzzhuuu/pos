@@ -14,8 +14,8 @@ public class SaleItemService {
         this.saleItemRepository = saleItemRepository;
     }
 
-    public List<SaleItem> getAll() {
-        return saleItemRepository.findAll();
+    public List<SaleItem> getBySaleId(Long saleId) {
+        return saleItemRepository.findBySaleId(saleId);
     }
 
     public SaleItem getById(Long id) {
