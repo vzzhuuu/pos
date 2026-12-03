@@ -58,9 +58,9 @@ class DebtServiceTest {
         debtService.recordPayment(5L, new BigDecimal("20.00"));
 
         assertThat(debt.getAmountPaid()).isEqualByComparingTo("20.00");
-        assertThat(debt.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
-        assertThat(sale.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
-        verify(saleRepository, never()).save(any());
+        assertThat(debt.getPaymentStatus()).isEqualTo(PaymentStatus.PARTIAL);
+        assertThat(sale.getPaymentStatus()).isEqualTo(PaymentStatus.PARTIAL);
+        verify(saleRepository).save(sale);
         verify(auditService).record(eq(AuditAction.DEBT_PAYMENT), eq("Debt"), eq(5L), isNull(), anyString());
     }
 

@@ -60,6 +60,10 @@ public class DebtService {
             debt.setPaymentStatus(PaymentStatus.SETTLED);
             sale.setPaymentStatus(PaymentStatus.SETTLED);
             saleRepository.save(sale);
+        } else {
+            debt.setPaymentStatus(PaymentStatus.PARTIAL);   // some paid, some still owed
+            sale.setPaymentStatus(PaymentStatus.PARTIAL);
+            saleRepository.save(sale);
         }
         debtRepository.save(debt);
 
