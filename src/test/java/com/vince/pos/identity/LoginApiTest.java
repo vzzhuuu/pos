@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +52,14 @@ class LoginApiTest {
         }
     }
 
+    private static RequestPostProcessor fromTheOtherComputer() {
+        return request -> {
+            request.setRemoteAddr("10.0.0.5");
+            return request;
+        };
+    }
+
+
     @Test
     void theRightPasswordLogsInAndTheResponseHasNoPassword() throws Exception {
         createUser("login_ok");
@@ -89,5 +98,19 @@ class LoginApiTest {
         mockMvc.perform(loginAs("login_session", PASSWORD).session(session)).andExpect(status().isOk());
 
         assertThat(session.getId()).isNotEqualTo(idBefore);
+    }
+
+    @Test
+    void failuresFromOneComputerDoNotLockTheRealUserOutOnAnother() throws Exception {
+        createUser("login_other_pc");
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(loginAs("login_other_pc", "wrong").with(fromTheOtherComputer()))
+                    .andExpect(status().is4xxClientError());
+        }
+        // that computer is now locked out, even with the right password...
+        mockMvc.perform(loginAs("login_other_pc", PASSWORD).with(fromTheOtherComputer()))
+                .andExpect(status().is4xxClientError());
+        // ...but the real user, on their own computer, can still sign in
+        mockMvc.perform(loginAs("login_other_pc", PASSWORD)).andExpect(status().isOk());
     }
 }

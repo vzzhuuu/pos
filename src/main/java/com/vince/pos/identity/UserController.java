@@ -63,7 +63,9 @@ public class UserController {
     @PostMapping("/login")
     public User login(@RequestBody Map<String, String> credentials, HttpServletRequest request, HttpServletResponse response) {
         String username = credentials.get("username");
-        if (loginThrottle.isLocked(username)) {
+        // Count failures per username AND computer, so someone else's wrong guesses can't lock the real user out
+        String throttleKey = username + "@" + request.getRemoteAddr();
+        if (loginThrottle.isLocked(throttleKey)) {
             throw new ValidationException("Too many failed logins. Try again in a few minutes");
         }
 
@@ -72,10 +74,10 @@ public class UserController {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(username, credentials.get("password")));
         } catch (AuthenticationException e) {
-            loginThrottle.recordFailure(username);
+            loginThrottle.recordFailure(throttleKey);
             throw e;
         }
-        loginThrottle.recordSuccess(username);
+        loginThrottle.recordSuccess(throttleKey);
 
         // Start a fresh session id at login, so a session id planted beforehand is useless
         if (request.getSession(false) != null) {

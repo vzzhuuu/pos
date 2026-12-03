@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -54,5 +55,12 @@ public class GlobalExceptionHandler {
         else if (detail.contains("uq_product_units_name")) message = "That product already has a unit with that name";
         else if (detail.contains("idempotency_key")) message = "That request was already submitted";
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", message, "code", "DUPLICATE"));
+    }
+
+    // A record that doesn't exist (a stale link, a deleted row) is "not found", not a server error
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "That record no longer exists", "code", "NOT_FOUND"));
     }
 }
