@@ -109,7 +109,7 @@ async function openRoleEditor(name) {
             <button class="btn-secondary" onclick="renderRoles()">← Back</button>
             <h1>${role ? 'Edit role: ' + escapeHtml(role.name) : 'New role'}</h1>
         </div>
-        <div class="banner banner-info">Changes apply to people the next time they sign in.</div>
+        <div class="banner banner-info">Changes apply straight away. Menus on a signed-in person's screen update when they reload.</div>
         <form id="role-form" onsubmit="saveRole(event, ${role ? `'${escapeHtml(role.name)}'` : 'null'})" novalidate style="max-width: 640px;">
             <label for="role-name">Role name *</label>
             <input type="text" id="role-name" value="${escapeHtml(role?.name ?? '')}" ${role ? 'disabled' : ''}

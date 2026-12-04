@@ -16,6 +16,7 @@ const PAGE_TITLES = {
     'reports': 'Reports',
     'settings': 'Settings',
     'roles': 'Roles & Permissions',
+    'users': 'Users',
 };
 
 function navigate(page) {
@@ -43,6 +44,7 @@ function navigate(page) {
     else if (page === 'purchaseHistory') renderPurchaseHistory();
     else if (page === 'reports') renderReports();
     else if (page === 'roles') renderRoles();
+    else if (page === 'users') renderUsers();
 }
 
 function toggleNavGroup(groupId) {
