@@ -8,4 +8,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
     boolean existsByRole(String role);
     long countByRole(String role);
+    long countByRoleAndActive(String role, boolean active);
 }

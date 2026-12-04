@@ -60,6 +60,18 @@ public class UserController {
         userService.delete(id);
     }
 
+    @PutMapping("/{id}/deactivate")
+    @PreAuthorize("hasAuthority('MANAGE_USERS')")
+    public User deactivate(@PathVariable Long id) {
+        return userService.setActive(id, false);
+    }
+
+    @PutMapping("/{id}/reactivate")
+    @PreAuthorize("hasAuthority('MANAGE_USERS')")
+    public User reactivate(@PathVariable Long id) {
+        return userService.setActive(id, true);
+    }
+
     @PostMapping("/login")
     public User login(@RequestBody Map<String, String> credentials, HttpServletRequest request, HttpServletResponse response) {
         String username = credentials.get("username");

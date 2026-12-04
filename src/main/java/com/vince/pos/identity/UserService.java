@@ -42,6 +42,8 @@ public class UserService {
     public User create(User user) {
         validateUser(user);
         requireFreeUsername(user.getUsername(), null);
+        user.setId(null);        // a client-sent id must never overwrite an existing user
+        user.setActive(true);    // new accounts always start active
         user.setUsername(user.getUsername().trim());
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         User saved = userRepository.save(user);
@@ -56,8 +58,8 @@ public class UserService {
         if (updated.getUsername() == null || updated.getUsername().trim().isEmpty())
             throw new ValidationException("Username cannot be empty");
         requireKnownRole(updated.getRole());
-        if (Role.ADMIN.equals(existing.getRole()) && !Role.ADMIN.equals(updated.getRole())
-                && userRepository.countByRole(Role.ADMIN) <= 1) {
+        if (existing.isActive() && Role.ADMIN.equals(existing.getRole()) && !Role.ADMIN.equals(updated.getRole())
+                && userRepository.countByRoleAndActive(Role.ADMIN, true) <= 1) {
             throw new ValidationException("There must always be at least one admin");
         }
         requireFreeUsername(updated.getUsername(), id);
@@ -96,7 +98,8 @@ public class UserService {
         if (current != null && Objects.equals(current.getName(), user.getUsername())) {
             throw new ValidationException("You cannot delete your own account");
         }
-        if (Role.ADMIN.equals(user.getRole()) && userRepository.countByRole(Role.ADMIN) <= 1) {
+        if (user.isActive() && Role.ADMIN.equals(user.getRole())
+                && userRepository.countByRoleAndActive(Role.ADMIN, true) <= 1) {
             throw new ValidationException("There must always be at least one admin");
         }
 
@@ -106,6 +109,29 @@ public class UserService {
             throw new ValidationException("This user has recorded sales or purchases and cannot be deleted");
         }
         auditService.record(AuditAction.USER_DELETED, "User", id, "User deleted", user.getUsername());
+    }
+
+    @Transactional
+    public User setActive(Long id, boolean active) {
+        User user = getById(id);
+        if (user.isActive() == active) return user;   // nothing to change
+
+        if (!active) {
+            Authentication current = SecurityContextHolder.getContext().getAuthentication();
+            if (current != null && Objects.equals(current.getName(), user.getUsername())) {
+                throw new ValidationException("You cannot deactivate your own account");
+            }
+            if (Role.ADMIN.equals(user.getRole())
+                    && userRepository.countByRoleAndActive(Role.ADMIN, true) <= 1) {
+                throw new ValidationException("There must always be at least one admin");
+            }
+        }
+
+        user.setActive(active);
+        User saved = userRepository.save(user);
+        auditService.record(active ? AuditAction.USER_REACTIVATED : AuditAction.USER_DEACTIVATED,
+                "User", id, active ? "User reactivated" : "User deactivated", user.getUsername());
+        return saved;
     }
 
     private void validateUser(User user) {

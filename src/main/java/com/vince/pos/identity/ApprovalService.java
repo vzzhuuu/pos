@@ -49,6 +49,7 @@ public class ApprovalService {
         }
 
         User approver = userRepository.findByUsername(approval.getUsername().trim())
+                .filter(User::isActive)
                 .orElseThrow(() -> new ApprovalFailedException(APPROVAL_FAILED));
 
         LocalDateTime now = LocalDateTime.now();

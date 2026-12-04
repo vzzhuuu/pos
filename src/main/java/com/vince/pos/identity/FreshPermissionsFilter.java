@@ -31,15 +31,22 @@ public class FreshPermissionsFilter extends OncePerRequestFilter {
         if (current != null && current.isAuthenticated() && current.getPrincipal() instanceof CustomUserDetails) {
             try {
                 UserDetails fresh = userDetailsService.loadUserByUsername(current.getName());
-                SecurityContextHolder.getContext().setAuthentication(
-                        UsernamePasswordAuthenticationToken.authenticated(fresh, null, fresh.getAuthorities()));
+                if (fresh.isEnabled()) {
+                    SecurityContextHolder.getContext().setAuthentication(
+                            UsernamePasswordAuthenticationToken.authenticated(fresh, null, fresh.getAuthorities()));
+                } else {
+                    endSession(request);   // deactivated while signed in
+                }
             } catch (UsernameNotFoundException accountGone) {
-                // The account was deleted while they were signed in: end the session now
-                SecurityContextHolder.clearContext();
-                HttpSession session = request.getSession(false);
-                if (session != null) session.invalidate();
+                endSession(request);       // deleted while signed in
             }
         }
         chain.doFilter(request, response);
+    }
+
+    private void endSession(HttpServletRequest request) {
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) session.invalidate();
     }
 }

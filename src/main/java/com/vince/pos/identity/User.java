@@ -28,6 +28,10 @@ public class User {
     private String password;
 
     private String role;
+
+    // A deactivated user can't sign in, but their old sales and purchases stay linked to them
+    private boolean active = true;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @JsonIgnore
