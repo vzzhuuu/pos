@@ -13,11 +13,12 @@ async function checkSession() {
         showApp();
     } catch (error) {
         currentUser = null;
-        showLogin();
+        await showLoginOrSetup();
     }
 }
 
 function showLogin() {
+    document.getElementById('setup-screen').style.display = 'none';
     document.getElementById('app').style.display = 'none';
     document.getElementById('login-screen').style.display = 'flex';
 }

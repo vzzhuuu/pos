@@ -21,6 +21,25 @@
         <button onclick="login()" style="margin-top: 16px; width: 100%;">Login</button>
     </div>
 </div>
+<div id="setup-screen" style="display: none;">
+    <div id="setup-box">
+        <h2>Welcome to POS Systems</h2>
+        <p class="muted">Create the administrator account to get started.</p>
+
+        <label>Username</label>
+        <input type="text" id="setup-username" autocomplete="off"/>
+
+        <label>Password (at least 8 characters)</label>
+        <input type="password" id="setup-password" autocomplete="new-password"/>
+
+        <label>Confirm password</label>
+        <input type="password" id="setup-confirm" autocomplete="new-password" onkeydown="if(event.key === 'Enter') createFirstAdmin()"/>
+
+        <p id="setup-error" style="color: var(--color-danger); font-size: 12px; margin-top: 8px;"></p>
+
+        <button onclick="createFirstAdmin()" style="margin-top: 16px; width: 100%;">Create account</button>
+    </div>
+</div>
 
 <div id="app">
     <!-- Top Header -->
@@ -90,6 +109,7 @@
 <script src="js/ui.js"></script>
 <script src="js/api.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/salesState.js"></script>
 <script src="js/pages/settings.js"></script>
 <script src="js/pages/dashboard.js"></script>
@@ -103,7 +123,7 @@
 <script src="js/pages/returns.js"></script>
 <script src="js/pages/debts.js"></script>
 <script src="js/pages/purchases.js"></script>
-<script src="js/pages/pendingCost.js"></script>v
+<script src="js/pages/pendingCost.js"></script>
 <script src="js/pages/purchaseHistory.js"></script>
 <script src="js/pages/reports.js"></script>
 <script src="js/router.js"></script>

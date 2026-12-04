@@ -796,7 +796,8 @@ label {
 /* ============================================
    LOGIN SCREEN
    ============================================ */
-#login-screen {
+#login-screen,
+#setup-screen {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -804,7 +805,8 @@ label {
     background: var(--color-bg);
 }
 
-#login-box {
+#login-box,
+#setup-box {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-top: 4px solid var(--color-accent);
@@ -814,7 +816,8 @@ label {
     width: 340px;
 }
 
-#login-box h2 {
+#login-box h2,
+#setup-box h2 {
     text-align: center;
     margin-bottom: 8px;
     font-size: 20px;
@@ -822,11 +825,13 @@ label {
     color: var(--color-accent);
 }
 
-#login-box label {
+#login-box label,
+#setup-box label {
     margin-top: 16px;
 }
 
-#login-box input {
+#login-box input,
+#setup-box input {
     width: 100%;
 }
 
