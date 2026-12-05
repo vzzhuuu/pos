@@ -39,3 +39,6 @@ build/
 application-local.properties
 
 backups/
+
+packaging/dist/
+packaging/tools/
