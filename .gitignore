@@ -37,3 +37,5 @@ build/
 *log
 
 application-local.properties
+
+backups/
