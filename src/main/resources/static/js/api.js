@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8080';
+const API_BASE = '';
 
 // Error thrown by every API call. code is one of the backend's codes
 // (NOT_SIGNED_IN, APPROVAL_REQUIRED, FORBIDDEN, BAD_CREDENTIALS) or CANCELLED / null.
