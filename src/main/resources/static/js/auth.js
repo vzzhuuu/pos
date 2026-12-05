@@ -33,6 +33,7 @@ function showApp() {
     // Land on the dashboard if allowed, otherwise on the sales screen
     navigate(can('VIEW_REPORTS') ? 'dashboard' : 'sales');
     startBackupWarning();
+    showAppVersion();
 }
 
 async function login() {
