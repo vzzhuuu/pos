@@ -50,7 +50,9 @@ async function renderSettings() {
             <div class="field-error" id="settings-error"></div>
             ${editable ? '<button type="submit" style="margin-top:16px;">Save settings</button>' : ''}
         </form>
+        ${editable ? '<div id="backup-section" style="max-width: 460px; margin-top: 32px;"></div>' : ''}
     `;
+    if (editable) await renderBackupSection();
 }
 
 async function saveSettings(event) {
