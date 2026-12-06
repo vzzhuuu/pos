@@ -70,6 +70,7 @@ async function loadProducts() {
                     <td class="num">${prod.stock}</td>
                     <td>${productStatusChip(prod)}</td>
                     <td>
+                        ${can('ADJUST_STOCK') ? `<button class="btn-small" onclick="manageStock(${prod.id})">Stock</button>` : ''}
                         <button class="btn-small" onclick="manageUnits(${prod.id})">Units</button>
                         <button class="btn-small btn-secondary" onclick="showProductForm(${prod.id})">Edit</button>
                         <button class="btn-small btn-danger" onclick="deleteProduct(${prod.id})">Delete</button>
