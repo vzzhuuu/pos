@@ -26,6 +26,11 @@ public class StockAdjustmentController {
         return stockAdjustmentService.getById(id);
     }
 
+    @GetMapping("/batches")
+    public List<ProductBatch> batches(@RequestParam Long productId) {
+        return stockAdjustmentService.getBatchesToAdjust(productId);
+    }
+
     @PostMapping
     public StockAdjustment adjust(@RequestBody StockAdjustmentRequestDTO request) {
         return stockAdjustmentService.adjust(request);

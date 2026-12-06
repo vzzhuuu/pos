@@ -18,5 +18,11 @@ public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long
     List<ProductBatch> findSellableBatchesFefo(@Param("productId") Long productId,
                                                @Param("now") LocalDateTime now);
 
+    // Batches of one product that still have stock, earliest expiry first (no expiry last)
+    @Query("SELECT b FROM ProductBatch b " +
+            "WHERE b.product.id = :productId AND b.quantityRemaining > 0 " +
+            "ORDER BY b.expiryDate ASC NULLS LAST, b.purchaseDate ASC")
+    List<ProductBatch> findInStockBatches(@Param("productId") Long productId);
+
     List<ProductBatch> findByPurchaseItemId(Long purchaseItemId);
 }

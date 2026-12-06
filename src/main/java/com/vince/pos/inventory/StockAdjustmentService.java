@@ -47,6 +47,11 @@ public class StockAdjustmentService {
         return stockAdjustmentRepository.findById(id).orElseThrow();
     }
 
+    // The batches a person can adjust for one product (those with stock left)
+    public List<ProductBatch> getBatchesToAdjust(Long productId) {
+        return productBatchRepository.findInStockBatches(productId);
+    }
+
     // The only way stock is adjusted. Past adjustments are never edited or deleted:
     // a mistake is corrected by making another adjustment.
     @Transactional
