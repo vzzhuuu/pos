@@ -113,19 +113,20 @@ body {
 }
 
 nav {
-    padding: 14px 10px 24px 10px;
+    padding: 8px 10px 24px 10px;
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
 nav a {
-    display: block;
-    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
     border-radius: var(--radius-sm);
-    border-left: 3px solid transparent;
     text-decoration: none;
-    color: rgba(255, 255, 255, 0.88);
+    color: rgba(255, 255, 255, 0.9);
     font-weight: 500;
     font-size: 14px;
     cursor: pointer;
@@ -139,54 +140,57 @@ nav a:hover {
 
 nav a.active {
     background-color: rgba(255, 255, 255, 0.22);
-    border-left-color: #FFFFFF;
     color: #FFFFFF;
     font-weight: 600;
 }
 
-/* Grouped navigation */
-.nav-group {
-    margin-top: 6px;
+.nav-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.nav-group-header {
-    padding: 8px 12px;
+/* Sections: a divider, a small label, then the pages (always open) */
+.nav-group {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.nav-group-label {
+    padding: 4px 12px 6px 12px;
     font-size: 11px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.65);
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.62);
     user-select: none;
 }
 
-.nav-group-header:hover {
-    color: #FFFFFF;
-}
-
-.nav-group-header::after {
-    content: '\25B8';
-    font-size: 10px;
-    transition: transform 0.15s;
-}
-
 .nav-group-items {
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-left: 6px;
 }
 
-.nav-group-items.expanded {
-    display: flex;
+/* Light sidebar (option C): add class="light" to <div id="sidebar"> */
+#sidebar.light {
+    background: #FFFFFF;
+    border-right: 1px solid var(--color-border-light);
 }
-
-.nav-group.expanded .nav-group-header::after {
-    transform: rotate(90deg);
-}
+#sidebar.light #sidebar-header { border-bottom-color: var(--color-border-light); }
+#sidebar.light #sidebar-header h2 { color: var(--color-accent); }
+#sidebar.light nav a { color: var(--color-text-secondary); }
+#sidebar.light nav a:hover { background-color: var(--color-bg); color: var(--color-text); }
+#sidebar.light nav a.active { background-color: var(--color-accent-soft); color: var(--color-accent-dark); }
+#sidebar.light .nav-group { border-top-color: var(--color-border-light); }
+#sidebar.light .nav-group-label { color: var(--color-text-muted); }
+#sidebar.light #app-version { color: var(--color-text-muted); opacity: 1; }
 
 /* ============================================
    TOP HEADER

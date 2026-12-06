@@ -60,45 +60,75 @@
         <div id="sidebar-header">
             <h2>POS system</h2>
         </div>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+            <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/></symbol>
+            <symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17h-11v-14h-2"/><path d="M6 5l14 1l-1 7h-13"/></symbol>
+            <symbol id="i-history" viewBox="0 0 24 24"><path d="M12 8l0 4l2 2"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></symbol>
+            <symbol id="i-arrow-back-up" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
+            <symbol id="i-pill" viewBox="0 0 24 24"><path d="M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7"/><path d="M8.5 8.5l7 7"/></symbol>
+            <symbol id="i-category" viewBox="0 0 24 24"><path d="M4 4h6v6h-6l0 -6"/><path d="M14 4h6v6h-6l0 -6"/><path d="M4 14h6v6h-6l0 -6"/><path d="M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></symbol>
+            <symbol id="i-truck-delivery" viewBox="0 0 24 24"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-4m-1 -8h11v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/><path d="M3 9l4 0"/></symbol>
+            <symbol id="i-calendar-time" viewBox="0 0 24 24"><path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4"/><path d="M14 18a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M15 3v4"/><path d="M7 3v4"/><path d="M3 11h16"/><path d="M18 16.496v1.504l1 1"/></symbol>
+            <symbol id="i-package-import" viewBox="0 0 24 24"><path d="M12 21l-8 -4.5v-9l8 -4.5l8 4.5v4.5"/><path d="M12 12l8 -4.5"/><path d="M12 12v9"/><path d="M12 12l-8 -4.5"/><path d="M22 18h-7"/><path d="M18 15l-3 3l3 3"/></symbol>
+            <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2"/></symbol>
+            <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></symbol>
+            <symbol id="i-cash" viewBox="0 0 24 24"><path d="M7 15h-3a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v3"/><path d="M7 10a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/><path d="M12 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/></symbol>
+            <symbol id="i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"/><path d="M4 20h14"/></symbol>
+            <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+            <symbol id="i-list-details" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 9h5"/><path d="M13 15h8"/><path d="M13 19h5"/><path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/><path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4"/></symbol>
+            <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+            <symbol id="i-shield-lock" viewBox="0 0 24 24"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M11 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 12l0 2.5"/></symbol>
+        </svg>
         <nav>
-            <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('dashboard')">Dashboard</a>
+            <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('dashboard')"><svg class="nav-icon"><use href="#i-layout-dashboard"/></svg>Dashboard</a>
 
             <div class="nav-group">
-                <div class="nav-group-header" onclick="toggleNavGroup('sales-group')">Sales</div>
-                <div class="nav-group-items" id="sales-group">
-                    <a href="#" onclick="navigate('sales')">New Sale</a>
-                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('salesHistory')">Sales History</a>
-                    <a href="#" data-permission="SALE_RETURN" onclick="navigate('returns')">Returns</a>
+                <div class="nav-group-label">Sales</div>
+                <div class="nav-group-items">
+                    <a href="#" onclick="navigate('sales')"><svg class="nav-icon"><use href="#i-shopping-cart"/></svg>New Sale</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('salesHistory')"><svg class="nav-icon"><use href="#i-history"/></svg>Sales History</a>
+                    <a href="#" data-permission="SALE_RETURN" onclick="navigate('returns')"><svg class="nav-icon"><use href="#i-arrow-back-up"/></svg>Returns</a>
+                    <a href="#" onclick="navigate('customers')"><svg class="nav-icon"><use href="#i-users"/></svg>Customers</a>
                 </div>
             </div>
 
             <div class="nav-group">
-                <div class="nav-group-header" onclick="toggleNavGroup('inventory-group')">Inventory</div>
-                <div class="nav-group-items" id="inventory-group">
-                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('products')">Products</a>
-                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('categories')">Categories</a>
-                    <a href="#" data-permission="MANAGE_SUPPLIERS" onclick="navigate('suppliers')">Suppliers</a>
-                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('stockExpiry')">Stock & Expiry</a>
+                <div class="nav-group-label">Inventory</div>
+                <div class="nav-group-items">
+                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('products')"><svg class="nav-icon"><use href="#i-pill"/></svg>Products</a>
+                    <a href="#" data-permission="MANAGE_PRODUCTS" onclick="navigate('categories')"><svg class="nav-icon"><use href="#i-category"/></svg>Categories</a>
+                    <a href="#" data-permission="MANAGE_SUPPLIERS" onclick="navigate('suppliers')"><svg class="nav-icon"><use href="#i-truck-delivery"/></svg>Suppliers</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('stockExpiry')"><svg class="nav-icon"><use href="#i-calendar-time"/></svg>Stock &amp; Expiry</a>
                 </div>
             </div>
-
-            <a href="#" onclick="navigate('customers')">Customers</a>
-            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchases')">Purchases</a>
-            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchaseHistory')">Purchase History</a>
-            <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('pendingCost')">Missing Purchases</a>
 
             <div class="nav-group">
-                <div class="nav-group-header" onclick="toggleNavGroup('finance-group')">Finance</div>
-                <div class="nav-group-items" id="finance-group">
-                    <a href="#" data-permission="DEBT_PAYMENT" onclick="navigate('debts')">Debts</a>
-                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('reports')">Reports</a>
+                <div class="nav-group-label">Purchasing</div>
+                <div class="nav-group-items">
+                    <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchases')"><svg class="nav-icon"><use href="#i-package-import"/></svg>Purchases</a>
+                    <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('purchaseHistory')"><svg class="nav-icon"><use href="#i-receipt"/></svg>Purchase History</a>
+                    <a href="#" data-permission="MANAGE_PURCHASES" onclick="navigate('pendingCost')"><svg class="nav-icon"><use href="#i-alert-triangle"/></svg>Missing Purchases</a>
                 </div>
             </div>
 
-            <a href="#" data-permission="MANAGE_SETTINGS" onclick="navigate('settings')">Settings</a>
-            <a href="#" data-permission="VIEW_AUDIT_LOG" onclick="navigate('auditLog')">Audit Log</a>
-            <a href="#" data-permission="MANAGE_USERS" onclick="navigate('users')">Users</a>
-            <a href="#" data-permission="MANAGE_USERS" onclick="navigate('roles')">Roles & Permissions</a>
+            <div class="nav-group">
+                <div class="nav-group-label">Finance</div>
+                <div class="nav-group-items">
+                    <a href="#" data-permission="DEBT_PAYMENT" onclick="navigate('debts')"><svg class="nav-icon"><use href="#i-cash"/></svg>Debts</a>
+                    <a href="#" data-permission="VIEW_REPORTS" onclick="navigate('reports')"><svg class="nav-icon"><use href="#i-chart-bar"/></svg>Reports</a>
+                </div>
+            </div>
+
+            <div class="nav-group">
+                <div class="nav-group-label">Admin</div>
+                <div class="nav-group-items">
+                    <a href="#" data-permission="MANAGE_SETTINGS" onclick="navigate('settings')"><svg class="nav-icon"><use href="#i-settings"/></svg>Settings</a>
+                    <a href="#" data-permission="VIEW_AUDIT_LOG" onclick="navigate('auditLog')"><svg class="nav-icon"><use href="#i-list-details"/></svg>Audit Log</a>
+                    <a href="#" data-permission="MANAGE_USERS" onclick="navigate('users')"><svg class="nav-icon"><use href="#i-user"/></svg>Users</a>
+                    <a href="#" data-permission="MANAGE_USERS" onclick="navigate('roles')"><svg class="nav-icon"><use href="#i-shield-lock"/></svg>Roles &amp; Permissions</a>
+                </div>
+            </div>
         </nav>
         <div id="app-version"></div>
     </div>
