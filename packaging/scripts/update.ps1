@@ -193,6 +193,13 @@ try {
     Move-Item -Path ($jar + '.new') -Destination $jar -Force
     if (Test-Path (Join-Path $kit 'VERSION.txt')) { Copy-Item (Join-Path $kit 'VERSION.txt') $installedVersionFile -Force }
 
+    # Keep the restore tool on this PC up to date too
+    $toolsDir = Join-Path $InstallRoot 'tools'
+    New-Item -ItemType Directory -Force -Path $toolsDir | Out-Null
+    foreach ($tool in @('restore.ps1', 'restore.cmd')) {
+        if (Test-Path (Join-Path $kit $tool)) { Copy-Item (Join-Path $kit $tool) $toolsDir -Force }
+    }
+
     Step 'Starting the new version (it updates the database tables on its first start, up to 3 minutes)'
     Start-Service -Name $appService
     if (Wait-App $appPort 180) {

@@ -165,6 +165,13 @@ try {
     Copy-Item -Path (Join-Path $kit 'app\*') -Destination (Join-Path $InstallRoot 'app') -Recurse -Force
     if (Test-Path $versionFile) { Copy-Item $versionFile (Join-Path $InstallRoot 'VERSION.txt') -Force }
 
+    # The restore tool stays on this PC, so it is there on the day it is needed
+    $toolsDir = Join-Path $InstallRoot 'tools'
+    New-Item -ItemType Directory -Force -Path $toolsDir | Out-Null
+    foreach ($tool in @('restore.ps1', 'restore.cmd')) {
+        if (Test-Path (Join-Path $kit $tool)) { Copy-Item (Join-Path $kit $tool) $toolsDir -Force }
+    }
+
     # ---------- PostgreSQL ----------
     Step 'Installing PostgreSQL'
     $superPassword = New-Secret
