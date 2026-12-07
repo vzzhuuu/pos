@@ -131,8 +131,7 @@ async function viewSale(saleId) {
     let sale, items;
     try {
         sale = await apiGet(`/api/sales/${saleId}`);
-        const allItems = await apiGet('/api/sale_items');
-        items = allItems.filter(item => item.sale.id === saleId);
+        items = await apiGet(`/api/sale_items/sale/${saleId}`);
     } catch (error) {
         showError(error);
         return;
