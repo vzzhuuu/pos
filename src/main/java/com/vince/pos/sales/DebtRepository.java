@@ -15,7 +15,7 @@ public interface DebtRepository extends JpaRepository<Debt, Long> {
     java.util.Optional<Debt> findBySaleId(Long saleId);
 
     // One page of debts by due date (soonest first). q is lower case; "" means no customer filter.
-    @EntityGraph(attributePaths = {"customer", "sale"})
+    @EntityGraph(attributePaths = {"customer", "sale", "sale.user", "sale.customer"})
     @Query("SELECT d FROM Debt d LEFT JOIN d.customer c " +
             "WHERE (:unbounded = true OR (d.dueDate >= :from AND d.dueDate < :to)) " +
             "AND (:q = '' OR LOWER(c.name) LIKE CONCAT('%', :q, '%')) " +
