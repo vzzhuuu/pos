@@ -28,6 +28,16 @@ public class StockController {
         return productBatchRepository.findByExpiryDateBeforeAndQuantityRemainingGreaterThan(cutoff, 0);
     }
 
+    // The batch a sale would take from first: earliest expiry that can still be sold.
+    // Open to anyone signed in because the sale screen uses it.
+    @GetMapping("/next-expiry")
+    @PreAuthorize("isAuthenticated()")
+    public NextExpiryDTO nextExpiry(@RequestParam Long productId) {
+        List<ProductBatch> batches =
+                productBatchRepository.findSellableBatchesFefo(productId, LocalDateTime.now());
+        return new NextExpiryDTO(batches.isEmpty() ? null : batches.get(0).getExpiryDate());
+    }
+
     @GetMapping("/valuation")
     @PreAuthorize("hasAuthority('VIEW_COST')")
     public Map<String, Object> getStockValuation() {

@@ -274,6 +274,14 @@ async function addToCart(id, contextId) {
             existing.qty += 1;
         } else {
             const units = await apiGet(`/api/product_units/product/${id}`);
+            let nextExpiry = null;
+            try {
+                const info = await apiGet(`/api/stock/next-expiry?productId=${id}`);
+                nextExpiry = info.expiryDate;
+                await loadNearExpiryDays();
+            } catch (ignored) {
+                // the warning is a bonus: a failure here must never stop a sale
+            }
             context.cart.push({
                 id, code: p.code, name: p.name,
                 unit: p.unit,
@@ -285,7 +293,8 @@ async function addToCart(id, contextId) {
                 baseWholesalePrice: p.priceWholesale,
                 discount: 0,
                 discountType: 'dollar',
-                stock: p.stock
+                stock: p.stock,
+                nextExpiry
             });
         }
     } catch (error) {
@@ -314,6 +323,7 @@ function renderCart(context) {
     tbody.innerHTML = cart.map((item, index) => {
         const itemSubtotal = (item.qty * item.unitPrice) - lineDiscountAmount(item);
         const short = item.qty > item.stock;
+        const expiryNotice = nearExpiryNotice(item.nextExpiry);
 
         return `
         <tr>
@@ -322,6 +332,7 @@ function renderCart(context) {
             <td>
                 ${escapeHtml(item.name)}
                 ${short ? `<br><span class="chip chip-warning">${item.stock <= 0 ? 'Out of stock' : 'Only ' + item.stock + ' in stock'}</span>` : ''}
+                ${expiryNotice ? '<br>' + expiryNotice : ''}
             </td>
             <td>
                 <select onchange="changeUnit(${index}, this.value, '${ctx}')">

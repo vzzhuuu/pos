@@ -10,6 +10,14 @@ async function loadNearExpiryDays() {
     }
 }
 
+// For the sale screen: speaks up only when the batch about to be sold is inside the near-expiry window
+function nearExpiryNotice(expiryDate) {
+    if (!expiryDate) return '';
+    const days = Math.ceil((new Date(expiryDate) - new Date()) / (24 * 60 * 60 * 1000));
+    if (days <= 0 || days > nearExpiryDays) return '';
+    return `<span class="chip chip-warning">Next batch expires in ${days} day${days === 1 ? '' : 's'}</span>`;
+}
+
 async function renderStockExpiry() {
     await loadNearExpiryDays();
     const showValue = can('VIEW_COST');
