@@ -128,7 +128,7 @@ async function renderSales() {
                 </div>
 
                 <div id="sales-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button class="btn-secondary" onclick="clearSale()">Clear</button>
+                    <button class="btn-secondary" onclick="confirmClearSale()">Clear</button>
                     <button class="btn-secondary" onclick="printReceipt()">Print</button>
                     <button onclick="saveSale()" style="flex:1;">Complete sale</button>
                 </div>
@@ -422,6 +422,21 @@ function updateSummary(context) {
     document.getElementById('summary-discount').textContent = formatMoney(t.itemDiscount + t.customerDiscount);
     document.getElementById('summary-tax').textContent = formatMoney(t.tax);
     document.getElementById('summary-total').textContent = formatMoney(t.finalAmount);
+}
+
+async function confirmClearSale() {
+    const activeTab = getActiveTab();
+    if (activeTab.cart.length > 0) {
+        const n = activeTab.cart.length;
+        const ok = await confirmDialog({
+            title: 'Clear sale',
+            message: `Remove ${n} item${n === 1 ? '' : 's'} from this sale and start over?`,
+            confirmText: 'Clear sale',
+            danger: true
+        });
+        if (!ok) return;
+    }
+    clearSale();
 }
 
 function clearSale() {
