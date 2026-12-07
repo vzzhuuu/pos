@@ -57,13 +57,14 @@ function manageStock(productId) {
                     <th>Received</th>
                     <th>Supplier</th>
                     <th>Expiry date</th>
+                    <th>Status</th>
                     <th class="num">Bought</th>
                     <th class="num">Left</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="stock-batches-tbody">
-                <tr><td colspan="6">Loading...</td></tr>
+                <tr><td colspan="7">Loading...</td></tr>
             </tbody>
         </table>
 
@@ -92,13 +93,14 @@ function manageStock(productId) {
 
 async function loadStockBatches(productId) {
     try {
+        await loadNearExpiryDays();
         const batches = await apiGet(`/api/stock_adjustments/batches?productId=${productId}`);
         const tbody = document.getElementById('stock-batches-tbody');
         if (!tbody) return;
         stockBatchesCache = new Map(batches.map(b => [b.id, b]));
 
         if (batches.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6">No stock left in any batch. New stock comes in through a purchase.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7">No stock left in any batch. New stock comes in through a purchase.</td></tr>`;
             return;
         }
 
@@ -107,6 +109,7 @@ async function loadStockBatches(productId) {
                 <td>${escapeHtml(String(b.purchaseDate ?? '').slice(0, 10))}</td>
                 <td>${escapeHtml(b.supplier?.name ?? 'N/A')}</td>
                 <td>${b.expiryDate ? escapeHtml(String(b.expiryDate).slice(0, 10)) : '–'}</td>
+                <td>${expiryStatusChip(b.expiryDate)}</td>
                 <td class="num">${b.quantity}</td>
                 <td class="num">${b.quantityRemaining}</td>
                 <td><button class="btn-small" onclick="adjustBatch(${productId}, ${b.id})">Adjust</button></td>

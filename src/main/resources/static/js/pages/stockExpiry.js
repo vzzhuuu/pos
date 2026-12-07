@@ -1,4 +1,17 @@
-function renderStockExpiry() {
+// How many days before expiry counts as "near". The real value comes from Settings.
+let nearExpiryDays = 90;
+
+async function loadNearExpiryDays() {
+    try {
+        const all = await apiGet('/api/settings');
+        if (all.length > 0 && all[0].nearExpiryDays) nearExpiryDays = all[0].nearExpiryDays;
+    } catch (error) {
+        // keep the default
+    }
+}
+
+async function renderStockExpiry() {
+    await loadNearExpiryDays();
     const showValue = can('VIEW_COST');
     document.getElementById('main-content').innerHTML = `
         <div class="page-actions">
@@ -19,11 +32,9 @@ function renderStockExpiry() {
             <span class="spacer"></span>
             <label for="expiry-days" style="margin:0;">Expiring within</label>
             <select id="expiry-days" onchange="loadExpiringBatches()" style="margin:0;">
-                <option value="7">7 days</option>
-                <option value="30">30 days</option>
-                <option value="60" selected>60 days</option>
-                <option value="90">90 days</option>
-                <option value="365">1 year</option>
+                ${[...new Set([7, 30, 60, 90, 365, nearExpiryDays])].sort((a, b) => a - b).map(d => `
+                    <option value="${d}" ${d === nearExpiryDays ? 'selected' : ''}>${d === 365 ? '1 year' : d + ' days'}</option>
+                `).join('')}
             </select>
         </div>
 
@@ -60,12 +71,14 @@ async function loadValuation() {
 }
 
 function expiryStatusChip(expiryDate) {
+    if (!expiryDate) return '';
     const msPerDay = 24 * 60 * 60 * 1000;
-    const days = Math.ceil((new Date(expiryDate) - new Date()) / msPerDay);
-    if (days < 0) return '<span class="chip chip-danger">Expired</span>';
-    if (days <= 30) return `<span class="chip chip-danger">${days} day${days === 1 ? '' : 's'} left</span>`;
-    if (days <= 60) return `<span class="chip chip-warning">${days} days left</span>`;
-    return `<span class="chip chip-info">${days} days left</span>`;
+    const diff = new Date(expiryDate) - new Date();
+    if (diff <= 0) return '<span class="chip chip-danger">Expired</span>';
+    const days = Math.ceil(diff / msPerDay);
+    const text = `${days} day${days === 1 ? '' : 's'} left`;
+    if (days <= nearExpiryDays) return `<span class="chip chip-warning">${text}</span>`;
+    return `<span class="chip chip-info">${text}</span>`;
 }
 
 async function loadExpiringBatches() {
