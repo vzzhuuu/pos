@@ -25,5 +25,6 @@ public class Settings {
     private int lowStockDefaultThreshold;
     private String receiptFooter;
     private int reorderBufferDays = 2;
+    private int nearExpiryDays = 90;
     private String currencySymbol = "$";
 }

@@ -47,6 +47,9 @@ async function renderSettings() {
             <label for="settings-reorder-buffer">Reorder buffer (days)</label>
             <input type="number" id="settings-reorder-buffer" value="${s.reorderBufferDays ?? 2}" min="0" ${disabled}/>
 
+            <label for="settings-near-expiry">Warn when stock expires within (days)</label>
+            <input type="number" id="settings-near-expiry" value="${s.nearExpiryDays ?? 90}" min="1" max="730" ${disabled}/>
+            
             <div class="field-error" id="settings-error"></div>
             ${editable ? '<button type="submit" style="margin-top:16px;">Save settings</button>' : ''}
         </form>
@@ -64,11 +67,13 @@ async function saveSettings(event) {
     const tax = parseFloat(document.getElementById('settings-tax').value);
     const lowStock = parseInt(document.getElementById('settings-low-stock').value, 10);
     const buffer = parseInt(document.getElementById('settings-reorder-buffer').value, 10);
+    const nearExpiry = parseInt(document.getElementById('settings-near-expiry').value, 10);
 
     if (!shopName) { errorBox.textContent = 'Shop name cannot be empty'; return; }
     if (isNaN(tax) || tax < 0 || tax > 100) { errorBox.textContent = 'Tax must be between 0 and 100'; return; }
     if (isNaN(lowStock) || lowStock < 0) { errorBox.textContent = 'The low-stock level cannot be negative'; return; }
     if (isNaN(buffer) || buffer < 0) { errorBox.textContent = 'The reorder buffer cannot be negative'; return; }
+    if (isNaN(nearExpiry) || nearExpiry < 1 || nearExpiry > 730) { errorBox.textContent = 'Near-expiry days must be between 1 and 730'; return; }
 
     try {
         await apiPut(`/api/settings/${currentSettingsId}`, {
@@ -76,6 +81,7 @@ async function saveSettings(event) {
             taxPercentage: tax,
             lowStockDefaultThreshold: lowStock,
             reorderBufferDays: buffer,
+            nearExpiryDays: nearExpiry,
             currencySymbol: document.getElementById('settings-currency').value.trim(),
             receiptFooter: document.getElementById('settings-receipt-footer').value.trim()
         });

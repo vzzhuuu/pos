@@ -40,6 +40,7 @@ public class SettingsService {
         note(changes, "lowStockDefaultThreshold", existing.getLowStockDefaultThreshold(), updated.getLowStockDefaultThreshold());
         note(changes, "receiptFooter", existing.getReceiptFooter(), updated.getReceiptFooter());
         note(changes, "reorderBufferDays", existing.getReorderBufferDays(), updated.getReorderBufferDays());
+        note(changes, "nearExpiryDays", existing.getNearExpiryDays(), updated.getNearExpiryDays());
         note(changes, "currencySymbol", existing.getCurrencySymbol(), updated.getCurrencySymbol());
 
         existing.setShopName(updated.getShopName());
@@ -47,6 +48,7 @@ public class SettingsService {
         existing.setLowStockDefaultThreshold(updated.getLowStockDefaultThreshold());
         existing.setReceiptFooter(updated.getReceiptFooter());
         existing.setReorderBufferDays(updated.getReorderBufferDays());
+        existing.setNearExpiryDays(updated.getNearExpiryDays());
         existing.setCurrencySymbol(updated.getCurrencySymbol());
         Settings saved = settingsRepository.save(existing);
 
@@ -63,6 +65,8 @@ public class SettingsService {
         BigDecimal tax = settings.getTaxPercentage();
         if (tax == null || tax.signum() < 0 || tax.compareTo(BigDecimal.valueOf(100)) > 0)
             throw new ValidationException("Tax must be between 0 and 100");
+        if (settings.getNearExpiryDays() < 1 || settings.getNearExpiryDays() > 730)
+            throw new ValidationException("Near-expiry days must be between 1 and 730");
     }
 
     // 10.0 and 10.00 are the same tax rate, so money is compared by value, not by how it is written

@@ -1,0 +1,1 @@
+ALTER TABLE settings ADD COLUMN near_expiry_days INTEGER NOT NULL DEFAULT 90;

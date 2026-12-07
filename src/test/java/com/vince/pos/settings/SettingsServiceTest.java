@@ -77,4 +77,29 @@ class SettingsServiceTest {
                 .hasMessageContaining("Shop name");
         verify(settingsRepository, never()).save(any());
     }
+
+    @Test
+    void nearExpiryDaysBelowOneIsRefused() {
+        Settings s = settings("Shop", "10");
+        s.setNearExpiryDays(0);
+
+        assertThatThrownBy(() -> settingsService.update(1L, s))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("Near-expiry days");
+        verify(settingsRepository, never()).save(any());
+    }
+
+    @Test
+    void changingNearExpiryDaysIsAudited() {
+        when(settingsRepository.findById(1L)).thenReturn(Optional.of(settings("Shop", "10")));
+        when(settingsRepository.save(any(Settings.class))).thenAnswer(i -> i.getArgument(0));
+        Settings updated = settings("Shop", "10");
+        updated.setNearExpiryDays(120);
+
+        settingsService.update(1L, updated);
+
+        ArgumentCaptor<String> details = ArgumentCaptor.forClass(String.class);
+        verify(auditService).record(eq(AuditAction.SETTINGS_CHANGED), any(), any(), any(), details.capture());
+        assertThat(details.getValue()).contains("nearExpiryDays: 90 -> 120");
+    }
 }
