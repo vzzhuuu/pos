@@ -1,5 +1,6 @@
 package com.vince.pos.inventory;
 
+import com.vince.pos.shared.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +25,13 @@ public class StockAdjustmentController {
     @GetMapping("/{id}")
     public StockAdjustment getById(@PathVariable Long id) {
         return stockAdjustmentService.getById(id);
+    }
+
+    @GetMapping("/history")
+    public PageResponse<StockAdjustmentHistoryDTO> history(@RequestParam Long productId,
+                                                           @RequestParam(defaultValue = "0") int page,
+                                                           @RequestParam(defaultValue = "20") int size) {
+        return stockAdjustmentService.history(productId, page, size);
     }
 
     @GetMapping("/batches")

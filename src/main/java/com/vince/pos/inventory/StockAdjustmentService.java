@@ -6,6 +6,8 @@ import com.vince.pos.catalog.Product;
 import com.vince.pos.catalog.ProductRepository;
 import com.vince.pos.identity.User;
 import com.vince.pos.identity.UserRepository;
+import com.vince.pos.shared.ListPaging;
+import com.vince.pos.shared.PageResponse;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -45,6 +47,12 @@ public class StockAdjustmentService {
 
     public StockAdjustment getById(Long id) {
         return stockAdjustmentRepository.findById(id).orElseThrow();
+    }
+
+    public PageResponse<StockAdjustmentHistoryDTO> history(Long productId, int page, int size) {
+        return PageResponse.of(stockAdjustmentRepository
+                .findByProductIdOrderByDateDescIdDesc(productId, ListPaging.page(page, size))
+                .map(StockAdjustmentHistoryDTO::from));
     }
 
     // The batches a person can adjust for one product (those with stock left)
