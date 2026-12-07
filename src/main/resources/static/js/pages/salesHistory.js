@@ -5,6 +5,7 @@ let salesHistoryTotalPages = 0;
 let salesHistoryTotal = 0;
 let salesHistoryTimer = null;
 let salesHistoryRequest = 0;
+let editSnapshotAtStart = '';
 
 // "2026-11-19T05:41:48.576" -> "2026-11-19 05:41"
 function formatSaleDate(value) {
@@ -128,6 +129,7 @@ function clearSalesHistoryFilter() {
 }
 
 async function viewSale(saleId) {
+    pageLeaveGuard = null;   // leaving the edit page (cancel, or saved and moved on) ends the guard
     let sale, items;
     try {
         sale = await apiGet(`/api/sales/${saleId}`);
@@ -260,10 +262,37 @@ async function editSaleView(saleId) {
     renderEditSalePage(sale);
 }
 
+// What the person can change on the edit page, as one string, so "changed?" is a simple comparison
+function editSaleSnapshot() {
+    const overall = document.getElementById('overall-discount');
+    const overallType = document.getElementById('overall-discount-type');
+    return JSON.stringify({
+        lines: editingSaleContext.cart.map(i =>
+            [i.id, i.qty, i.unitPrice, i.discount, i.discountType, i.selectedUnitId]),
+        overall: overall ? overall.value : null,
+        overallType: overallType ? overallType.value : null
+    });
+}
+
+async function confirmLeaveEdit() {
+    if (editSaleSnapshot() === editSnapshotAtStart) return true;
+    return confirmDialog({
+        title: 'Discard changes',
+        message: 'You have unsaved changes to this correction. Leave and lose them?',
+        confirmText: 'Discard changes',
+        danger: true
+    });
+}
+
+async function cancelEditSale(saleId) {
+    if (!(await confirmLeaveEdit())) return;
+    viewSale(saleId);
+}
+
 async function renderEditSalePage(sale) {
     document.getElementById('main-content').innerHTML = `
         <div class="page-actions">
-            <button class="btn-secondary" onclick="viewSale(${sale.id})">← Cancel</button>
+            <button class="btn-secondary" onclick="cancelEditSale(${sale.id})">← Cancel</button>
             <h1>Correcting sale ${escapeHtml(sale.saleCode)}</h1>
         </div>
         <div class="banner banner-info">
@@ -340,6 +369,8 @@ async function renderEditSalePage(sale) {
 
     await loadShopSettings();
     renderCart(editingSaleContext);
+    editSnapshotAtStart = editSaleSnapshot();
+    pageLeaveGuard = confirmLeaveEdit;
 }
 
 async function saveEditedSale() {

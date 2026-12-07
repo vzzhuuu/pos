@@ -19,7 +19,14 @@ const PAGE_TITLES = {
     'users': 'Users',
 };
 
-function navigate(page) {
+// A page with unsaved work sets this. It is asked before the person moves to another page.
+let pageLeaveGuard = null;
+
+async function navigate(page) {
+    if (pageLeaveGuard) {
+        if (!(await pageLeaveGuard())) return;
+        pageLeaveGuard = null;
+    }
     // Remove active from all links, then mark the one for this page
     document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
     const link = document.querySelector(`nav a[onclick="navigate('${page}')"]`);
@@ -45,11 +52,4 @@ function navigate(page) {
     else if (page === 'reports') renderReports();
     else if (page === 'roles') renderRoles();
     else if (page === 'users') renderUsers();
-}
-
-function toggleNavGroup(groupId) {
-    const items = document.getElementById(groupId);
-    const group = items.closest('.nav-group');
-    group.classList.toggle('expanded');
-    items.classList.toggle('expanded');
 }
