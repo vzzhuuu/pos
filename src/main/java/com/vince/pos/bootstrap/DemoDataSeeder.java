@@ -34,6 +34,7 @@ import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.RandomSecret;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -79,6 +80,13 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final SaleRepository saleRepository;
     private final SaleItemRepository saleItemRepository;
     private final DocumentNumberService documentNumberService;
+
+    // Optional. The installer's sample-data mode sets these in the config file.
+    // Blank (a normal dev run) means random passwords, printed once.
+    @Value("${pos.demo.admin-password:}") private String configuredAdminPassword;
+    @Value("${pos.demo.manager-password:}") private String configuredManagerPassword;
+    @Value("${pos.demo.cashier-password:}") private String configuredCashierPassword;
+    @Value("${pos.demo.manager-pin:}") private String configuredManagerPin;
 
     public DemoDataSeeder(UserRepository userRepository, RoleRepository roleRepository,
                           PasswordEncoder passwordEncoder, CategoryRepository categoryRepository,
@@ -140,10 +148,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
 
         // ---- accounts (random passwords, printed once) ----
-        String adminPassword = RandomSecret.password();
-        String managerPassword = RandomSecret.password();
-        String cashierPassword = RandomSecret.password();
-        String managerPin = RandomSecret.pin();
+        String adminPassword = pick(configuredAdminPassword, RandomSecret.password());
+        String managerPassword = pick(configuredManagerPassword, RandomSecret.password());
+        String cashierPassword = pick(configuredCashierPassword, RandomSecret.password());
+        String managerPin = pick(configuredManagerPin, RandomSecret.pin());
 
         Role manager = new Role();
         manager.setName("MANAGER");
@@ -168,13 +176,19 @@ public class DemoDataSeeder implements CommandLineRunner {
             SecurityContextHolder.clearContext();
         }
 
-        System.out.println();
-        System.out.println("=============== DEMO ACCOUNTS (shown once, not stored anywhere) ===============");
-        System.out.println("  admin   password: " + adminPassword);
-        System.out.println("  jordan  password: " + managerPassword + "   (manager, approval PIN: " + managerPin + ")");
-        System.out.println("  sam     password: " + cashierPassword + "   (cashier)");
-        System.out.println("===============================================================================");
-        System.out.println();
+        if (configuredAdminPassword != null && !configuredAdminPassword.isBlank()) {
+            // The logs folder is readable by every Windows user, so chosen passwords are never printed
+            System.out.println("Demo accounts created: admin, jordan, sam (passwords set by the installer).");
+        } else {
+            System.out.println();
+            System.out.println("=============== DEMO ACCOUNTS (shown once, not stored anywhere) ===============");
+            System.out.println("  admin   password: " + adminPassword);
+            System.out.println("  jordan  password: " + managerPassword + "   (manager, approval PIN: " + managerPin + ")");
+            System.out.println("  sam     password: " + cashierPassword + "   (cashier)");
+            System.out.println("===============================================================================");
+            System.out.println();
+        }
+        log.info("Demo seeder: finished.");
     }
 
     private User newUser(String username, String password, String role, String pin) {
@@ -186,6 +200,10 @@ public class DemoDataSeeder implements CommandLineRunner {
             user.setPinHash(passwordEncoder.encode(pin));
         }
         return userRepository.save(user);
+    }
+
+    private static String pick(String configured, String random) {
+        return configured == null || configured.isBlank() ? random : configured.trim();
     }
 
     // The services read the logged-in user and their permissions from the security context,

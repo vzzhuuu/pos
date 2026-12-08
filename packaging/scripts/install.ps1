@@ -27,6 +27,7 @@ param(
     [string]$DisplayName = 'POS System',
     [string]$PostgresZip = '',
     [switch]$NoShortcut,
+    [switch]$WithDemoData,
     [switch]$Elevated
 )
 
@@ -263,9 +264,19 @@ try {
     # ---------- app settings ----------
     Step 'Writing the app settings'
     $fwdRoot = $InstallRoot.Replace('\', '/')
+    $profiles = if ($WithDemoData) { 'prod,demo' } else { 'prod' }
+    $demo = $null
+    if ($WithDemoData) {
+        $demo = @{
+            admin   = New-Secret 12
+            manager = New-Secret 12
+            cashier = New-Secret 12
+            pin     = "$(Get-Random -Minimum 1000 -Maximum 10000)"
+        }
+    }
     $properties = @"
 # Written by install.ps1. Contains the database password: keep this file private.
-spring.profiles.active=prod
+spring.profiles.active=$profiles
 server.address=127.0.0.1
 server.port=$AppPort
 spring.datasource.url=jdbc:postgresql://localhost:$PgPort/pos
@@ -278,6 +289,16 @@ pos.backup.pg-bin-folder=$fwdRoot/pg/bin
 pos.backup.keep=60
 pos.backup.catch-up-after-hours=8
 "@
+    if ($demo) {
+        $properties += @"
+
+# Sample-data trial: these accounts are created once, on the first start.
+pos.demo.admin-password=$($demo.admin)
+pos.demo.manager-password=$($demo.manager)
+pos.demo.cashier-password=$($demo.cashier)
+pos.demo.manager-pin=$($demo.pin)
+"@
+    }
     Write-TextFile (Join-Path $InstallRoot 'config\application.properties') $properties
 
     # ---------- Windows service ----------
@@ -328,6 +349,19 @@ pos.backup.catch-up-after-hours=8
         }
         throw 'The app service was installed but is not answering.'
     }
+    if ($WithDemoData) {
+        Step 'Loading the sample data (a minute or two)'
+        $loaded = $false
+        for ($i = 0; $i -lt 150; $i++) {
+            $hit = Get-ChildItem (Join-Path $InstallRoot 'logs') -Filter '*.log' -ErrorAction SilentlyContinue |
+                Select-String -Pattern 'Demo seeder: finished' -List -ErrorAction SilentlyContinue
+            if ($hit) { $loaded = $true; break }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $loaded) {
+            Write-Host 'The sample data is still loading. Wait a few minutes before signing in.' -ForegroundColor Yellow
+        }
+    }
 
     # ---------- shortcut ----------
     if (-not $NoShortcut) {
@@ -339,7 +373,19 @@ pos.backup.catch-up-after-hours=8
 
     Write-Host ''
     Write-Host "Installed. Open http://localhost:$AppPort" -ForegroundColor Green
-    Write-Host 'The first visit shows the "create the administrator account" screen.'
+    if ($demo) {
+        $accounts = @"
+Sample data is loaded: made-up products, customers and sales. This copy is for trying the program only.
+  admin   password: $($demo.admin)
+  jordan  password: $($demo.manager)   (manager, approval PIN: $($demo.pin))
+  sam     password: $($demo.cashier)   (cashier)
+"@
+        Write-TextFile (Join-Path $InstallRoot 'config\demo-accounts.txt') $accounts
+        Write-Host $accounts
+        Write-Host "These are also saved in $InstallRoot\config\demo-accounts.txt (administrators only)."
+    } else {
+        Write-Host 'The first visit shows the "create the administrator account" screen.'
+    }
     Write-Host "Files are in $InstallRoot. The database password is in $InstallRoot\config (administrators only)."
 } catch {
     $failed = $true

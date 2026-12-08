@@ -42,3 +42,4 @@ backups/
 
 packaging/dist/
 packaging/tools/
+packaging/postgres/

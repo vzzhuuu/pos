@@ -105,6 +105,13 @@ if (Test-Path $scripts) {
     Get-ChildItem $scripts -File | Copy-Item -Destination $out
 }
 
+# The PostgreSQL zip (and vc_redist.x64.exe) travel with the kit when they sit in packaging\postgres
+$pgInput = Join-Path $PSScriptRoot 'postgres'
+if (Test-Path $pgInput) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $out 'postgres') | Out-Null
+    Get-ChildItem $pgInput -File | Copy-Item -Destination (Join-Path $out 'postgres')
+}
+
 $commit = 'unknown'
 try { $commit = "$(& git -C $repo rev-parse --short HEAD)".Trim() } catch { }
 @(

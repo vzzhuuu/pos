@@ -10,7 +10,7 @@
     </parent>
     <groupId>com.vince</groupId>
     <artifactId>pos</artifactId>
-    <version>0.0.3-SNAPSHOT</version>
+    <version>0.9.0</version>
     <name>pos</name>
     <description>POS System</description>
     <properties>
