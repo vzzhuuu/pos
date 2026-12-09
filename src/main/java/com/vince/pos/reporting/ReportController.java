@@ -1,6 +1,6 @@
 package com.vince.pos.reporting;
 
-import com.vince.pos.sales.PaymentStatus;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.purchasing.PurchaseItem;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.sales.SaleItem;

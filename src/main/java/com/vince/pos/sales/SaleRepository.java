@@ -1,5 +1,6 @@
 package com.vince.pos.sales;
 
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.shared.DocumentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

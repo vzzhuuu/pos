@@ -1,7 +1,9 @@
-package com.vince.pos.sales;
+package com.vince.pos.payments;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.sales.Sale;
+import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.ListPaging;
 import com.vince.pos.shared.Money;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 @Service
 public class DebtService {

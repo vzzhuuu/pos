@@ -2,6 +2,10 @@ package com.vince.pos.sales;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.payments.Debt;
+import com.vince.pos.payments.DebtRepository;
+import com.vince.pos.payments.DebtService;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,9 +25,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DebtServiceTest {

@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.payments;
 
 import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;

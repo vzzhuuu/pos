@@ -1,6 +1,7 @@
-package com.vince.pos.sales;
+package com.vince.pos.payments;
 
 import com.vince.pos.partners.Customer;
+import com.vince.pos.sales.Sale;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

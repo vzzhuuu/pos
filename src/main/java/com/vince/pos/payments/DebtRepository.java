@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.payments;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

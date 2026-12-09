@@ -12,6 +12,8 @@ import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
+import com.vince.pos.payments.DebtRepository;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.settings.Settings;
 import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;

@@ -2,6 +2,8 @@ package com.vince.pos.sales;
 
 import com.vince.pos.identity.User;
 import com.vince.pos.partners.Customer;
+import com.vince.pos.payments.PaymentStatus;
+import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.shared.DocumentStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
