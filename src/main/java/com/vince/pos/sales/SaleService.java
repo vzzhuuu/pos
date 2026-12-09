@@ -24,6 +24,7 @@ import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.Money;
 import com.vince.pos.shared.PageResponse;
+import com.vince.pos.shared.SaleCodes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
@@ -203,6 +204,11 @@ public class SaleService {
 
     @Transactional
     public Sale createWithItems(SaleRequestDTO request) {
+        return postSale(request, null);
+    }
+
+    /** Posts a sale. A fixed code is used for corrected sales; otherwise the next number is taken. */
+    private Sale postSale(SaleRequestDTO request, String fixedCode) {
         // The same key twice means the browser repeated itself: hand back the sale already made
         String key = IdempotencyKeys.clean(request.getSale().getIdempotencyKey());
         request.getSale().setIdempotencyKey(key);
@@ -225,7 +231,7 @@ public class SaleService {
 
         // Number and status are decided by the server, never by the browser
         Sale newSale = request.getSale();
-        newSale.setSaleCode(documentNumberService.nextSaleCode(LocalDateTime.now()));
+        newSale.setSaleCode(fixedCode != null ? fixedCode : documentNumberService.nextSaleCode(LocalDateTime.now()));
         newSale.setDate(LocalDateTime.now());   // the till's clock is never trusted
         newSale.setStatus(DocumentStatus.POSTED);
         newSale.setReversalOfId(null);
@@ -423,9 +429,9 @@ public class SaleService {
 
         BigDecimal overall = request.getOverallDiscount() == null
                 ? BigDecimal.ZERO : request.getOverallDiscount();
-        Sale created = createWithItems(new SaleRequestDTO(replacement, new ArrayList<>(items),
+        Sale created = postSale(new SaleRequestDTO(replacement, new ArrayList<>(items),
                 overall, request.getApproval(), request.isAllowNegativeStock(),
-                request.getNegativeStockReason()));
+                request.getNegativeStockReason()), SaleCodes.nextRevision(original.getSaleCode()));
         created.setDate(original.getDate());
         created.setReversalOfId(original.getId());
         created.setModified(true);

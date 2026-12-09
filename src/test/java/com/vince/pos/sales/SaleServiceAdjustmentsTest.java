@@ -86,6 +86,7 @@ class SaleServiceAdjustmentsTest {
         sale.setDiscount(BigDecimal.ZERO);
         sale.setTax(BigDecimal.ZERO);
         sale.setPaymentStatus(PaymentStatus.SETTLED);
+        sale.setSaleCode("20261121-0001");
     }
 
     // ---------- helpers ----------
@@ -402,7 +403,7 @@ class SaleServiceAdjustmentsTest {
             if (s.getId() == null) s.setId(id);
             return s;
         });
-        when(documentNumberService.nextSaleCode(any(LocalDateTime.class))).thenReturn(code);
+        lenient().when(documentNumberService.nextSaleCode(any(LocalDateTime.class))).thenReturn(code);
     }
 
     private SaleItem requestedLine(int qty, String unitPrice) {
@@ -436,7 +437,8 @@ class SaleServiceAdjustmentsTest {
         assertThat(sale.getStatus()).isEqualTo(DocumentStatus.REVERSED);
         assertThat(a.getQuantityRemaining()).isEqualTo(10);                 // original stock came back
         assertThat(fresh.getQuantityRemaining()).isEqualTo(17);             // corrected sale took 3
-        assertThat(result.get("newSaleCode")).isEqualTo("20261121-0002");
+        assertThat(result.get("newSaleCode")).isEqualTo("20261121-0001-R1");
+        verify(documentNumberService, never()).nextSaleCode(any(LocalDateTime.class));   // the counter is untouched
         assertThat((BigDecimal) result.get("newTotal")).isEqualByComparingTo("12.00");
         assertThat((BigDecimal) result.get("alreadyPaid")).isEqualByComparingTo("20.00");
         assertThat((BigDecimal) result.get("balance")).isEqualByComparingTo("-8.00");   // refund 8.00
