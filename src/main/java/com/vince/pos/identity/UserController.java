@@ -1,5 +1,6 @@
 package com.vince.pos.identity;
 
+import com.vince.pos.security.LoginThrottle;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;

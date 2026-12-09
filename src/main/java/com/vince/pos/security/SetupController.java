@@ -1,5 +1,6 @@
-package com.vince.pos.identity;
+package com.vince.pos.security;
 
+import com.vince.pos.identity.User;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;

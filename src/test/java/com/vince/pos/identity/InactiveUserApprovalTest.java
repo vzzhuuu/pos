@@ -1,6 +1,8 @@
 package com.vince.pos.identity;
 
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.security.ApprovalDTO;
+import com.vince.pos.security.ApprovalService;
 import com.vince.pos.shared.exception.ApprovalFailedException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

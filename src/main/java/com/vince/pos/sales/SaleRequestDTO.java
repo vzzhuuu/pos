@@ -1,6 +1,6 @@
 package com.vince.pos.sales;
 
-import com.vince.pos.identity.ApprovalDTO;
+import com.vince.pos.security.ApprovalDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

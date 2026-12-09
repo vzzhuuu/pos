@@ -1,6 +1,6 @@
 package com.vince.pos.purchasing;
 
-import com.vince.pos.identity.ApprovalDTO;
+import com.vince.pos.security.ApprovalDTO;
 import lombok.Data;
 
 import java.math.BigDecimal;

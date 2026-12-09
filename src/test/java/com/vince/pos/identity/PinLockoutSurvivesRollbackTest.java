@@ -1,5 +1,7 @@
 package com.vince.pos.identity;
 
+import com.vince.pos.security.ApprovalDTO;
+import com.vince.pos.security.ApprovalService;
 import com.vince.pos.shared.exception.ApprovalFailedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

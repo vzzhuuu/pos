@@ -1,5 +1,7 @@
-package com.vince.pos.identity;
+package com.vince.pos.security;
 
+import com.vince.pos.identity.CustomUserDetails;
+import com.vince.pos.identity.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

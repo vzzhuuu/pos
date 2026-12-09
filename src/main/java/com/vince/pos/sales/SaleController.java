@@ -1,12 +1,11 @@
 package com.vince.pos.sales;
 
-import com.vince.pos.identity.ApprovalService;
+import com.vince.pos.security.ApprovalService;
 import com.vince.pos.identity.Permission;
 import com.vince.pos.shared.PageResponse;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController

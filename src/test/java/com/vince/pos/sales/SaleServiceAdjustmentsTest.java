@@ -12,7 +12,7 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
-import com.vince.pos.identity.ApprovalDTO;
+import com.vince.pos.security.ApprovalDTO;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
 import com.vince.pos.payments.Debt;

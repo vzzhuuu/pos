@@ -1,11 +1,14 @@
-package com.vince.pos.identity;
+package com.vince.pos.security;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.identity.CustomUserDetailsService;
+import com.vince.pos.identity.Permission;
+import com.vince.pos.identity.User;
+import com.vince.pos.identity.UserRepository;
 import com.vince.pos.shared.exception.ApprovalFailedException;
 import com.vince.pos.shared.exception.ValidationException;
 import com.vince.pos.shared.exception.ApprovalRequiredException;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;

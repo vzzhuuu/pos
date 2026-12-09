@@ -1,6 +1,6 @@
 package com.vince.pos.payments;
 
-import com.vince.pos.identity.ApprovalService;
+import com.vince.pos.security.ApprovalService;
 import com.vince.pos.identity.Permission;
 import com.vince.pos.shared.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;

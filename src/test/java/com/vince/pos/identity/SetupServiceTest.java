@@ -1,5 +1,6 @@
 package com.vince.pos.identity;
 
+import com.vince.pos.security.SetupService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

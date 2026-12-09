@@ -1,5 +1,6 @@
-package com.vince.pos.identity;
+package com.vince.pos.security;
 
+import com.vince.pos.identity.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

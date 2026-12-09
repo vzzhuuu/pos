@@ -1,4 +1,4 @@
-package com.vince.pos.identity;
+package com.vince.pos.security;
 
 import org.springframework.stereotype.Component;
 
