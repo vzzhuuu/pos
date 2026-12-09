@@ -20,11 +20,14 @@ public class DebtService {
     private final DebtRepository debtRepository;
     private final SaleRepository saleRepository;
     private final AuditService auditService;
+    private final PaymentService paymentService;
 
-    public DebtService(DebtRepository debtRepository, SaleRepository saleRepository, AuditService auditService) {
+    public DebtService(DebtRepository debtRepository, SaleRepository saleRepository,
+                       AuditService auditService, PaymentService paymentService) {
         this.debtRepository = debtRepository;
         this.saleRepository = saleRepository;
         this.auditService = auditService;
+        this.paymentService = paymentService;
     }
 
     public PageResponse<Debt> search(String month, String text, int page, int size) {
@@ -39,7 +42,8 @@ public class DebtService {
 
     /** Records money received against a debt. The last payment settles the debt and its sale. */
     @Transactional
-    public Debt recordPayment(Long debtId, BigDecimal amount) {
+    public Debt recordPayment(Long debtId, DebtPaymentRequestDTO request) {
+        BigDecimal amount = request.getAmount();
         if (amount == null || amount.signum() <= 0) {
             throw new ValidationException("Payment must be greater than 0");
         }
@@ -55,17 +59,19 @@ public class DebtService {
             throw new ValidationException("Payment is more than the remaining balance");
         }
 
+        // The receipt comes first, so a bad method or account stops everything before any change
+        paymentService.recordForDebt(debt, payment, request);
+
         debt.setAmountPaid(debt.getAmountPaid().add(payment));
         BigDecimal stillOwed = debt.getAmountOwed().subtract(debt.getAmountPaid());
         if (stillOwed.signum() == 0) {
             debt.setPaymentStatus(PaymentStatus.SETTLED);
             sale.setPaymentStatus(PaymentStatus.SETTLED);
-            saleRepository.save(sale);
         } else {
             debt.setPaymentStatus(PaymentStatus.PARTIAL);   // some paid, some still owed
             sale.setPaymentStatus(PaymentStatus.PARTIAL);
-            saleRepository.save(sale);
         }
+        saleRepository.save(sale);
         debtRepository.save(debt);
 
         auditService.record(AuditAction.DEBT_PAYMENT, "Debt", debtId, null,

@@ -1,0 +1,102 @@
+package com.vince.pos.payments;
+
+import com.vince.pos.identity.CurrentUserService;
+import com.vince.pos.shared.DocumentNumberService;
+import com.vince.pos.shared.exception.ValidationException;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Service
+public class PaymentService {
+
+    private static final String DEFAULT_METHOD = "CASH";
+
+    private final PaymentRepository paymentRepository;
+    private final PaymentAllocationRepository allocationRepository;
+    private final PaymentMethodRepository methodRepository;
+    private final PaymentAccountRepository accountRepository;
+    private final DocumentNumberService documentNumberService;
+    private final CurrentUserService currentUserService;
+    private final ApplicationEventPublisher events;
+
+    public PaymentService(PaymentRepository paymentRepository,
+                          PaymentAllocationRepository allocationRepository,
+                          PaymentMethodRepository methodRepository,
+                          PaymentAccountRepository accountRepository,
+                          DocumentNumberService documentNumberService,
+                          CurrentUserService currentUserService,
+                          ApplicationEventPublisher events) {
+        this.paymentRepository = paymentRepository;
+        this.allocationRepository = allocationRepository;
+        this.methodRepository = methodRepository;
+        this.accountRepository = accountRepository;
+        this.documentNumberService = documentNumberService;
+        this.currentUserService = currentUserService;
+        this.events = events;
+    }
+
+    /** Saves a receipt for money received against one debt, and announces it. */
+    @Transactional
+    public Payment recordForDebt(Debt debt, BigDecimal amount, DebtPaymentRequestDTO details) {
+        String code = details.getMethodCode() == null || details.getMethodCode().isBlank()
+                ? DEFAULT_METHOD : details.getMethodCode().trim();
+        PaymentMethod method = methodRepository.findByCode(code)
+                .filter(PaymentMethod::isActive)
+                .orElseThrow(() -> new ValidationException("Unknown payment method " + code));
+
+        PaymentAccount account = null;
+        if (method.isNeedsAccount()) {
+            if (details.getAccountId() == null) {
+                throw new ValidationException("Pick the shop account that received the money");
+            }
+            account = accountRepository.findById(details.getAccountId())
+                    .filter(PaymentAccount::isActive)
+                    .orElseThrow(() -> new ValidationException("That shop account does not exist"));
+        }
+        if (method.isNeedsReference() && isBlank(details.getReference())) {
+            throw new ValidationException("A reference is required for " + method.getName());
+        }
+        if (method.isNeedsChequeInfo()
+                && (isBlank(details.getChequeNumber()) || details.getChequeDueDate() == null)) {
+            throw new ValidationException("Cheque or giro number and due date are required");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        Payment payment = new Payment();
+        payment.setReceiptNumber(documentNumberService.nextReceiptCode(now));
+        payment.setCustomer(debt.getCustomer());
+        payment.setMethod(method);
+        payment.setAccount(account);
+        payment.setAmount(amount);
+        payment.setPaidAt(now);
+        payment.setReference(clean(details.getReference()));
+        payment.setChequeNumber(clean(details.getChequeNumber()));
+        payment.setChequeDueDate(details.getChequeDueDate());
+        payment.setNote(clean(details.getNote()));
+        payment.setCreatedBy(currentUserService.require().getUsername());
+        payment = paymentRepository.save(payment);
+
+        PaymentAllocation allocation = new PaymentAllocation();
+        allocation.setPayment(payment);
+        allocation.setDebt(debt);
+        allocation.setAmount(amount);
+        allocationRepository.save(allocation);
+
+        events.publishEvent(new PaymentReceived(payment.getId(), payment.getReceiptNumber(),
+                debt.getCustomer() == null ? null : debt.getCustomer().getId(),
+                amount, method.getCode(), now));
+        return payment;
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
+    }
+
+    private static String clean(String text) {
+        return isBlank(text) ? null : text.trim();
+    }
+}

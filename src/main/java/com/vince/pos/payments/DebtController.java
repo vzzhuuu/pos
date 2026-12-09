@@ -35,6 +35,6 @@ public class DebtController {
     @PreAuthorize("isAuthenticated()")
     public Debt pay(@PathVariable Long id, @RequestBody DebtPaymentRequestDTO request) {
         approvalService.authorise(Permission.DEBT_PAYMENT, request.getApproval());
-        return debtService.recordPayment(id, request.getAmount());
+        return debtService.recordPayment(id, request);
     }
 }
