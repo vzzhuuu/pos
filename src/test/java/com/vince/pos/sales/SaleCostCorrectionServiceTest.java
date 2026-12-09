@@ -1,6 +1,7 @@
 package com.vince.pos.sales;
 
 import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.salesrules.SaleCostCorrectionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,7 +22,8 @@ class SaleCostCorrectionServiceTest {
 
     @Mock SaleItemAllocationRepository saleItemAllocationRepository;
     @Mock SaleItemRepository saleItemRepository;
-    @InjectMocks SaleCostCorrectionService service;
+    @InjectMocks
+    SaleCostCorrectionService service;
 
     private ProductBatch batch;
 

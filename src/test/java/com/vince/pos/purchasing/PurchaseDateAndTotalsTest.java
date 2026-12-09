@@ -8,7 +8,7 @@ import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
 import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.ProductBatchRepository;
-import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.salesrules.PendingCostService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

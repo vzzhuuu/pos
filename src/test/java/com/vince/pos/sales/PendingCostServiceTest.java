@@ -8,6 +8,8 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.salesrules.PendingCostDTO;
+import com.vince.pos.salesrules.PendingCostService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -37,7 +39,8 @@ class PendingCostServiceTest {
     @Mock ProductBatchRepository productBatchRepository;
     @Mock InventoryMovementRepository inventoryMovementRepository;
     @Mock AuditService auditService;
-    @InjectMocks PendingCostService service;
+    @InjectMocks
+    PendingCostService service;
 
     private Product product() {
         Product p = new Product();

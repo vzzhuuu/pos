@@ -14,6 +14,8 @@ import com.vince.pos.payments.Debt;
 import com.vince.pos.payments.DebtRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
+import com.vince.pos.salesrules.NegativeStockOverrideService;
+import com.vince.pos.salesrules.PriceOverrideService;
 import com.vince.pos.settings.Settings;
 import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;

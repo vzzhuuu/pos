@@ -12,7 +12,7 @@ import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.audit.AuditService;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
-import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.salesrules.PendingCostService;
 import com.vince.pos.shared.DocumentStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

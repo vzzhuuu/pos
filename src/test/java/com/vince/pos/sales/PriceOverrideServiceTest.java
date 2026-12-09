@@ -9,6 +9,7 @@ import com.vince.pos.identity.Permission;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
 import com.vince.pos.partners.CustomerType;
+import com.vince.pos.salesrules.PriceOverrideService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +43,8 @@ class PriceOverrideServiceTest {
     @Mock ProductUnitService productUnitService;
     @Mock ApprovalService approvalService;
     @Mock AuditService auditService;
-    @InjectMocks PriceOverrideService service;
+    @InjectMocks
+    PriceOverrideService service;
 
     private Product panadol() {
         Product p = new Product();

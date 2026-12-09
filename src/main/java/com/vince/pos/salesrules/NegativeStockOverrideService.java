@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.salesrules;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;

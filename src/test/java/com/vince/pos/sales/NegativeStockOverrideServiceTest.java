@@ -5,6 +5,7 @@ import com.vince.pos.audit.AuditService;
 import com.vince.pos.identity.ApprovalDTO;
 import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;
+import com.vince.pos.salesrules.NegativeStockOverrideService;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,7 +22,8 @@ class NegativeStockOverrideServiceTest {
 
     @Mock ApprovalService approvalService;
     @Mock AuditService auditService;
-    @InjectMocks NegativeStockOverrideService service;
+    @InjectMocks
+    NegativeStockOverrideService service;
 
     @Test
     void aReasonIsRequiredAndNoApprovalIsAskedWithoutOne() {

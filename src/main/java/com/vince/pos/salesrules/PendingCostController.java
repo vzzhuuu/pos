@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.salesrules;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

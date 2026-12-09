@@ -1,6 +1,10 @@
-package com.vince.pos.sales;
+package com.vince.pos.salesrules;
 
 import com.vince.pos.inventory.ProductBatch;
+import com.vince.pos.sales.SaleItem;
+import com.vince.pos.sales.SaleItemAllocation;
+import com.vince.pos.sales.SaleItemAllocationRepository;
+import com.vince.pos.sales.SaleItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -11,7 +11,7 @@ import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.partners.Supplier;
 import com.vince.pos.partners.SupplierRepository;
-import com.vince.pos.sales.PendingCostService;
+import com.vince.pos.salesrules.PendingCostService;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;

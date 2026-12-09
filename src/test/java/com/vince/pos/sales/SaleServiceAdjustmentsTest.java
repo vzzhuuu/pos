@@ -19,6 +19,8 @@ import com.vince.pos.payments.Debt;
 import com.vince.pos.payments.DebtRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
+import com.vince.pos.salesrules.NegativeStockOverrideService;
+import com.vince.pos.salesrules.PriceOverrideService;
 import com.vince.pos.settings.SettingsRepository;
 import com.vince.pos.shared.DocumentNumberService;
 import com.vince.pos.shared.DocumentStatus;
@@ -59,8 +61,10 @@ class SaleServiceAdjustmentsTest {
     @Mock private DocumentNumberService documentNumberService;
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
-    @Mock PriceOverrideService priceOverrideService;
-    @Mock NegativeStockOverrideService negativeStockOverrideService;
+    @Mock
+    PriceOverrideService priceOverrideService;
+    @Mock
+    NegativeStockOverrideService negativeStockOverrideService;
     @Mock CurrentUserService currentUserService;
 
     @InjectMocks private SaleService saleService;

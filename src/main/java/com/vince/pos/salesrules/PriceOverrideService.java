@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.salesrules;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
@@ -8,6 +8,8 @@ import com.vince.pos.identity.ApprovalService;
 import com.vince.pos.identity.Permission;
 import com.vince.pos.partners.CustomerRepository;
 import com.vince.pos.partners.CustomerType;
+import com.vince.pos.sales.Sale;
+import com.vince.pos.sales.SaleItem;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
 

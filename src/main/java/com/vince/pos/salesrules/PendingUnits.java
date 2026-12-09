@@ -1,4 +1,4 @@
-package com.vince.pos.sales;
+package com.vince.pos.salesrules;
 
 import java.util.HashMap;
 import java.util.List;
