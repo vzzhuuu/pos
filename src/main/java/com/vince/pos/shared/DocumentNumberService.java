@@ -37,4 +37,12 @@ public class DocumentNumberService {
                 .getSingleResult();
         return result.intValue();
     }
+
+    /** Next receipt number, like RCV-20261209-0001. Counts up within a month, like sale codes. */
+    @Transactional
+    public String nextReceiptCode(LocalDateTime when) {
+        String period = when.format(DateTimeFormatter.ofPattern("yyyyMM"));
+        int number = next("RECEIPT", period);
+        return "RCV-" + when.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", number);
+    }
 }

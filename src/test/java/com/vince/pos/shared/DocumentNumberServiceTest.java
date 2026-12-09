@@ -27,4 +27,13 @@ class DocumentNumberServiceTest {
         assertThat(numbers.nextSaleCode(nov.plusDays(1))).isEqualTo("20261122-0002");
         assertThat(numbers.nextSaleCode(LocalDateTime.of(2026, 12, 1, 9, 0))).isEqualTo("20261201-0001");
     }
+
+    @Test
+    void receiptNumbersHaveTheirOwnCounter() {
+        LocalDateTime day = LocalDateTime.of(2026, 12, 9, 10, 0);
+
+        assertThat(numbers.nextReceiptCode(day)).isEqualTo("RCV-20261209-0001");
+        assertThat(numbers.nextReceiptCode(day)).isEqualTo("RCV-20261209-0002");
+        assertThat(numbers.nextSaleCode(day)).isEqualTo("20261209-0001");   // sales count separately
+    }
 }
