@@ -5,4 +5,5 @@ import java.util.Optional;
 
 public interface PaymentMethodRepository extends JpaRepository<PaymentMethod, Long> {
     Optional<PaymentMethod> findByCode(String code);
+    java.util.List<PaymentMethod> findByActiveTrueOrderByIdAsc();
 }
