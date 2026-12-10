@@ -42,7 +42,7 @@ public class DebtService {
 
     /** Records money received against a debt. The last payment settles the debt and its sale. */
     @Transactional
-    public Debt recordPayment(Long debtId, DebtPaymentRequestDTO request) {
+    public DebtPaymentResult recordPayment(Long debtId, DebtPaymentRequestDTO request) {
         BigDecimal amount = request.getAmount();
         if (amount == null || amount.signum() <= 0) {
             throw new ValidationException("Payment must be greater than 0");
@@ -60,7 +60,7 @@ public class DebtService {
         }
 
         // The receipt comes first, so a bad method or account stops everything before any change
-        paymentService.recordForDebt(debt, payment, request);
+        Payment receipt = paymentService.recordForDebt(debt, payment, request);
 
         debt.setAmountPaid(debt.getAmountPaid().add(payment));
         BigDecimal stillOwed = debt.getAmountOwed().subtract(debt.getAmountPaid());
@@ -76,6 +76,6 @@ public class DebtService {
 
         auditService.record(AuditAction.DEBT_PAYMENT, "Debt", debtId, null,
                 "Received " + payment + " on sale " + sale.getSaleCode() + ", still owed " + stillOwed);
-        return debt;
+        return new DebtPaymentResult(debt, receipt.getReceiptNumber());
     }
 }

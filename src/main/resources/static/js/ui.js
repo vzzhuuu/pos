@@ -109,7 +109,7 @@ function formDialog({ title, fields, submitText = 'Save', danger = false, intro 
                     (f.min !== undefined ? ` min="${f.min}"` : '') +
                     ` placeholder="${escapeHtml(f.placeholder || '')}" autocomplete="off"/>`;
             }
-            return `<div><label for="${id}">${escapeHtml(f.label)}${f.required ? ' *' : ''}</label>${control}
+            return `<div id="fd-wrap-${f.name}"><label for="${id}">${escapeHtml(f.label)}${f.required ? ' *' : ''}</label>${control}
                     <div class="field-error" id="${id}-error"></div></div>`;
         }).join('');
 
@@ -130,6 +130,23 @@ function formDialog({ title, fields, submitText = 'Save', danger = false, intro 
         });
 
         const form = modal.box.querySelector('#fd-form');
+
+        // A field with a visible(values) function is shown only while that returns true
+        const currentValues = () => {
+            const current = {};
+            for (const f of fields) current[f.name] = modal.box.querySelector('#fd-' + f.name).value.trim();
+            return current;
+        };
+        const isVisible = f => !f.visible || Boolean(f.visible(currentValues()));
+        const refreshVisibility = () => {
+            for (const f of fields) {
+                modal.box.querySelector('#fd-wrap-' + f.name).style.display = isVisible(f) ? '' : 'none';
+            }
+        };
+        form.addEventListener('input', refreshVisibility);
+        form.addEventListener('change', refreshVisibility);
+        refreshVisibility();
+
         modal.box.querySelector('[data-act="cancel"]').onclick = () => { modal.close(); resolve(null); };
 
         form.onsubmit = event => {
@@ -137,6 +154,7 @@ function formDialog({ title, fields, submitText = 'Save', danger = false, intro 
             const result = {};
             let valid = true;
             for (const f of fields) {
+                if (!isVisible(f)) continue;   // a hidden field is neither checked nor sent
                 const el = modal.box.querySelector('#fd-' + f.name);
                 const errorEl = modal.box.querySelector('#fd-' + f.name + '-error');
                 const raw = el.value.trim();

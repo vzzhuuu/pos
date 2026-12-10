@@ -51,15 +51,21 @@ class DebtServiceTest {
         debt.setAmountPaid(BigDecimal.ZERO);
         debt.setPaymentStatus(PaymentStatus.PENDING);
         lenient().when(debtRepository.findById(5L)).thenReturn(Optional.of(debt));
+
+        Payment receipt = new Payment();
+        receipt.setReceiptNumber("RCV-20261121-0001");
+        lenient().when(paymentService.recordForDebt(any(Debt.class), any(BigDecimal.class),
+                any(DebtPaymentRequestDTO.class))).thenReturn(receipt);
     }
 
     @Test
     void aPartialPaymentReducesTheBalanceAndLeavesTheSaleOpen() {
-        debtService.recordPayment(5L, pay("20.00"));
+        DebtPaymentResult result = debtService.recordPayment(5L, pay("20.00"));
 
         assertThat(debt.getAmountPaid()).isEqualByComparingTo("20.00");
         assertThat(debt.getPaymentStatus()).isEqualTo(PaymentStatus.PARTIAL);
         assertThat(sale.getPaymentStatus()).isEqualTo(PaymentStatus.PARTIAL);
+        assertThat(result.receiptNumber()).isEqualTo("RCV-20261121-0001");
         verify(saleRepository).save(sale);
         verify(auditService).record(eq(AuditAction.DEBT_PAYMENT), eq("Debt"), eq(5L), isNull(), anyString());
         verify(paymentService).recordForDebt(eq(debt), any(BigDecimal.class), any(DebtPaymentRequestDTO.class));

@@ -121,19 +121,54 @@ function clearDebtsFilter() {
 }
 
 async function recordDebtPayment(id, remaining) {
+    let methods;
+    let accounts;
+    try {
+        [methods, accounts] = await Promise.all([
+            apiGet('/api/payment-methods'),
+            apiGet('/api/payment-accounts')
+        ]);
+    } catch (error) {
+        showError(error);
+        return;
+    }
+
+    const methodByCode = Object.fromEntries(methods.map(m => [m.code, m]));
+    const chosen = v => methodByCode[v.methodCode];
+    const primary = accounts.find(a => a.primary) || accounts[0];
+    const accountOptions = accounts.length > 0
+        ? accounts.map(a => ({ value: a.id, label: a.name + (a.bankName ? ` (${a.bankName})` : '') }))
+        : [{ value: '', label: 'No shop account yet - ask the owner to add one' }];
+
     const values = await formDialog({
         title: 'Record payment',
         submitText: 'Record payment',
         intro: `Remaining on this debt: ${formatMoney(remaining)}`,
         fields: [
-            { name: 'amount', label: 'Payment amount', type: 'number', step: '0.01', min: 0.01, required: true, value: remaining }
+            { name: 'amount', label: 'Payment amount', type: 'number', step: '0.01', min: 0.01, required: true, value: remaining },
+            { name: 'methodCode', label: 'Payment method', type: 'select', required: true, value: 'CASH',
+                options: methods.map(m => ({ value: m.code, label: m.name })) },
+            { name: 'accountId', label: 'Received into', type: 'select', required: true, value: primary?.id,
+                options: accountOptions, visible: v => chosen(v)?.needsAccount },
+            { name: 'reference', label: 'Reference', required: true, visible: v => chosen(v)?.needsReference },
+            { name: 'chequeNumber', label: 'Cheque / giro number', required: true, visible: v => chosen(v)?.needsChequeInfo },
+            { name: 'chequeDueDate', label: 'Due date', type: 'date', required: true, visible: v => chosen(v)?.needsChequeInfo },
+            { name: 'note', label: 'Note (optional)' }
         ]
     });
     if (!values) return;
 
     try {
-        await apiPost(`/api/debts/${id}/payments`, { amount: values.amount });
-        toast('Payment recorded');
+        const result = await apiPost(`/api/debts/${id}/payments`, {
+            amount: values.amount,
+            methodCode: values.methodCode,
+            accountId: values.accountId ? Number(values.accountId) : null,
+            reference: values.reference || null,
+            chequeNumber: values.chequeNumber || null,
+            chequeDueDate: values.chequeDueDate || null,
+            note: values.note || null
+        });
+        toast(`Payment recorded. Receipt ${result.receiptNumber}`, 'success', 6000);
         loadDebts();
     } catch (error) {
         showError(error);

@@ -33,7 +33,7 @@ public class DebtController {
 
     @PostMapping("/{id}/payments")
     @PreAuthorize("isAuthenticated()")
-    public Debt pay(@PathVariable Long id, @RequestBody DebtPaymentRequestDTO request) {
+    public DebtPaymentResult pay(@PathVariable Long id, @RequestBody DebtPaymentRequestDTO request) {
         approvalService.authorise(Permission.DEBT_PAYMENT, request.getApproval());
         return debtService.recordPayment(id, request);
     }
