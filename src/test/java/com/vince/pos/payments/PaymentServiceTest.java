@@ -16,11 +16,13 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -128,6 +130,45 @@ class PaymentServiceTest {
         assertThatThrownBy(() -> paymentService.recordForDebt(debt, new BigDecimal("5.00"), request))
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("Unknown payment method");
+    }
+
+    @Test
+    void movingReceiptsMovesWholeOnesFirstAndSplitsTheLast() {
+        Debt to = new Debt();
+        to.setId(6L);
+        Payment first = new Payment();
+        Payment second = new Payment();
+        PaymentAllocation a1 = allocationOf(first, "300.00");
+        PaymentAllocation a2 = allocationOf(second, "200.00");
+        lenient().when(allocationRepository.findByDebtIdOrderByIdAsc(5L)).thenReturn(List.of(a1, a2));
+
+        BigDecimal moved = paymentService.moveAllocations(debt, to, new BigDecimal("400.00"));
+
+        assertThat(moved).isEqualByComparingTo("400.00");
+        assertThat(a1.getDebt()).isSameAs(to);                           // moved whole
+        assertThat(a2.getDebt()).isNull();                               // stays where it was...
+        assertThat(a2.getAmount()).isEqualByComparingTo("100.00");       // ...with what is left
+        verify(allocationRepository).save(argThat(a -> a.getDebt() == to
+                && a.getPayment() == second && a.getAmount().compareTo(new BigDecimal("100.00")) == 0));
+    }
+
+    @Test
+    void movingMoreThanTheOldDebtHasReceiptsForOnlyMovesWhatExists() {
+        Debt to = new Debt();
+        to.setId(6L);
+        PaymentAllocation only = allocationOf(new Payment(), "50.00");
+        lenient().when(allocationRepository.findByDebtIdOrderByIdAsc(5L)).thenReturn(List.of(only));
+
+        BigDecimal moved = paymentService.moveAllocations(debt, to, new BigDecimal("80.00"));
+
+        assertThat(moved).isEqualByComparingTo("50.00");
+    }
+
+    private PaymentAllocation allocationOf(Payment payment, String amount) {
+        PaymentAllocation allocation = new PaymentAllocation();
+        allocation.setPayment(payment);
+        allocation.setAmount(new BigDecimal(amount));
+        return allocation;
     }
 
     private PaymentMethod method(String code, boolean reference, boolean account, boolean cheque) {

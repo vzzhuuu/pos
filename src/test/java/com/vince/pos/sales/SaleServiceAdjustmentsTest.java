@@ -12,13 +12,10 @@ import com.vince.pos.inventory.InventoryMovementRepository;
 import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
+import com.vince.pos.payments.*;
 import com.vince.pos.security.ApprovalDTO;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
-import com.vince.pos.payments.Debt;
-import com.vince.pos.payments.DebtRepository;
-import com.vince.pos.payments.PaymentStatus;
-import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.salesrules.NegativeStockOverrideService;
 import com.vince.pos.salesrules.PriceOverrideService;
 import com.vince.pos.settings.SettingsRepository;
@@ -61,11 +58,10 @@ class SaleServiceAdjustmentsTest {
     @Mock private DocumentNumberService documentNumberService;
     @Mock private CustomerRepository customerRepository;
     @Mock private SettingsRepository settingsRepository;
-    @Mock
-    PriceOverrideService priceOverrideService;
-    @Mock
-    NegativeStockOverrideService negativeStockOverrideService;
+    @Mock PriceOverrideService priceOverrideService;
+    @Mock NegativeStockOverrideService negativeStockOverrideService;
     @Mock CurrentUserService currentUserService;
+    @Mock PaymentService paymentService;
 
     @InjectMocks private SaleService saleService;
 
@@ -501,6 +497,8 @@ class SaleServiceAdjustmentsTest {
         assertThat(newDebt.getAmountPaid()).isEqualByComparingTo("20.00");     // the earlier payment moved over
         assertThat(newDebt.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
         assertThat((BigDecimal) result.get("balance")).isEqualByComparingTo("20.00");   // 40 total, 20 paid
+
+        verify(paymentService).moveAllocations(same(oldDebt), same(newDebt), eq(new BigDecimal("20.00")));
     }
 
     @Test

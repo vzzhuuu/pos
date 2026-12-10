@@ -92,6 +92,37 @@ public class PaymentService {
         return payment;
     }
 
+    /**
+     * Moves up to maxAmount of receipts from one debt to another, oldest receipt first.
+     * A receipt that only partly fits is split: the rest stays on the old debt.
+     * Returns how much was moved (less than maxAmount if the old debt has fewer receipts).
+     */
+    @Transactional
+    public BigDecimal moveAllocations(Debt from, Debt to, BigDecimal maxAmount) {
+        BigDecimal left = maxAmount;
+        for (PaymentAllocation allocation : allocationRepository.findByDebtIdOrderByIdAsc(from.getId())) {
+            if (left.signum() <= 0) {
+                break;
+            }
+            BigDecimal move = allocation.getAmount().min(left);
+            if (move.compareTo(allocation.getAmount()) == 0) {
+                allocation.setDebt(to);
+                allocationRepository.save(allocation);
+            } else {
+                allocation.setAmount(allocation.getAmount().subtract(move));
+                allocationRepository.save(allocation);
+
+                PaymentAllocation moved = new PaymentAllocation();
+                moved.setPayment(allocation.getPayment());
+                moved.setDebt(to);
+                moved.setAmount(move);
+                allocationRepository.save(moved);
+            }
+            left = left.subtract(move);
+        }
+        return maxAmount.subtract(left);
+    }
+
     private static boolean isBlank(String text) {
         return text == null || text.isBlank();
     }

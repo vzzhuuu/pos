@@ -10,10 +10,7 @@ import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.inventory.*;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
-import com.vince.pos.payments.Debt;
-import com.vince.pos.payments.DebtRepository;
-import com.vince.pos.payments.PaymentStatus;
-import com.vince.pos.payments.PaymentTerm;
+import com.vince.pos.payments.*;
 import com.vince.pos.salesrules.NegativeStockOverrideService;
 import com.vince.pos.salesrules.PriceOverrideService;
 import com.vince.pos.settings.Settings;
@@ -56,6 +53,7 @@ public class SaleService {
     private final PriceOverrideService priceOverrideService;
     private final NegativeStockOverrideService negativeStockOverrideService;
     private final CurrentUserService currentUserService;
+    private final PaymentService paymentService;
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final int MAX_PAGE_SIZE = 100;
@@ -75,7 +73,8 @@ public class SaleService {
                        SettingsRepository settingsRepository,
                        PriceOverrideService priceOverrideService,
                        NegativeStockOverrideService negativeStockOverrideService,
-                       CurrentUserService currentUserService
+                       CurrentUserService currentUserService,
+                       PaymentService paymentService
     ) {
         this.saleRepository = saleRepository;
         this.saleItemRepository = saleItemRepository;
@@ -93,6 +92,7 @@ public class SaleService {
         this.priceOverrideService = priceOverrideService;
         this.negativeStockOverrideService = negativeStockOverrideService;
         this.currentUserService = currentUserService;
+        this.paymentService = paymentService;
     }
 
     // One page of sales, newest first. month is "2026-11" or blank for all time.
@@ -442,6 +442,9 @@ public class SaleService {
             Debt debt = newDebt.get();
             BigDecimal carried = alreadyPaid.min(debt.getAmountOwed());
             debt.setAmountPaid(carried);
+            // The receipts follow the money: their allocations move to the corrected sale's debt
+            debtRepository.findBySaleId(original.getId())
+                    .ifPresent(oldDebt -> paymentService.moveAllocations(oldDebt, debt, carried));
             if (carried.compareTo(debt.getAmountOwed()) == 0) {
                 debt.setPaymentStatus(PaymentStatus.SETTLED);
                 created.setPaymentStatus(PaymentStatus.SETTLED);

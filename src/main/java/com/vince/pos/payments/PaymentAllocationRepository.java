@@ -6,4 +6,5 @@ import java.util.List;
 public interface PaymentAllocationRepository extends JpaRepository<PaymentAllocation, Long> {
     List<PaymentAllocation> findByDebtId(Long debtId);
     List<PaymentAllocation> findByPaymentId(Long paymentId);
+    List<PaymentAllocation> findByDebtIdOrderByIdAsc(Long debtId);
 }
