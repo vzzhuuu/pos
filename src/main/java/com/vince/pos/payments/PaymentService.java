@@ -1,7 +1,9 @@
 package com.vince.pos.payments;
 
 import com.vince.pos.identity.CurrentUserService;
+import com.vince.pos.partners.Customer;
 import com.vince.pos.shared.DocumentNumberService;
+import com.vince.pos.shared.Money;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -46,66 +48,90 @@ public class PaymentService {
     /** Saves a receipt for money received against one debt, and announces it. */
     @Transactional
     public Payment recordForDebt(Debt debt, BigDecimal amount, DebtPaymentRequestDTO details) {
-        PaymentLine line = buildLine(amount, details);   // checks the method before anything is saved
+        PaymentLine line = buildLine(new PaymentLineRequestDTO(details.getMethodCode(), details.getAccountId(),
+                amount, details.getReference(), details.getChequeNumber(), details.getChequeDueDate()));
+        return createReceipt(debt.getCustomer(), List.of(line),
+                List.of(new ReceiptAllocation(debt, amount)), details.getNote(), null);
+    }
+
+    /**
+     * Saves one receipt: its lines (the methods used) and where the money went (the allocations),
+     * then announces it. The caller has already checked that the lines add up to the allocations.
+     */
+    @Transactional
+    public Payment createReceipt(Customer customer, List<PaymentLine> lines,
+                                 List<ReceiptAllocation> allocations, String note, String idempotencyKey) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (PaymentLine line : lines) {
+            total = total.add(line.getAmount());
+        }
 
         LocalDateTime now = LocalDateTime.now();
         Payment payment = new Payment();
         payment.setReceiptNumber(documentNumberService.nextReceiptCode(now));
-        payment.setCustomer(debt.getCustomer());
-        payment.setAmount(amount);
+        payment.setCustomer(customer);
+        payment.setAmount(total);
         payment.setPaidAt(now);
-        payment.setNote(clean(details.getNote()));
+        payment.setNote(clean(note));
+        payment.setIdempotencyKey(idempotencyKey);
         payment.setCreatedBy(currentUserService.require().getUsername());
         payment = paymentRepository.save(payment);
 
-        line.setPayment(payment);
-        lineRepository.save(line);
+        for (PaymentLine line : lines) {
+            line.setPayment(payment);
+            lineRepository.save(line);
+        }
+        for (ReceiptAllocation part : allocations) {
+            PaymentAllocation allocation = new PaymentAllocation();
+            allocation.setPayment(payment);
+            allocation.setDebt(part.debt());
+            allocation.setAmount(part.amount());
+            allocationRepository.save(allocation);
+        }
 
-        PaymentAllocation allocation = new PaymentAllocation();
-        allocation.setPayment(payment);
-        allocation.setDebt(debt);
-        allocation.setAmount(amount);
-        allocationRepository.save(allocation);
-
+        List<PaymentReceived.Line> announced = lines.stream()
+                .map(line -> new PaymentReceived.Line(line.getMethod().getCode(),
+                        line.getAccount() == null ? null : line.getAccount().getId(), line.getAmount()))
+                .toList();
         events.publishEvent(new PaymentReceived(payment.getId(), payment.getReceiptNumber(),
-                debt.getCustomer() == null ? null : debt.getCustomer().getId(),
-                amount, now,
-                List.of(new PaymentReceived.Line(line.getMethod().getCode(),
-                        line.getAccount() == null ? null : line.getAccount().getId(), amount))));
+                customer == null ? null : customer.getId(), total, now, announced));
         return payment;
     }
 
-    /** One method line, checked against what that method needs. */
-    private PaymentLine buildLine(BigDecimal amount, DebtPaymentRequestDTO details) {
-        String code = isBlank(details.getMethodCode()) ? DEFAULT_METHOD : details.getMethodCode().trim();
+    /** One method line, checked against what that method needs. Nothing is saved here. */
+    public PaymentLine buildLine(PaymentLineRequestDTO request) {
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            throw new ValidationException("Each payment method needs an amount above 0");
+        }
+        String code = isBlank(request.methodCode()) ? DEFAULT_METHOD : request.methodCode().trim();
         PaymentMethod method = methodRepository.findByCode(code)
                 .filter(PaymentMethod::isActive)
                 .orElseThrow(() -> new ValidationException("Unknown payment method " + code));
 
         PaymentAccount account = null;
         if (method.isNeedsAccount()) {
-            if (details.getAccountId() == null) {
+            if (request.accountId() == null) {
                 throw new ValidationException("Pick the shop account that received the money");
             }
-            account = accountRepository.findById(details.getAccountId())
+            account = accountRepository.findById(request.accountId())
                     .filter(PaymentAccount::isActive)
                     .orElseThrow(() -> new ValidationException("That shop account does not exist"));
         }
-        if (method.isNeedsReference() && isBlank(details.getReference())) {
+        if (method.isNeedsReference() && isBlank(request.reference())) {
             throw new ValidationException("A reference is required for " + method.getName());
         }
         if (method.isNeedsChequeInfo()
-                && (isBlank(details.getChequeNumber()) || details.getChequeDueDate() == null)) {
+                && (isBlank(request.chequeNumber()) || request.chequeDueDate() == null)) {
             throw new ValidationException("Cheque or giro number and due date are required");
         }
 
         PaymentLine line = new PaymentLine();
         line.setMethod(method);
         line.setAccount(account);
-        line.setAmount(amount);
-        line.setReference(clean(details.getReference()));
-        line.setChequeNumber(clean(details.getChequeNumber()));
-        line.setChequeDueDate(details.getChequeDueDate());
+        line.setAmount(Money.round(request.amount()));
+        line.setReference(clean(request.reference()));
+        line.setChequeNumber(clean(request.chequeNumber()));
+        line.setChequeDueDate(request.chequeDueDate());
         return line;
     }
 

@@ -48,20 +48,32 @@ public class DebtService {
             throw new ValidationException("Payment must be greater than 0");
         }
         Debt debt = getById(debtId);
-        Sale sale = debt.getSale();
-        if (sale.getStatus() != DocumentStatus.POSTED) {
-            throw new ValidationException("This sale was reversed, so nothing can be paid on it");
-        }
-
         BigDecimal payment = Money.round(amount);
-        BigDecimal remaining = debt.getAmountOwed().subtract(debt.getAmountPaid());
-        if (payment.compareTo(remaining) > 0) {
-            throw new ValidationException("Payment is more than the remaining balance");
-        }
+        checkPayable(debt, payment);
 
         // The receipt comes first, so a bad method or account stops everything before any change
         Payment receipt = paymentService.recordForDebt(debt, payment, request);
 
+        applyPayment(debt, payment, receipt.getReceiptNumber());
+        return new DebtPaymentResult(debt, receipt.getReceiptNumber());
+    }
+
+    /** Refuses a payment that can't be applied: a reversed sale, or more than is still owed. */
+    public void checkPayable(Debt debt, BigDecimal payment) {
+        Sale sale = debt.getSale();
+        if (sale.getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("This sale was reversed, so nothing can be paid on it");
+        }
+        BigDecimal remaining = debt.getAmountOwed().subtract(debt.getAmountPaid());
+        if (payment.compareTo(remaining) > 0) {
+            throw new ValidationException("Payment is more than the remaining balance on sale " + sale.getSaleCode());
+        }
+    }
+
+    /** Adds a payment to a debt and its sale. The last payment settles both. */
+    @Transactional
+    public void applyPayment(Debt debt, BigDecimal payment, String receiptNumber) {
+        Sale sale = debt.getSale();
         debt.setAmountPaid(debt.getAmountPaid().add(payment));
         BigDecimal stillOwed = debt.getAmountOwed().subtract(debt.getAmountPaid());
         if (stillOwed.signum() == 0) {
@@ -74,8 +86,8 @@ public class DebtService {
         saleRepository.save(sale);
         debtRepository.save(debt);
 
-        auditService.record(AuditAction.DEBT_PAYMENT, "Debt", debtId, null,
-                "Received " + payment + " on sale " + sale.getSaleCode() + ", still owed " + stillOwed);
-        return new DebtPaymentResult(debt, receipt.getReceiptNumber());
+        auditService.record(AuditAction.DEBT_PAYMENT, "Debt", debt.getId(), null,
+                "Received " + payment + " on sale " + sale.getSaleCode()
+                        + " (receipt " + receiptNumber + "), still owed " + stillOwed);
     }
 }

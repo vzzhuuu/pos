@@ -1,0 +1,146 @@
+package com.vince.pos.payments;
+
+import com.vince.pos.partners.Customer;
+import com.vince.pos.shared.IdempotencyKeys;
+import com.vince.pos.shared.Money;
+import com.vince.pos.shared.exception.ValidationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** Takes one payment from a customer and spreads it over several invoices. */
+@Service
+public class ReceiptService {
+
+    private final DebtRepository debtRepository;
+    private final DebtService debtService;
+    private final PaymentService paymentService;
+    private final PaymentRepository paymentRepository;
+    private final PaymentAllocationRepository allocationRepository;
+
+    public ReceiptService(DebtRepository debtRepository, DebtService debtService,
+                          PaymentService paymentService, PaymentRepository paymentRepository,
+                          PaymentAllocationRepository allocationRepository) {
+        this.debtRepository = debtRepository;
+        this.debtService = debtService;
+        this.paymentService = paymentService;
+        this.paymentRepository = paymentRepository;
+        this.allocationRepository = allocationRepository;
+    }
+
+    @Transactional
+    public ReceiptResult record(ReceiptRequestDTO request) {
+        // The same key twice means the browser repeated itself: hand back the receipt already made
+        String key = IdempotencyKeys.clean(request.idempotencyKey());
+        if (key != null) {
+            Optional<Payment> already = paymentRepository.findByIdempotencyKey(key);
+            if (already.isPresent()) {
+                return replay(already.get());
+            }
+        }
+
+        if (request.customerId() == null) {
+            throw new ValidationException("Pick a customer");
+        }
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw new ValidationException("Add at least one payment method");
+        }
+        if (request.invoices() == null || request.invoices().isEmpty()) {
+            throw new ValidationException("Pick at least one invoice");
+        }
+
+        List<PaymentLine> lines = request.lines().stream().map(paymentService::buildLine).toList();
+        BigDecimal total = BigDecimal.ZERO;
+        for (PaymentLine line : lines) {
+            total = total.add(line.getAmount());
+        }
+
+        // The invoices: each must exist, belong to this customer, and be listed once
+        Map<Long, Debt> debts = new LinkedHashMap<>();
+        Map<Long, BigDecimal> typed = new LinkedHashMap<>();
+        for (ReceiptRequestDTO.Invoice invoice : request.invoices()) {
+            if (invoice.debtId() == null) {
+                throw new ValidationException("An invoice is missing");
+            }
+            if (debts.containsKey(invoice.debtId())) {
+                throw new ValidationException("The same invoice is listed twice");
+            }
+            Debt debt = debtRepository.findById(invoice.debtId())
+                    .orElseThrow(() -> new ValidationException("Invoice not found"));
+            if (debt.getCustomer() == null || !request.customerId().equals(debt.getCustomer().getId())) {
+                throw new ValidationException("An invoice belongs to a different customer");
+            }
+            debts.put(debt.getId(), debt);
+            if (invoice.amount() != null) {
+                BigDecimal amount = Money.round(invoice.amount());
+                if (amount.signum() <= 0) {
+                    throw new ValidationException("An invoice amount must be above 0");
+                }
+                debtService.checkPayable(debt, amount);
+                typed.put(debt.getId(), amount);
+            }
+        }
+
+        // What is left after the typed amounts is spread over the others, oldest invoice first
+        BigDecimal pool = total;
+        for (BigDecimal amount : typed.values()) {
+            pool = pool.subtract(amount);
+        }
+        if (pool.signum() < 0) {
+            throw new ValidationException("The invoice amounts add up to more than the " + total + " received");
+        }
+        Map<Long, BigDecimal> amounts = new LinkedHashMap<>(typed);
+        List<Debt> automatic = debts.values().stream()
+                .filter(debt -> !typed.containsKey(debt.getId()))
+                .sorted(Comparator.comparing((Debt debt) -> debt.getSale().getDate(),
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Debt::getId))
+                .toList();
+        for (Debt debt : automatic) {
+            if (pool.signum() == 0) {
+                break;
+            }
+            BigDecimal remaining = debt.getAmountOwed().subtract(debt.getAmountPaid());
+            BigDecimal take = remaining.min(pool);
+            if (take.signum() > 0) {
+                debtService.checkPayable(debt, take);
+                amounts.put(debt.getId(), take);
+                pool = pool.subtract(take);
+            }
+        }
+        if (pool.signum() != 0) {
+            throw new ValidationException("Received " + total + " but the invoices only take "
+                    + total.subtract(pool) + ". Pick more invoices or lower the amount");
+        }
+
+        List<ReceiptAllocation> allocations = amounts.entrySet().stream()
+                .map(entry -> new ReceiptAllocation(debts.get(entry.getKey()), entry.getValue()))
+                .toList();
+        Customer customer = debts.values().iterator().next().getCustomer();
+        Payment payment = paymentService.createReceipt(customer, lines, allocations, request.note(), key);
+        for (ReceiptAllocation allocation : allocations) {
+            debtService.applyPayment(allocation.debt(), allocation.amount(), payment.getReceiptNumber());
+        }
+
+        return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), total,
+                allocations.stream().map(a -> item(a.debt(), a.amount())).toList());
+    }
+
+    private ReceiptResult replay(Payment payment) {
+        List<ReceiptResult.Item> items = allocationRepository.findByPaymentId(payment.getId()).stream()
+                .map(allocation -> item(allocation.getDebt(), allocation.getAmount()))
+                .toList();
+        return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), payment.getAmount(), items);
+    }
+
+    private ReceiptResult.Item item(Debt debt, BigDecimal paid) {
+        return new ReceiptResult.Item(debt.getId(), debt.getSale().getSaleCode(), paid,
+                debt.getAmountOwed().subtract(debt.getAmountPaid()), String.valueOf(debt.getPaymentStatus()));
+    }
+}
