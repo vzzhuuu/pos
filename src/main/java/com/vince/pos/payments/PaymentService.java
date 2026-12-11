@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class PaymentService {
@@ -16,6 +17,7 @@ public class PaymentService {
     private static final String DEFAULT_METHOD = "CASH";
 
     private final PaymentRepository paymentRepository;
+    private final PaymentLineRepository lineRepository;
     private final PaymentAllocationRepository allocationRepository;
     private final PaymentMethodRepository methodRepository;
     private final PaymentAccountRepository accountRepository;
@@ -24,6 +26,7 @@ public class PaymentService {
     private final ApplicationEventPublisher events;
 
     public PaymentService(PaymentRepository paymentRepository,
+                          PaymentLineRepository lineRepository,
                           PaymentAllocationRepository allocationRepository,
                           PaymentMethodRepository methodRepository,
                           PaymentAccountRepository accountRepository,
@@ -31,6 +34,7 @@ public class PaymentService {
                           CurrentUserService currentUserService,
                           ApplicationEventPublisher events) {
         this.paymentRepository = paymentRepository;
+        this.lineRepository = lineRepository;
         this.allocationRepository = allocationRepository;
         this.methodRepository = methodRepository;
         this.accountRepository = accountRepository;
@@ -42,8 +46,38 @@ public class PaymentService {
     /** Saves a receipt for money received against one debt, and announces it. */
     @Transactional
     public Payment recordForDebt(Debt debt, BigDecimal amount, DebtPaymentRequestDTO details) {
-        String code = details.getMethodCode() == null || details.getMethodCode().isBlank()
-                ? DEFAULT_METHOD : details.getMethodCode().trim();
+        PaymentLine line = buildLine(amount, details);   // checks the method before anything is saved
+
+        LocalDateTime now = LocalDateTime.now();
+        Payment payment = new Payment();
+        payment.setReceiptNumber(documentNumberService.nextReceiptCode(now));
+        payment.setCustomer(debt.getCustomer());
+        payment.setAmount(amount);
+        payment.setPaidAt(now);
+        payment.setNote(clean(details.getNote()));
+        payment.setCreatedBy(currentUserService.require().getUsername());
+        payment = paymentRepository.save(payment);
+
+        line.setPayment(payment);
+        lineRepository.save(line);
+
+        PaymentAllocation allocation = new PaymentAllocation();
+        allocation.setPayment(payment);
+        allocation.setDebt(debt);
+        allocation.setAmount(amount);
+        allocationRepository.save(allocation);
+
+        events.publishEvent(new PaymentReceived(payment.getId(), payment.getReceiptNumber(),
+                debt.getCustomer() == null ? null : debt.getCustomer().getId(),
+                amount, now,
+                List.of(new PaymentReceived.Line(line.getMethod().getCode(),
+                        line.getAccount() == null ? null : line.getAccount().getId(), amount))));
+        return payment;
+    }
+
+    /** One method line, checked against what that method needs. */
+    private PaymentLine buildLine(BigDecimal amount, DebtPaymentRequestDTO details) {
+        String code = isBlank(details.getMethodCode()) ? DEFAULT_METHOD : details.getMethodCode().trim();
         PaymentMethod method = methodRepository.findByCode(code)
                 .filter(PaymentMethod::isActive)
                 .orElseThrow(() -> new ValidationException("Unknown payment method " + code));
@@ -65,31 +99,14 @@ public class PaymentService {
             throw new ValidationException("Cheque or giro number and due date are required");
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        Payment payment = new Payment();
-        payment.setReceiptNumber(documentNumberService.nextReceiptCode(now));
-        payment.setCustomer(debt.getCustomer());
-        payment.setMethod(method);
-        payment.setAccount(account);
-        payment.setAmount(amount);
-        payment.setPaidAt(now);
-        payment.setReference(clean(details.getReference()));
-        payment.setChequeNumber(clean(details.getChequeNumber()));
-        payment.setChequeDueDate(details.getChequeDueDate());
-        payment.setNote(clean(details.getNote()));
-        payment.setCreatedBy(currentUserService.require().getUsername());
-        payment = paymentRepository.save(payment);
-
-        PaymentAllocation allocation = new PaymentAllocation();
-        allocation.setPayment(payment);
-        allocation.setDebt(debt);
-        allocation.setAmount(amount);
-        allocationRepository.save(allocation);
-
-        events.publishEvent(new PaymentReceived(payment.getId(), payment.getReceiptNumber(),
-                debt.getCustomer() == null ? null : debt.getCustomer().getId(),
-                amount, method.getCode(), now));
-        return payment;
+        PaymentLine line = new PaymentLine();
+        line.setMethod(method);
+        line.setAccount(account);
+        line.setAmount(amount);
+        line.setReference(clean(details.getReference()));
+        line.setChequeNumber(clean(details.getChequeNumber()));
+        line.setChequeDueDate(details.getChequeDueDate());
+        return line;
     }
 
     /**

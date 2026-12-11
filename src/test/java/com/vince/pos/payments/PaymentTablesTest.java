@@ -25,6 +25,7 @@ class PaymentTablesTest {
     @Autowired private PaymentAllocationRepository allocations;
     @Autowired private DebtRepository debts;
     @Autowired private EntityManager em;
+    @Autowired private PaymentLineRepository lines;
 
     @Test
     void startingMethodsAreThere() {
@@ -64,7 +65,6 @@ class PaymentTablesTest {
     private Payment newPayment(String receiptNumber, String amount) {
         Payment payment = new Payment();
         payment.setReceiptNumber(receiptNumber);
-        payment.setMethod(methods.findByCode("CASH").orElseThrow());
         payment.setAmount(new BigDecimal(amount));
         payment.setPaidAt(LocalDateTime.of(2026, 12, 9, 10, 0));
         payment.setCreatedBy("tester");
@@ -77,5 +77,24 @@ class PaymentTablesTest {
         allocation.setDebt(debt);
         allocation.setAmount(new BigDecimal(amount));
         allocations.save(allocation);
+    }
+
+    @Test
+    void onePaymentCanBePaidSeveralWays() {
+        Payment payment = payments.save(newPayment("RCV-20261209-0003", "500.00"));
+        lines.save(lineOf(payment, "CASH", "200.00"));
+        lines.save(lineOf(payment, "BANK_TRANSFER", "300.00"));
+        em.flush();
+        em.clear();
+
+        assertThat(lines.findByPaymentId(payment.getId())).hasSize(2);
+    }
+
+    private PaymentLine lineOf(Payment payment, String methodCode, String amount) {
+        PaymentLine line = new PaymentLine();
+        line.setPayment(payment);
+        line.setMethod(methods.findByCode(methodCode).orElseThrow());
+        line.setAmount(new BigDecimal(amount));
+        return line;
     }
 }

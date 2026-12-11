@@ -8,10 +8,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** One receipt. Its number never changes, even when the sale it paid is corrected. */
+/** One receipt: the number, who paid, the total and when. The methods used are its lines. */
 @Entity
 @Table(name = "payments")
 @Data
@@ -28,19 +27,8 @@ public class Payment {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
-    @ManyToOne
-    @JoinColumn(name = "method_id")
-    private PaymentMethod method;
-
-    @ManyToOne
-    @JoinColumn(name = "account_id")
-    private PaymentAccount account;
-
     private BigDecimal amount;
     private LocalDateTime paidAt;
-    private String reference;
-    private String chequeNumber;
-    private LocalDate chequeDueDate;
     private String note;
 
     @Enumerated(EnumType.STRING)

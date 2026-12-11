@@ -37,6 +37,7 @@ class PaymentServiceTest {
     @Mock private DocumentNumberService documentNumberService;
     @Mock private CurrentUserService currentUserService;
     @Mock private ApplicationEventPublisher events;
+    @Mock private PaymentLineRepository lineRepository;
 
     @InjectMocks private PaymentService paymentService;
 
@@ -69,8 +70,12 @@ class PaymentServiceTest {
         Payment saved = paymentService.recordForDebt(debt, new BigDecimal("20.00"), new DebtPaymentRequestDTO());
 
         assertThat(saved.getReceiptNumber()).isEqualTo("RCV-20261209-0001");
-        assertThat(saved.getMethod().getCode()).isEqualTo("CASH");
         assertThat(saved.getCreatedBy()).isEqualTo("cashier1");
+
+        ArgumentCaptor<PaymentLine> line = ArgumentCaptor.forClass(PaymentLine.class);
+        verify(lineRepository).save(line.capture());
+        assertThat(line.getValue().getMethod().getCode()).isEqualTo("CASH");
+        assertThat(line.getValue().getAmount()).isEqualByComparingTo("20.00");
 
         ArgumentCaptor<PaymentAllocation> allocation = ArgumentCaptor.forClass(PaymentAllocation.class);
         verify(allocationRepository).save(allocation.capture());
@@ -81,7 +86,8 @@ class PaymentServiceTest {
         verify(events).publishEvent(event.capture());
         assertThat(event.getValue().receiptNumber()).isEqualTo("RCV-20261209-0001");
         assertThat(event.getValue().customerId()).isEqualTo(7L);
-        assertThat(event.getValue().methodCode()).isEqualTo("CASH");
+        assertThat(event.getValue().lines()).hasSize(1);
+        assertThat(event.getValue().lines().get(0).methodCode()).isEqualTo("CASH");
     }
 
     @Test
@@ -118,8 +124,11 @@ class PaymentServiceTest {
 
         request.setChequeNumber("CH-001");
         request.setChequeDueDate(LocalDate.of(2027, 1, 15));
-        assertThat(paymentService.recordForDebt(debt, new BigDecimal("5.00"), request).getChequeNumber())
-                .isEqualTo("CH-001");
+        paymentService.recordForDebt(debt, new BigDecimal("5.00"), request);
+
+        ArgumentCaptor<PaymentLine> line = ArgumentCaptor.forClass(PaymentLine.class);
+        verify(lineRepository).save(line.capture());
+        assertThat(line.getValue().getChequeNumber()).isEqualTo("CH-001");
     }
 
     @Test
