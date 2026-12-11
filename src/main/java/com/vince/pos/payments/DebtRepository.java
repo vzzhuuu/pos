@@ -1,5 +1,6 @@
 package com.vince.pos.payments;
 
+import com.vince.pos.shared.DocumentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -22,4 +23,21 @@ public interface DebtRepository extends JpaRepository<Debt, Long> {
             "ORDER BY d.dueDate ASC NULLS LAST, d.id ASC")
     Page<Debt> search(@Param("unbounded") boolean unbounded, @Param("from") LocalDateTime from,
                       @Param("to") LocalDateTime to, @Param("q") String q, Pageable pageable);
+
+    // A customer's unpaid invoices on sales that still count, oldest sale first
+    @EntityGraph(attributePaths = {"sale", "customer"})
+    @Query("SELECT d FROM Debt d JOIN d.sale s WHERE d.customer.id = :customerId " +
+            "AND d.paymentStatus <> :settled AND s.status = :posted " +
+            "ORDER BY s.date ASC NULLS LAST, d.id ASC")
+    List<Debt> findOpenForCustomer(@Param("customerId") Long customerId,
+                                   @Param("settled") PaymentStatus settled,
+                                   @Param("posted") DocumentStatus posted);
+
+    // Who owes money, and how much
+    @Query("SELECT new com.vince.pos.payments.OpenCustomerDTO(c.id, c.name, SUM(d.amountOwed - d.amountPaid), COUNT(d)) " +
+            "FROM Debt d JOIN d.customer c JOIN d.sale s " +
+            "WHERE d.paymentStatus <> :settled AND s.status = :posted " +
+            "GROUP BY c.id, c.name ORDER BY c.name")
+    List<OpenCustomerDTO> openTotalsByCustomer(@Param("settled") PaymentStatus settled,
+                                               @Param("posted") DocumentStatus posted);
 }

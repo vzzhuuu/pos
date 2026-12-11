@@ -1,6 +1,7 @@
 package com.vince.pos.payments;
 
 import com.vince.pos.partners.Customer;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.Money;
 import com.vince.pos.shared.exception.ValidationException;
@@ -130,6 +131,20 @@ public class ReceiptService {
 
         return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), total,
                 allocations.stream().map(a -> item(a.debt(), a.amount())).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpenCustomerDTO> customersWithOpenInvoices() {
+        return debtRepository.openTotalsByCustomer(PaymentStatus.SETTLED, DocumentStatus.POSTED);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpenInvoiceDTO> openInvoices(Long customerId) {
+        return debtRepository.findOpenForCustomer(customerId, PaymentStatus.SETTLED, DocumentStatus.POSTED).stream()
+                .map(debt -> new OpenInvoiceDTO(debt.getId(), debt.getSale().getSaleCode(),
+                        debt.getSale().getDate(), debt.getDueDate(), debt.getAmountOwed(), debt.getAmountPaid(),
+                        debt.getAmountOwed().subtract(debt.getAmountPaid()), String.valueOf(debt.getPaymentStatus())))
+                .toList();
     }
 
     private ReceiptResult replay(Payment payment) {
