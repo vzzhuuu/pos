@@ -54,8 +54,12 @@ async function renderSettings() {
             ${editable ? '<button type="submit" style="margin-top:16px;">Save settings</button>' : ''}
         </form>
         ${editable ? '<div id="backup-section" style="max-width: 460px; margin-top: 32px;"></div>' : ''}
+        ${editable ? '<div id="accounts-section" style="max-width: 760px; margin-top: 32px;"></div>' : ''}
     `;
-    if (editable) await renderBackupSection();
+    if (editable) {
+        await renderBackupSection();
+        await renderAccountsSection();
+    }
 }
 
 async function saveSettings(event) {
