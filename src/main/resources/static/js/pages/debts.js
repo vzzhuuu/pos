@@ -107,6 +107,7 @@ function renderDebtsRows(data) {
             <td>${escapeHtml(debt.dueDate ?? '')}</td>
             <td>${debtStatusChip(debt.paymentStatus)}</td>
             <td>
+                <button class="btn-small btn-secondary" onclick="showDebtReceipts(${debt.id})">Receipts</button>
                 ${debt.paymentStatus !== 'SETTLED'
             ? `<button class="btn-small" onclick="recordDebtPayment(${debt.id}, ${remaining.toFixed(2)})">Record payment</button>`
             : ''}
@@ -174,4 +175,43 @@ async function recordDebtPayment(id, remaining) {
     } catch (error) {
         showError(error);
     }
+}
+
+// Which receipts paid this debt, oldest first
+async function showDebtReceipts(debtId) {
+    let receipts;
+    try {
+        receipts = await apiGet(`/api/receipts/by-debt/${debtId}`);
+    } catch (error) {
+        showError(error);
+        return;
+    }
+
+    const rows = receipts.map(r => `
+        <tr>
+            <td style="white-space: nowrap;">${escapeHtml(r.receiptNumber)}${r.status === 'REVERSED' ? ' <span class="chip chip-warning">reversed</span>' : ''}</td>
+            <td style="white-space: nowrap;">${String(r.paidAt).slice(0, 10)}</td>
+            <td class="num">
+                ${formatMoney(r.amount)}
+                ${r.amount !== r.receiptTotal ? `<div class="muted" style="font-size: 12px;">of ${formatMoney(r.receiptTotal)}</div>` : ''}
+            </td>
+            <td>${r.methods.map(escapeHtml).join('<br/>')}</td>
+            <td>${escapeHtml(r.createdBy ?? '')}</td>
+        </tr>
+        ${r.note ? `<tr><td colspan="5" class="muted">Note: ${escapeHtml(r.note)}</td></tr>` : ''}
+    `).join('');
+
+    const modal = openModal({
+        title: 'Receipts for this debt',
+        bodyHtml: `
+            <table class="data-table">
+                <thead>
+                    <tr><th>Receipt</th><th>Date</th><th class="num">Paid to this debt</th><th>Method</th><th>Recorded by</th></tr>
+                </thead>
+                <tbody>${rows || '<tr><td colspan="5">No payments yet.</td></tr>'}</tbody>
+            </table>
+            <div class="modal-actions"><button type="button" class="btn-secondary" data-act="close">Close</button></div>`
+    });
+    modal.box.classList.add('modal-wide');
+    modal.box.querySelector('[data-act="close"]').onclick = modal.close;
 }

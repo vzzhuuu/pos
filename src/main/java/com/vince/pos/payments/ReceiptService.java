@@ -24,15 +24,18 @@ public class ReceiptService {
     private final PaymentService paymentService;
     private final PaymentRepository paymentRepository;
     private final PaymentAllocationRepository allocationRepository;
+    private final PaymentLineRepository lineRepository;
 
     public ReceiptService(DebtRepository debtRepository, DebtService debtService,
                           PaymentService paymentService, PaymentRepository paymentRepository,
-                          PaymentAllocationRepository allocationRepository) {
+                          PaymentAllocationRepository allocationRepository,
+                          PaymentLineRepository lineRepository) {
         this.debtRepository = debtRepository;
         this.debtService = debtService;
         this.paymentService = paymentService;
         this.paymentRepository = paymentRepository;
         this.allocationRepository = allocationRepository;
+        this.lineRepository = lineRepository;
     }
 
     @Transactional
@@ -145,6 +148,39 @@ public class ReceiptService {
                         debt.getSale().getDate(), debt.getDueDate(), debt.getAmountOwed(), debt.getAmountPaid(),
                         debt.getAmountOwed().subtract(debt.getAmountPaid()), String.valueOf(debt.getPaymentStatus())))
                 .toList();
+    }
+
+    /** Every receipt that paid part of this debt, oldest first. */
+    @Transactional(readOnly = true)
+    public List<DebtReceiptDTO> receiptsForDebt(Long debtId) {
+        debtService.getById(debtId);   // a clear "not found" for a debt that doesn't exist
+        return allocationRepository.findByDebtIdOrderByIdAsc(debtId).stream().map(allocation -> {
+            Payment payment = allocation.getPayment();
+            List<String> methods = lineRepository.findByPaymentId(payment.getId()).stream()
+                    .map(ReceiptService::describe)
+                    .toList();
+            return new DebtReceiptDTO(payment.getId(), payment.getReceiptNumber(), payment.getPaidAt(),
+                    allocation.getAmount(), payment.getAmount(), String.valueOf(payment.getStatus()),
+                    payment.getCreatedBy(), payment.getNote(), methods);
+        }).toList();
+    }
+
+    private static String describe(PaymentLine line) {
+        StringBuilder text = new StringBuilder(line.getMethod().getName());
+        if (line.getAccount() != null) {
+            text.append(" to ").append(line.getAccount().getName());
+        }
+        if (line.getReference() != null) {
+            text.append(" (ref ").append(line.getReference()).append(")");
+        }
+        if (line.getChequeNumber() != null) {
+            text.append(" (no. ").append(line.getChequeNumber());
+            if (line.getChequeDueDate() != null) {
+                text.append(", due ").append(line.getChequeDueDate());
+            }
+            text.append(")");
+        }
+        return text.toString();
     }
 
     private ReceiptResult replay(Payment payment) {

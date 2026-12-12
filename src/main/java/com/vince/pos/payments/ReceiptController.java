@@ -37,4 +37,10 @@ public class ReceiptController {
     public List<OpenInvoiceDTO> invoices(@RequestParam Long customerId) {
         return receiptService.openInvoices(customerId);
     }
+
+    @GetMapping("/by-debt/{debtId}")
+    @PreAuthorize("isAuthenticated()")
+    public List<DebtReceiptDTO> forDebt(@PathVariable Long debtId) {
+        return receiptService.receiptsForDebt(debtId);
+    }
 }
