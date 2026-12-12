@@ -15,6 +15,7 @@ function renderDebts() {
             <input type="month" id="debts-month" style="max-width: 170px; margin: 0;"/>
             <button onclick="loadDebts()">Filter</button>
             <button class="btn-secondary" onclick="clearDebtsFilter()">Show all</button>
+            <button onclick="navigate('receivePayment')">Receive payment</button>
         </div>
         <table class="data-table">
             <thead>

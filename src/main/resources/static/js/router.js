@@ -17,6 +17,7 @@ const PAGE_TITLES = {
     'settings': 'Settings',
     'roles': 'Roles & Permissions',
     'users': 'Users',
+    'receivePayment': 'Receive Payment',
 };
 
 // A page with unsaved work sets this. It is asked before the person moves to another page.
@@ -46,6 +47,7 @@ async function navigate(page) {
     else if (page === 'stockExpiry') renderStockExpiry();
     else if (page === 'returns') renderReturns();
     else if (page === 'debts') renderDebts();
+    else if (page === 'receivePayment') renderReceivePayment();
     else if (page === 'purchases') renderPurchases();
     else if (page === 'pendingCost') renderPendingCost();
     else if (page === 'purchaseHistory') renderPurchaseHistory();
