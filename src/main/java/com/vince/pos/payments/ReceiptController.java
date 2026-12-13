@@ -13,10 +13,13 @@ public class ReceiptController {
 
     private final ReceiptService receiptService;
     private final ApprovalService approvalService;
+    private final ReceiptVoidService receiptVoidService;
 
-    public ReceiptController(ReceiptService receiptService, ApprovalService approvalService) {
+    public ReceiptController(ReceiptService receiptService, ApprovalService approvalService,
+                             ReceiptVoidService receiptVoidService) {
         this.receiptService = receiptService;
         this.approvalService = approvalService;
+        this.receiptVoidService = receiptVoidService;
     }
 
     @PostMapping
@@ -42,5 +45,12 @@ public class ReceiptController {
     @PreAuthorize("isAuthenticated()")
     public List<DebtReceiptDTO> forDebt(@PathVariable Long debtId) {
         return receiptService.receiptsForDebt(debtId);
+    }
+
+    @PostMapping("/{id}/void")
+    @PreAuthorize("isAuthenticated()")
+    public VoidReceiptResult voidReceipt(@PathVariable Long id, @RequestBody VoidReceiptRequestDTO request) {
+        approvalService.authorise(Permission.DEBT_PAYMENT, request.approval());
+        return receiptVoidService.voidReceipt(id, request.reason());
     }
 }

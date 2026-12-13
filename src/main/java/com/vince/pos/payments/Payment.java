@@ -40,4 +40,8 @@ public class Payment {
 
     @Column(name = "idempotency_key", length = 64, updatable = false)
     private String idempotencyKey;
+
+    private LocalDateTime reversedAt;
+    private String reversedBy;
+    private String reverseReason;
 }

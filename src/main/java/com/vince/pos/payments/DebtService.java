@@ -90,4 +90,24 @@ public class DebtService {
                 "Received " + payment + " on sale " + sale.getSaleCode()
                         + " (receipt " + receiptNumber + "), still owed " + stillOwed);
     }
+
+    /** Takes a payment back off a debt and its sale, for a receipt that was voided. */
+    @Transactional
+    public void undoPayment(Debt debt, BigDecimal payment, String receiptNumber) {
+        Sale sale = debt.getSale();
+        BigDecimal paid = debt.getAmountPaid().subtract(payment);
+        if (paid.signum() < 0) {
+            throw new ValidationException("Sale " + sale.getSaleCode() + " has less paid on it than this receipt took");
+        }
+        debt.setAmountPaid(paid);
+        PaymentStatus status = paid.signum() == 0 ? PaymentStatus.PENDING : PaymentStatus.PARTIAL;
+        debt.setPaymentStatus(status);
+        sale.setPaymentStatus(status);
+        saleRepository.save(sale);
+        debtRepository.save(debt);
+
+        auditService.record(AuditAction.PAYMENT_VOIDED, "Debt", debt.getId(), null,
+                "Receipt " + receiptNumber + " voided: sale " + sale.getSaleCode()
+                        + " owes " + debt.getAmountOwed().subtract(paid) + " again");
+    }
 }
