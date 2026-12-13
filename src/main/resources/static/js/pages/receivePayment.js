@@ -42,6 +42,7 @@ async function renderReceivePayment() {
                     <option value="${c.customerId}">${escapeHtml(c.name)} - owes ${formatMoney(c.remaining)}</option>
                 `).join('')}
             </select>
+            <button class="btn-secondary" onclick="rpPrintAcknowledgement()">Print debt acknowledgement</button>
         </div>
 
         <h3>Invoices</h3>
@@ -402,11 +403,20 @@ async function rpConfirm() {
     rpRefresh();
     try {
         const result = await apiPost('/api/receipts', body);
-        toast(`Payment recorded. Receipt ${result.receiptNumber}`, 'success', 6000);
-        renderReceivePayment();
+        showReceiptDone(result, renderReceivePayment);
     } catch (error) {
         rp.saving = false;
         rpRefresh();
         if (error.code !== 'CANCELLED') showError(error);
     }
+}
+
+// The acknowledgement with no payment: all of this customer's open invoices
+function rpPrintAcknowledgement() {
+    const customer = rp.customers.find(c => String(c.customerId) === String(rp.customerId));
+    if (!customer || rp.invoices.length === 0) {
+        toast('Pick a customer with open invoices first.', 'warning');
+        return;
+    }
+    printOpenDebtAcknowledgement(customer.name, rp.invoices);
 }

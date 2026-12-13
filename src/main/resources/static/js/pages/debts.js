@@ -198,9 +198,13 @@ async function showDebtReceipts(debtId) {
             </td>
             <td>${r.methods.map(escapeHtml).join('<br/>')}</td>
             <td>${escapeHtml(r.createdBy ?? '')}</td>
-            <td>${canVoid && r.status === 'POSTED'
-        ? `<button class="btn-small btn-secondary" data-void="${r.paymentId}" data-number="${escapeHtml(r.receiptNumber)}">Void</button>`
-        : ''}</td>
+            <td style="white-space: nowrap;">
+                <button class="btn-small btn-secondary" onclick="printReceipt(${r.paymentId})">Print</button>
+                <button class="btn-small btn-secondary" onclick="printPartPaymentAcknowledgement(${r.paymentId})">Debt ack.</button>
+                ${canVoid && r.status === 'POSTED'
+            ? `<button class="btn-small btn-secondary" data-void="${r.paymentId}" data-number="${escapeHtml(r.receiptNumber)}">Void</button>`
+            : ''}
+            </td>
         </tr>
         ${r.note ? `<tr><td colspan="6" class="muted">Note: ${escapeHtml(r.note)}</td></tr>` : ''}
     `).join('');
