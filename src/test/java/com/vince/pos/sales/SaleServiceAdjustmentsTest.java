@@ -13,6 +13,9 @@ import com.vince.pos.inventory.MovementType;
 import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.payments.*;
+import com.vince.pos.payments.debts.Debt;
+import com.vince.pos.payments.debts.DebtRepository;
+import com.vince.pos.payments.receipts.PaymentService;
 import com.vince.pos.security.ApprovalDTO;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
@@ -61,7 +64,8 @@ class SaleServiceAdjustmentsTest {
     @Mock PriceOverrideService priceOverrideService;
     @Mock NegativeStockOverrideService negativeStockOverrideService;
     @Mock CurrentUserService currentUserService;
-    @Mock PaymentService paymentService;
+    @Mock
+    PaymentService paymentService;
 
     @InjectMocks private SaleService saleService;
 

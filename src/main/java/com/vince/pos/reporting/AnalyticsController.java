@@ -1,7 +1,7 @@
 package com.vince.pos.reporting;
 
-import com.vince.pos.payments.Debt;
-import com.vince.pos.payments.DebtRepository;
+import com.vince.pos.payments.debts.Debt;
+import com.vince.pos.payments.debts.DebtRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.sales.*;
 import com.vince.pos.purchasing.PurchaseItemRepository;

@@ -2,7 +2,7 @@ package com.vince.pos.sales;
 
 import com.vince.pos.identity.User;
 import com.vince.pos.partners.Customer;
-import com.vince.pos.payments.Debt;
+import com.vince.pos.payments.debts.Debt;
 import com.vince.pos.payments.PaymentStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;

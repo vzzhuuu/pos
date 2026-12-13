@@ -1,5 +1,10 @@
 package com.vince.pos.payments;
 
+import com.vince.pos.payments.accounts.PaymentAccount;
+import com.vince.pos.payments.accounts.PaymentMethod;
+import com.vince.pos.payments.debts.DebtRepository;
+import com.vince.pos.payments.debts.DebtService;
+import com.vince.pos.payments.receipts.*;
 import com.vince.pos.shared.DocumentStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,5 +1,9 @@
 package com.vince.pos.payments;
 
+import com.vince.pos.payments.accounts.PaymentMethodRepository;
+import com.vince.pos.payments.debts.Debt;
+import com.vince.pos.payments.debts.DebtRepository;
+import com.vince.pos.payments.receipts.*;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

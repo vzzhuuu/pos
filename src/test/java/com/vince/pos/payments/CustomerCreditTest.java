@@ -1,6 +1,10 @@
 package com.vince.pos.payments;
 
 import com.vince.pos.partners.Customer;
+import com.vince.pos.payments.receipts.CustomerCredit;
+import com.vince.pos.payments.receipts.CustomerCreditRepository;
+import com.vince.pos.payments.receipts.Payment;
+import com.vince.pos.payments.receipts.PaymentRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

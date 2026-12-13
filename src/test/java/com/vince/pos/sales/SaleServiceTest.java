@@ -12,7 +12,7 @@ import com.vince.pos.inventory.ProductBatch;
 import com.vince.pos.inventory.ProductBatchRepository;
 import com.vince.pos.partners.Customer;
 import com.vince.pos.partners.CustomerRepository;
-import com.vince.pos.payments.DebtRepository;
+import com.vince.pos.payments.debts.DebtRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.salesrules.NegativeStockOverrideService;
 import com.vince.pos.salesrules.PriceOverrideService;

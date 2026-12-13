@@ -1,6 +1,10 @@
 package com.vince.pos.payments;
 
 import com.vince.pos.audit.AuditService;
+import com.vince.pos.payments.debts.Debt;
+import com.vince.pos.payments.debts.DebtRepository;
+import com.vince.pos.payments.debts.DebtService;
+import com.vince.pos.payments.receipts.PaymentService;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.shared.exception.ValidationException;
