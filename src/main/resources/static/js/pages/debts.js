@@ -177,7 +177,7 @@ async function recordDebtPayment(id, remaining) {
     }
 }
 
-// Which receipts paid this debt, oldest first
+// Which receipts paid this debt, oldest first. A posted receipt can be voided from here.
 async function showDebtReceipts(debtId) {
     let receipts;
     try {
@@ -187,9 +187,10 @@ async function showDebtReceipts(debtId) {
         return;
     }
 
+    const canVoid = can('DEBT_PAYMENT');
     const rows = receipts.map(r => `
         <tr>
-            <td style="white-space: nowrap;">${escapeHtml(r.receiptNumber)}${r.status === 'REVERSED' ? ' <span class="chip chip-warning">reversed</span>' : ''}</td>
+            <td style="white-space: nowrap;">${escapeHtml(r.receiptNumber)}${r.status === 'REVERSED' ? ' <span class="chip chip-warning">voided</span>' : ''}</td>
             <td style="white-space: nowrap;">${String(r.paidAt).slice(0, 10)}</td>
             <td class="num">
                 ${formatMoney(r.amount)}
@@ -197,8 +198,11 @@ async function showDebtReceipts(debtId) {
             </td>
             <td>${r.methods.map(escapeHtml).join('<br/>')}</td>
             <td>${escapeHtml(r.createdBy ?? '')}</td>
+            <td>${canVoid && r.status === 'POSTED'
+        ? `<button class="btn-small btn-secondary" data-void="${r.paymentId}" data-number="${escapeHtml(r.receiptNumber)}">Void</button>`
+        : ''}</td>
         </tr>
-        ${r.note ? `<tr><td colspan="5" class="muted">Note: ${escapeHtml(r.note)}</td></tr>` : ''}
+        ${r.note ? `<tr><td colspan="6" class="muted">Note: ${escapeHtml(r.note)}</td></tr>` : ''}
     `).join('');
 
     const modal = openModal({
@@ -206,12 +210,41 @@ async function showDebtReceipts(debtId) {
         bodyHtml: `
             <table class="data-table">
                 <thead>
-                    <tr><th>Receipt</th><th>Date</th><th class="num">Paid to this debt</th><th>Method</th><th>Recorded by</th></tr>
+                    <tr><th>Receipt</th><th>Date</th><th class="num">Paid to this debt (of receipt)</th><th>Method</th><th>Recorded by</th><th></th></tr>
                 </thead>
-                <tbody>${rows || '<tr><td colspan="5">No payments yet.</td></tr>'}</tbody>
+                <tbody>${rows || '<tr><td colspan="6">No payments yet.</td></tr>'}</tbody>
             </table>
             <div class="modal-actions"><button type="button" class="btn-secondary" data-act="close">Close</button></div>`
     });
     modal.box.classList.add('modal-wide');
     modal.box.querySelector('[data-act="close"]').onclick = modal.close;
+
+    modal.box.querySelectorAll('[data-void]').forEach(button => {
+        button.onclick = async () => {
+            modal.close();   // one dialog at a time
+            await voidReceipt(Number(button.dataset.void), button.dataset.number);
+            showDebtReceipts(debtId);
+        };
+    });
+}
+
+async function voidReceipt(paymentId, receiptNumber) {
+    const values = await formDialog({
+        title: `Void receipt ${receiptNumber}`,
+        submitText: 'Void receipt',
+        danger: true,
+        intro: 'The receipt stays in the history, marked voided. Every invoice it paid will owe that money again.',
+        fields: [
+            { name: 'reason', label: 'Reason', required: true, placeholder: 'e.g. Typed the wrong amount' }
+        ]
+    });
+    if (!values) return;
+
+    try {
+        const result = await apiPost(`/api/receipts/${paymentId}/void`, { reason: values.reason });
+        toast(`Receipt ${result.receiptNumber} voided`, 'success', 6000);
+        loadDebts(debtsPage);
+    } catch (error) {
+        if (error.code !== 'CANCELLED') showError(error);
+    }
 }
