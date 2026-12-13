@@ -1,9 +1,7 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.debts;
 
 import com.vince.pos.audit.AuditService;
-import com.vince.pos.payments.debts.Debt;
-import com.vince.pos.payments.debts.DebtRepository;
-import com.vince.pos.payments.debts.DebtService;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.receipts.PaymentService;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.sales.SaleRepository;

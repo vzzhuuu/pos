@@ -1,4 +1,4 @@
-package com.vince.pos.payments.receipts;
+package com.vince.pos.payments.debts;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

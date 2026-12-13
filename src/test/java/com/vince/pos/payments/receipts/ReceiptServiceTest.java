@@ -1,10 +1,10 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.receipts;
 
 import com.vince.pos.partners.Customer;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.debts.Debt;
 import com.vince.pos.payments.debts.DebtRepository;
 import com.vince.pos.payments.debts.DebtService;
-import com.vince.pos.payments.receipts.*;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.shared.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;

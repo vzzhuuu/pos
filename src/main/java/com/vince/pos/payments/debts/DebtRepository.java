@@ -1,6 +1,5 @@
 package com.vince.pos.payments.debts;
 
-import com.vince.pos.payments.receipts.OpenCustomerDTO;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.shared.DocumentStatus;
 import org.springframework.data.domain.Page;
@@ -36,7 +35,7 @@ public interface DebtRepository extends JpaRepository<Debt, Long> {
                                    @Param("posted") DocumentStatus posted);
 
     // Who owes money, and how much
-    @Query("SELECT new com.vince.pos.payments.receipts.OpenCustomerDTO(c.id, c.name, SUM(d.amountOwed - d.amountPaid), COUNT(d)) " +
+    @Query("SELECT new com.vince.pos.payments.debts.OpenCustomerDTO(c.id, c.name, SUM(d.amountOwed - d.amountPaid), COUNT(d)) " +
             "FROM Debt d JOIN d.customer c JOIN d.sale s " +
             "WHERE d.paymentStatus <> :settled AND s.status = :posted " +
             "GROUP BY c.id, c.name ORDER BY c.name")

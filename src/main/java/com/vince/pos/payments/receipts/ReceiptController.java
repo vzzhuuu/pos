@@ -1,6 +1,8 @@
 package com.vince.pos.payments.receipts;
 
 import com.vince.pos.identity.Permission;
+import com.vince.pos.payments.debts.OpenCustomerDTO;
+import com.vince.pos.payments.debts.OpenInvoiceDTO;
 import com.vince.pos.security.ApprovalService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

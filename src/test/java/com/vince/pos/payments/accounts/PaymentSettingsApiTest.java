@@ -1,4 +1,4 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.accounts;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,9 +1,7 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.debts;
 
 import com.vince.pos.partners.Customer;
-import com.vince.pos.payments.debts.Debt;
-import com.vince.pos.payments.debts.DebtRepository;
-import com.vince.pos.payments.receipts.OpenCustomerDTO;
+import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.shared.DocumentStatus;
 import jakarta.persistence.EntityManager;

@@ -1,10 +1,9 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.receipts;
 
 import com.vince.pos.partners.Customer;
 import com.vince.pos.payments.accounts.PaymentAccount;
 import com.vince.pos.payments.accounts.PaymentMethod;
 import com.vince.pos.payments.debts.Debt;
-import com.vince.pos.payments.receipts.*;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;

@@ -1,13 +1,14 @@
-package com.vince.pos.payments;
+package com.vince.pos.payments.receipts;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
 import com.vince.pos.identity.CurrentUserService;
 import com.vince.pos.identity.User;
 import com.vince.pos.partners.Customer;
+import com.vince.pos.payments.PaymentStatus;
+import com.vince.pos.payments.PaymentVoided;
 import com.vince.pos.payments.debts.Debt;
 import com.vince.pos.payments.debts.DebtService;
-import com.vince.pos.payments.receipts.*;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
