@@ -19,6 +19,9 @@ import java.util.Optional;
 @Service
 public class ReceiptService {
 
+    private static final String ADVANCE = "ADVANCE";
+
+    private final CustomerCreditRepository creditRepository;
     private final DebtRepository debtRepository;
     private final DebtService debtService;
     private final PaymentService paymentService;
@@ -29,13 +32,14 @@ public class ReceiptService {
     public ReceiptService(DebtRepository debtRepository, DebtService debtService,
                           PaymentService paymentService, PaymentRepository paymentRepository,
                           PaymentAllocationRepository allocationRepository,
-                          PaymentLineRepository lineRepository) {
+                          PaymentLineRepository lineRepository, CustomerCreditRepository creditRepository) {
         this.debtRepository = debtRepository;
         this.debtService = debtService;
         this.paymentService = paymentService;
         this.paymentRepository = paymentRepository;
         this.allocationRepository = allocationRepository;
         this.lineRepository = lineRepository;
+        this.creditRepository = creditRepository;
     }
 
     @Transactional
@@ -96,6 +100,8 @@ public class ReceiptService {
         for (BigDecimal amount : typed.values()) {
             pool = pool.subtract(amount);
         }
+
+        // Money beyond the invoices is either refused or kept for the customer as an advance
         if (pool.signum() < 0) {
             throw new ValidationException("The invoice amounts add up to more than the " + total + " received");
         }
@@ -118,9 +124,15 @@ public class ReceiptService {
                 pool = pool.subtract(take);
             }
         }
-        if (pool.signum() != 0) {
-            throw new ValidationException("Received " + total + " but the invoices only take "
-                    + total.subtract(pool) + ". Pick more invoices or lower the amount");
+
+        // Money beyond the invoices is either refused or kept for the customer as an advance
+        BigDecimal advance = BigDecimal.ZERO;
+        if (pool.signum() > 0) {
+            if (!ADVANCE.equalsIgnoreCase(request.overpayment())) {
+                throw new ValidationException("Received " + total + " but the invoices only take "
+                        + total.subtract(pool) + ". Pick more invoices or lower the amount");
+            }
+            advance = pool;
         }
 
         List<ReceiptAllocation> allocations = amounts.entrySet().stream()
@@ -132,8 +144,16 @@ public class ReceiptService {
             debtService.applyPayment(allocation.debt(), allocation.amount(), payment.getReceiptNumber());
         }
 
+        if (advance.signum() > 0) {
+            CustomerCredit credit = new CustomerCredit();
+            credit.setCustomer(customer);
+            credit.setPayment(payment);
+            credit.setAmount(advance);
+            creditRepository.save(credit);
+        }
+
         return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), total,
-                allocations.stream().map(a -> item(a.debt(), a.amount())).toList());
+                allocations.stream().map(a -> item(a.debt(), a.amount())).toList(), advance);
     }
 
     @Transactional(readOnly = true)
@@ -187,7 +207,10 @@ public class ReceiptService {
         List<ReceiptResult.Item> items = allocationRepository.findByPaymentId(payment.getId()).stream()
                 .map(allocation -> item(allocation.getDebt(), allocation.getAmount()))
                 .toList();
-        return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), payment.getAmount(), items);
+        BigDecimal advance = creditRepository.findByPaymentId(payment.getId()).stream()
+                .map(CustomerCredit::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new ReceiptResult(payment.getId(), payment.getReceiptNumber(), payment.getAmount(), items, advance);
     }
 
     private ReceiptResult.Item item(Debt debt, BigDecimal paid) {

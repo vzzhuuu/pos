@@ -36,6 +36,7 @@ class ReceiptServiceTest {
     @Mock private PaymentService paymentService;
     @Mock private PaymentRepository paymentRepository;
     @Mock private PaymentAllocationRepository allocationRepository;
+    @Mock private CustomerCreditRepository creditRepository;
     @Captor private ArgumentCaptor<List<ReceiptAllocation>> allocations;
 
     @InjectMocks private ReceiptService receiptService;
@@ -163,6 +164,59 @@ class ReceiptServiceTest {
         verify(paymentService, never()).createReceipt(any(), anyList(), anyList(), any(), any());
     }
 
+    @Test
+    void extraMoneyIsKeptAsAnAdvanceWhenAsked() {
+        ReceiptResult result = receiptService.record(requestWith(
+                List.of(new ReceiptRequestDTO.Invoice(1L, null)), "150.00", "ADVANCE"));
+
+        ArgumentCaptor<CustomerCredit> saved = ArgumentCaptor.forClass(CustomerCredit.class);
+        verify(creditRepository).save(saved.capture());
+        assertThat(saved.getValue().getAmount()).isEqualByComparingTo("50.00");
+        assertThat(saved.getValue().getCustomer()).isSameAs(customer);
+        assertThat(saved.getValue().getPayment().getReceiptNumber()).isEqualTo("RCV-20261211-0001");
+        assertThat(result.advance()).isEqualByComparingTo("50.00");
+        verify(debtService).applyPayment(eq(older), argThat(a -> a.compareTo(new BigDecimal("100.00")) == 0),
+                eq("RCV-20261211-0001"));
+    }
+
+    @Test
+    void noAdvanceIsCreatedWhenTheInvoicesTakeEverything() {
+        ReceiptResult result = receiptService.record(requestWith(
+                List.of(new ReceiptRequestDTO.Invoice(1L, null)), "100.00", "ADVANCE"));
+
+        verify(creditRepository, never()).save(any());
+        assertThat(result.advance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void choosingAdvanceDoesNotAllowTypedAmountsAboveWhatWasReceived() {
+        assertThatThrownBy(() -> receiptService.record(requestWith(
+                List.of(new ReceiptRequestDTO.Invoice(1L, new BigDecimal("80.00")),
+                        new ReceiptRequestDTO.Invoice(2L, new BigDecimal("80.00"))), "100.00", "ADVANCE")))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("more than");
+    }
+
+    @Test
+    void aRepeatedRequestStillReportsTheAdvanceThatReceiptCreated() {
+        Payment first = new Payment();
+        first.setId(50L);
+        first.setReceiptNumber("RCV-20261211-0001");
+        first.setAmount(new BigDecimal("150.00"));
+        when(paymentRepository.findByIdempotencyKey("abc")).thenReturn(Optional.of(first));
+        when(allocationRepository.findByPaymentId(50L)).thenReturn(List.of());
+        CustomerCredit credit = new CustomerCredit();
+        credit.setAmount(new BigDecimal("50.00"));
+        when(creditRepository.findByPaymentId(50L)).thenReturn(List.of(credit));
+
+        ReceiptResult result = receiptService.record(new ReceiptRequestDTO(7L,
+                List.of(new ReceiptRequestDTO.Invoice(1L, null)),
+                List.of(new PaymentLineRequestDTO("CASH", null, new BigDecimal("150.00"), null, null, null)),
+                null, "abc", null, "ADVANCE"));
+
+        assertThat(result.advance()).isEqualByComparingTo("50.00");
+    }
+
     private Debt debt(Long id, LocalDateTime saleDate) {
         Sale sale = new Sale();
         sale.setSaleCode("SALE-" + id);
@@ -181,5 +235,11 @@ class ReceiptServiceTest {
         return new ReceiptRequestDTO(7L, invoices,
                 List.of(new PaymentLineRequestDTO("CASH", null, new BigDecimal(cash), null, null, null)),
                 null, null, null);
+    }
+
+    private ReceiptRequestDTO requestWith(List<ReceiptRequestDTO.Invoice> invoices, String cash, String overpayment) {
+        return new ReceiptRequestDTO(7L, invoices,
+                List.of(new PaymentLineRequestDTO("CASH", null, new BigDecimal(cash), null, null, null)),
+                null, null, null, overpayment);
     }
 }

@@ -10,7 +10,13 @@ import java.util.List;
  * is filled automatically, oldest invoice first, from what is left of the total.
  */
 public record ReceiptRequestDTO(Long customerId, List<Invoice> invoices, List<PaymentLineRequestDTO> lines,
-                                String note, String idempotencyKey, ApprovalDTO approval) {
+                                String note, String idempotencyKey, ApprovalDTO approval, String overpayment) {
+
+    /** No overpayment choice given: money beyond the invoices is refused, as before. */
+    public ReceiptRequestDTO(Long customerId, List<Invoice> invoices, List<PaymentLineRequestDTO> lines,
+                             String note, String idempotencyKey, ApprovalDTO approval) {
+        this(customerId, invoices, lines, note, idempotencyKey, approval, null);
+    }
 
     public record Invoice(Long debtId, BigDecimal amount) {
     }
