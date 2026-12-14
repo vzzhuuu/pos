@@ -44,6 +44,24 @@ public class ReceiptService {
         this.creditRepository = creditRepository;
     }
 
+    /** Pays one debt with one method: the quick action on the debts page. */
+    @Transactional
+    public DebtPaymentResult payDebt(Long debtId, DebtPaymentRequestDTO request) {
+        BigDecimal amount = request.getAmount();
+        if (amount == null || amount.signum() <= 0) {
+            throw new ValidationException("Payment must be greater than 0");
+        }
+        Debt debt = debtService.getById(debtId);
+        BigDecimal payment = Money.round(amount);
+        debtService.checkPayable(debt, payment);
+
+        // The receipt comes first, so a bad method or account stops everything before any change
+        Payment receipt = paymentService.recordForDebt(debt, payment, request);
+
+        debtService.applyPayment(debt, payment, receipt.getReceiptNumber());
+        return new DebtPaymentResult(debt, receipt.getReceiptNumber());
+    }
+
     @Transactional
     public ReceiptResult record(ReceiptRequestDTO request) {
         // The same key twice means the browser repeated itself: hand back the receipt already made

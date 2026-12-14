@@ -2,14 +2,11 @@ package com.vince.pos.payments.debts;
 
 import com.vince.pos.audit.AuditAction;
 import com.vince.pos.audit.AuditService;
-import com.vince.pos.payments.receipts.Payment;
-import com.vince.pos.payments.receipts.PaymentService;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.sales.Sale;
 import com.vince.pos.sales.SaleRepository;
 import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.ListPaging;
-import com.vince.pos.shared.Money;
 import com.vince.pos.shared.PageResponse;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.stereotype.Service;
@@ -23,14 +20,12 @@ public class DebtService {
     private final DebtRepository debtRepository;
     private final SaleRepository saleRepository;
     private final AuditService auditService;
-    private final PaymentService paymentService;
 
     public DebtService(DebtRepository debtRepository, SaleRepository saleRepository,
-                       AuditService auditService, PaymentService paymentService) {
+                       AuditService auditService) {
         this.debtRepository = debtRepository;
         this.saleRepository = saleRepository;
         this.auditService = auditService;
-        this.paymentService = paymentService;
     }
 
     public PageResponse<Debt> search(String month, String text, int page, int size) {
@@ -41,24 +36,6 @@ public class DebtService {
 
     public Debt getById(Long id) {
         return debtRepository.findById(id).orElseThrow();
-    }
-
-    /** Records money received against a debt. The last payment settles the debt and its sale. */
-    @Transactional
-    public DebtPaymentResult recordPayment(Long debtId, DebtPaymentRequestDTO request) {
-        BigDecimal amount = request.getAmount();
-        if (amount == null || amount.signum() <= 0) {
-            throw new ValidationException("Payment must be greater than 0");
-        }
-        Debt debt = getById(debtId);
-        BigDecimal payment = Money.round(amount);
-        checkPayable(debt, payment);
-
-        // The receipt comes first, so a bad method or account stops everything before any change
-        Payment receipt = paymentService.recordForDebt(debt, payment, request);
-
-        applyPayment(debt, payment, receipt.getReceiptNumber());
-        return new DebtPaymentResult(debt, receipt.getReceiptNumber());
     }
 
     /** Refuses a payment that can't be applied: a reversed sale, or more than is still owed. */
