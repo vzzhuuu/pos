@@ -2,6 +2,7 @@ package com.vince.pos.purchasing;
 
 import com.vince.pos.identity.User;
 import com.vince.pos.partners.Supplier;
+import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.shared.DocumentStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -38,7 +39,10 @@ public class Purchase {
     @Column(name = "idempotency_key", length = 64, updatable = false)
     private String idempotencyKey;
 
+    @Enumerated(EnumType.STRING)
+    private PaymentTerm paymentTerm = PaymentTerm.COD;
+
     public Purchase(Long id, Supplier supplier, User user, BigDecimal totalAmount, LocalDateTime date) {
-        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED, null);
+        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED, null, PaymentTerm.COD);
     }
 }

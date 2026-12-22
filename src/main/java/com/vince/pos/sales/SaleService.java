@@ -271,10 +271,8 @@ public class SaleService {
     }
 
     private LocalDateTime calculateDueDate(PaymentTerm term) {
-        if (term == null || term == PaymentTerm.COD) return LocalDateTime.now();
-        if (term == PaymentTerm.WEEKLY) return LocalDateTime.now().plusDays(7);
-        if (term == PaymentTerm.MONTHLY) return LocalDateTime.now().plusDays(30);
-        return LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        return term == null ? now : term.dueFrom(now);
     }
 
     @Transactional

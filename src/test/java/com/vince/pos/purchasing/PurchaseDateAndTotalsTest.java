@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -40,6 +41,7 @@ class PurchaseDateAndTotalsTest {
     @Mock private AuditService auditService;
     @Mock private CurrentUserService currentUserService;
     @Mock private PendingCostService pendingCostService;
+    @Mock private ApplicationEventPublisher events;
     @InjectMocks private PurchaseService service;
 
     private PurchaseRequestDTO request(LocalDateTime date, String base, String discount, String type,

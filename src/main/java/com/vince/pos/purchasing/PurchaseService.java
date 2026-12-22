@@ -11,6 +11,7 @@ import com.vince.pos.identity.User;
 import com.vince.pos.inventory.*;
 import com.vince.pos.partners.Supplier;
 import com.vince.pos.partners.SupplierRepository;
+import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.salesrules.PendingCostService;
 import com.vince.pos.salesrules.SaleCostCorrectionService;
 import com.vince.pos.shared.DocumentStatus;
@@ -18,6 +19,7 @@ import com.vince.pos.shared.IdempotencyKeys;
 import com.vince.pos.shared.ListPaging;
 import com.vince.pos.shared.PageResponse;
 import com.vince.pos.shared.exception.ValidationException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +46,7 @@ public class PurchaseService {
     private final PendingCostService pendingCostService;
     private final SupplierRepository supplierRepository;
     private final SaleCostCorrectionService saleCostCorrectionService;
+    private final ApplicationEventPublisher events;
 
     // How far back a purchase may be dated (a delivery entered late). Change with pos.purchases.max-backdate-days
     @Value("${pos.purchases.max-backdate-days:30}")
@@ -55,7 +58,7 @@ public class PurchaseService {
                            InventoryMovementRepository inventoryMovementRepository,
                            AuditService auditService, CurrentUserService currentUserService,
                            PendingCostService pendingCostService, SupplierRepository supplierRepository,
-                           SaleCostCorrectionService saleCostCorrectionService) {
+                           SaleCostCorrectionService saleCostCorrectionService, ApplicationEventPublisher events) {
         this.purchaseRepository = purchaseRepository;
         this.purchaseItemRepository = purchaseItemRepository;
         this.productBatchRepository = productBatchRepository;
@@ -67,6 +70,7 @@ public class PurchaseService {
         this.pendingCostService = pendingCostService;
         this.supplierRepository = supplierRepository;
         this.saleCostCorrectionService = saleCostCorrectionService;
+        this.events = events;
     }
 
     public PageResponse<Purchase> search(String month, String text, int page, int size) {
@@ -103,6 +107,13 @@ public class PurchaseService {
         header.setTotalAmount(request.getItems().stream()
                 .map(PurchaseItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
+
+        if (header.getPaymentTerm() == null) {
+            header.setPaymentTerm(PaymentTerm.COD);   // no term sent means paid at delivery
+        }
+        if (header.getPaymentTerm() != PaymentTerm.COD && header.getSupplier() == null) {
+            throw new ValidationException("Pick a supplier for a purchase that is paid later");
+        }
 
         // The browser never decides who made the purchase, or which existing rows get overwritten
         header.setId(null);
@@ -159,6 +170,9 @@ public class PurchaseService {
         auditService.record(AuditAction.PURCHASE_CREATED, "Purchase", purchase.getId(), null,
                 (purchase.getSupplier() == null ? "no supplier" : "supplier " + purchase.getSupplier().getId())
                         + ", " + request.getItems().size() + " item(s), total " + purchase.getTotalAmount());
+        events.publishEvent(new PurchasePosted(purchase.getId(),
+                purchase.getSupplier() == null ? null : purchase.getSupplier().getId(),
+                purchase.getTotalAmount(), purchase.getPaymentTerm(), purchase.getDate()));
         return purchase;
     }
 
