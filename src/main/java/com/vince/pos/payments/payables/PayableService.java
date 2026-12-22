@@ -1,0 +1,49 @@
+package com.vince.pos.payments.payables;
+
+import com.vince.pos.partners.SupplierRepository;
+import com.vince.pos.payments.PaymentStatus;
+import com.vince.pos.payments.PaymentTerm;
+import com.vince.pos.purchasing.PurchasePosted;
+import com.vince.pos.purchasing.PurchaseRepository;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Service
+public class PayableService {
+
+    private final PayableRepository payableRepository;
+    private final PurchaseRepository purchaseRepository;
+    private final SupplierRepository supplierRepository;
+
+    public PayableService(PayableRepository payableRepository, PurchaseRepository purchaseRepository,
+                          SupplierRepository supplierRepository) {
+        this.payableRepository = payableRepository;
+        this.purchaseRepository = purchaseRepository;
+        this.supplierRepository = supplierRepository;
+    }
+
+    /**
+     * A purchase to be paid later becomes something the shop owes the supplier.
+     * One paid at delivery owes nothing, so no row is made. Runs inside the purchase's transaction.
+     */
+    @EventListener
+    public void onPurchasePosted(PurchasePosted event) {
+        if (event.paymentTerm() == null || event.paymentTerm() == PaymentTerm.COD || event.supplierId() == null) {
+            return;
+        }
+        BigDecimal total = event.total() == null ? BigDecimal.ZERO : event.total();
+        LocalDateTime start = event.date() == null ? LocalDateTime.now() : event.date();
+
+        Payable payable = new Payable();
+        payable.setPurchase(purchaseRepository.getReferenceById(event.purchaseId()));
+        payable.setSupplier(supplierRepository.getReferenceById(event.supplierId()));
+        payable.setAmountOwed(total);
+        payable.setAmountPaid(BigDecimal.ZERO);
+        payable.setPaymentStatus(total.signum() == 0 ? PaymentStatus.SETTLED : PaymentStatus.PENDING);
+        payable.setDueDate(event.paymentTerm().dueFrom(start));
+        payableRepository.save(payable);
+    }
+}
