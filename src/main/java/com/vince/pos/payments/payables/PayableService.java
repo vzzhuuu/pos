@@ -153,7 +153,7 @@ public class PayableService {
     }
 
     // How a purchase is named in messages: the supplier's own invoice number if we have it
-    private static String label(Payable payable) {
+    public static String label(Payable payable) {
         String invoice = payable.getPurchase().getSupplierInvoiceNumber();
         return invoice == null || invoice.isBlank()
                 ? "purchase #" + payable.getPurchase().getId()
