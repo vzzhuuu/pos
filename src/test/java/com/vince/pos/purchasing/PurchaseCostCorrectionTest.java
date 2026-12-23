@@ -24,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -53,6 +54,7 @@ class PurchaseCostCorrectionTest {
     @Mock PendingCostService pendingCostService;
     @Mock SupplierRepository supplierRepository;
     @Mock SaleCostCorrectionService saleCostCorrectionService;
+    @Mock ApplicationEventPublisher events;
     @InjectMocks PurchaseService service;
 
     private Purchase purchase;
@@ -93,6 +95,8 @@ class PurchaseCostCorrectionTest {
         when(currentUserService.require()).thenReturn(mock(User.class));
         when(saleCostCorrectionService.applyCostChange(eq(batch), any())).thenReturn(4);
 
+        item.setSubtotal(new BigDecimal("48.00"));
+        purchase.setTotalAmount(new BigDecimal("100.00"));
         service.correctCost(5L, 50L, new BigDecimal("30.00"), "invoice said 30");
 
         assertThat(item.getBuyPrice()).isEqualByComparingTo("30.00");
@@ -107,7 +111,10 @@ class PurchaseCostCorrectionTest {
         assertThat(movement.getValue().getMovementType()).isEqualTo(MovementType.COST_CORRECTION);
         assertThat(movement.getValue().getQuantityChange()).isEqualTo(0);
         assertThat(movement.getValue().getUnitCost()).isEqualByComparingTo("2.5000");
+        assertThat(item.getSubtotal()).isEqualByComparingTo("60.00");
+        assertThat(purchase.getTotalAmount()).isEqualByComparingTo("112.00");
 
+        verify(events).publishEvent(new PurchaseTotalChanged(5L, new BigDecimal("112.00")));
         verify(auditService).record(eq(AuditAction.PURCHASE_COST_CORRECTED), eq("Purchase"), eq(5L),
                 eq("invoice said 30"), contains("Panadol 500mg"));
     }

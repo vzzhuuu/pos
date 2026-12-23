@@ -6,6 +6,7 @@ import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.purchasing.PurchasePosted;
 import com.vince.pos.purchasing.PurchaseRepository;
 import com.vince.pos.purchasing.PurchaseReversed;
+import com.vince.pos.purchasing.PurchaseTotalChanged;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -56,6 +57,26 @@ public class PayableService {
                 throw new ValidationException("This purchase can't be reversed: " + payable.getAmountPaid()
                         + " has already been paid to the supplier. Void those payments first.");
             }
+        });
+    }
+
+    @EventListener
+    public void onPurchaseTotalChanged(PurchaseTotalChanged event) {
+        payableRepository.findByPurchaseId(event.purchaseId()).ifPresent(payable -> {
+            BigDecimal newTotal = event.newTotal();
+            if (newTotal.compareTo(payable.getAmountPaid()) < 0) {
+                throw new ValidationException("This cost can't be corrected: " + payable.getAmountPaid()
+                        + " has already been paid, which is more than the new total of " + newTotal + ".");
+            }
+            payable.setAmountOwed(newTotal);
+            if (newTotal.compareTo(payable.getAmountPaid()) == 0) {
+                payable.setPaymentStatus(PaymentStatus.SETTLED);
+            } else if (payable.getAmountPaid().signum() == 0) {
+                payable.setPaymentStatus(PaymentStatus.PENDING);
+            } else {
+                payable.setPaymentStatus(PaymentStatus.PARTIAL);
+            }
+            payableRepository.save(payable);
         });
     }
 }

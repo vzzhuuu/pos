@@ -422,8 +422,18 @@ public class PurchaseService {
             inventoryMovementRepository.save(note);
         }
 
+        BigDecimal oldSubtotal = item.getSubtotal() == null ? BigDecimal.ZERO : item.getSubtotal();
+        BigDecimal tax = item.getTax() == null ? BigDecimal.ZERO : item.getTax();
         item.setBuyPrice(newBuyPrice);
+        item.setSubtotal(newBuyPrice.multiply(BigDecimal.valueOf(item.getQuantity()))
+                .add(tax).setScale(2, RoundingMode.HALF_UP));
         purchaseItemRepository.save(item);
+
+        // The purchase total moves by exactly what this line changed
+        BigDecimal oldTotal = purchase.getTotalAmount() == null ? BigDecimal.ZERO : purchase.getTotalAmount();
+        purchase.setTotalAmount(oldTotal.add(item.getSubtotal().subtract(oldSubtotal)));
+        purchaseRepository.save(purchase);
+        events.publishEvent(new PurchaseTotalChanged(purchaseId, purchase.getTotalAmount()));
 
         auditService.record(AuditAction.PURCHASE_COST_CORRECTED, "Purchase", purchaseId, reason,
                 item.getProduct().getName() + ": buy price " + oldBuyPrice + " -> " + newBuyPrice
