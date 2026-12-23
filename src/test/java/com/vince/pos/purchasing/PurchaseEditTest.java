@@ -28,11 +28,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PurchaseEditTest {
@@ -111,6 +108,22 @@ class PurchaseEditTest {
         verify(auditService).record(eq(AuditAction.PURCHASE_EDITED), eq("Purchase"), eq(5L),
                 eq("wrong supplier picked"), contains("Metro Wholesale Medical"));
         verify(events).publishEvent(new PurchaseSupplierChanged(5L, 2L));
+    }
+
+    @Test
+    void sendingTheSameSupplierAgainDoesNotAnnounceASupplierChange() {
+        LocalDateTime newDate = LocalDateTime.of(2026, 10, 30, 14, 0);
+        when(purchaseRepository.findById(5L)).thenReturn(Optional.of(purchase));
+        when(supplierRepository.findById(1L)).thenReturn(Optional.of(supplier(1L, "Southern Pharma Supplies")));
+
+        PurchaseHeaderEditDTO request = new PurchaseHeaderEditDTO();
+        request.setSupplierId(1L);          // the supplier it already has
+        request.setDate(newDate);
+        request.setReason("wrong date");
+
+        service.editHeader(5L, request);
+
+        verify(events, never()).publishEvent(any(PurchaseSupplierChanged.class));
     }
 
     @Test

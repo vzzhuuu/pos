@@ -97,6 +97,8 @@ public class PurchaseService {
             if (already.isPresent()) return already.get();
         }
 
+        header.setSupplierInvoiceNumber(checkedInvoiceNumber(header));
+
         if (request.getItems() == null || request.getItems().isEmpty())
             throw new ValidationException("A purchase needs at least one item");
         for (PurchaseItem item : request.getItems()) {
@@ -210,6 +212,20 @@ public class PurchaseService {
         return date;
     }
 
+    // The same supplier invoice entered twice is almost always one delivery recorded twice
+    private String checkedInvoiceNumber(Purchase header) {
+        String number = header.getSupplierInvoiceNumber() == null ? null : header.getSupplierInvoiceNumber().trim();
+        if (number == null || number.isEmpty()) return null;
+        if (number.length() > 50)
+            throw new ValidationException("The supplier invoice number is too long (maximum 50 characters)");
+        if (header.getSupplier() == null || header.getSupplier().getId() == null)
+            throw new ValidationException("Pick a supplier to record the supplier's invoice number");
+        if (purchaseRepository.existsBySupplierIdAndSupplierInvoiceNumberIgnoreCaseAndStatusNot(
+                header.getSupplier().getId(), number, DocumentStatus.REVERSED))
+            throw new ValidationException("This supplier already has a purchase with invoice number " + number);
+        return number;
+    }
+
     private void checkNotInFuture(LocalDateTime date) {
         if (date.toLocalDate().isAfter(LocalDate.now()))
             throw new ValidationException("A purchase can't be dated in the future");
@@ -303,6 +319,17 @@ public class PurchaseService {
                     .orElseThrow(() -> new ValidationException("Supplier not found"));
         }
 
+        // Sending the supplier it already has is not a change
+        boolean supplierChanged = newSupplier != null
+                && (purchase.getSupplier() == null || !purchase.getSupplier().getId().equals(newSupplier.getId()));
+
+        String invoice = purchase.getSupplierInvoiceNumber();
+        if (supplierChanged && invoice != null
+                && purchaseRepository.existsBySupplierIdAndSupplierInvoiceNumberIgnoreCaseAndStatusNot(
+                newSupplier.getId(), invoice, DocumentStatus.REVERSED)) {
+            throw new ValidationException("The new supplier already has a purchase with invoice number " + invoice);
+        }
+
         String before = nameOf(purchase.getSupplier()) + ", " + purchase.getDate();
         if (newSupplier != null) {
             purchase.setSupplier(newSupplier);
@@ -313,7 +340,7 @@ public class PurchaseService {
         }
         purchaseRepository.save(purchase);
 
-        if (newSupplier != null) {
+        if (supplierChanged) {
             events.publishEvent(new PurchaseSupplierChanged(purchaseId, newSupplier.getId()));
         }
 

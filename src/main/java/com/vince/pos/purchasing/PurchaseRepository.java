@@ -1,5 +1,6 @@
 package com.vince.pos.purchasing;
 
+import com.vince.pos.shared.DocumentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -22,4 +23,7 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
             "ORDER BY p.date DESC NULLS LAST, p.id DESC")
     Page<Purchase> search(@Param("unbounded") boolean unbounded, @Param("from") LocalDateTime from,
                           @Param("to") LocalDateTime to, @Param("q") String q, Pageable pageable);
+
+    boolean existsBySupplierIdAndSupplierInvoiceNumberIgnoreCaseAndStatusNot(
+            Long supplierId, String supplierInvoiceNumber, DocumentStatus status);
 }

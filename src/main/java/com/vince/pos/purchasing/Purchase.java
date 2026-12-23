@@ -42,7 +42,9 @@ public class Purchase {
     @Enumerated(EnumType.STRING)
     private PaymentTerm paymentTerm = PaymentTerm.COD;
 
+    @Column(name = "supplier_invoice_number", length = 50)
+    private String supplierInvoiceNumber;
+
     public Purchase(Long id, Supplier supplier, User user, BigDecimal totalAmount, LocalDateTime date) {
-        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED, null, PaymentTerm.COD);
-    }
+        this(id, supplier, user, totalAmount, date, DocumentStatus.POSTED, null, PaymentTerm.COD, null);    }
 }
