@@ -206,4 +206,49 @@ class ProductServiceTest {
                 .hasMessageContaining("cannot be deleted");
         verifyNoInteractions(auditService);
     }
+
+    @Test
+    void aNewProductKeepsItsHna() {
+        givenSavingAssignsAnId();
+        ProductRequestDTO dto = request("Amoxicillin 500", "4600", "4400");
+        dto.setHnaPpn(new BigDecimal("4000"));
+
+        Product saved = service.create(dto);
+
+        assertThat(saved.getHnaPpn()).isEqualByComparingTo("4000");
+    }
+
+    @Test
+    void aNegativeHnaIsRefused() {
+        ProductRequestDTO dto = request("Amoxicillin 500", "4600", "4400");
+        dto.setHnaPpn(new BigDecimal("-1"));
+
+        assertThatThrownBy(() -> service.create(dto))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("HNA");
+    }
+
+    @Test
+    void anUpdateCanSetTheHnaAndAuditsIt() {
+        givenAnExistingProduct();
+        givenSavingAssignsAnId();
+        ProductRequestDTO dto = request("Panadol", "5.00", "4.00");
+        dto.setHnaPpn(new BigDecimal("4000"));
+
+        Product saved = service.update(3L, dto);
+
+        assertThat(saved.getHnaPpn()).isEqualByComparingTo("4000");
+        verify(auditService).record(eq(AuditAction.PRODUCT_UPDATED), eq("Product"), eq(3L),
+                isNull(), contains("hnaPpn"));
+    }
+
+    @Test
+    void anUpdateThatDoesNotSendTheHnaLeavesItAlone() {
+        Product existing = givenAnExistingProduct();
+        existing.setHnaPpn(new BigDecimal("4000"));
+
+        Product result = service.update(3L, request("Panadol", "5.00", "4.00"));
+
+        assertThat(result.getHnaPpn()).isEqualByComparingTo("4000");
+    }
 }

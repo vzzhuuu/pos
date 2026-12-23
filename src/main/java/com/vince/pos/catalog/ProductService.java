@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -60,6 +61,7 @@ public class ProductService {
         product.setLowStockThreshold(request.getLowStockThreshold() == null ? 0 : request.getLowStockThreshold());
         product.setAvailable(request.getAvailable() == null || request.getAvailable());
         product.setLeadTime(request.getLeadTime() == null ? 0 : request.getLeadTime());
+        product.setHnaPpn(request.getHnaPpn());
 
         Product saved = productRepository.save(product);
         saved.setCode(codePrefix(category) + String.format("%04d", saved.getId()));
@@ -85,6 +87,7 @@ public class ProductService {
                 ? existing.getLowStockThreshold() : request.getLowStockThreshold();
         boolean available = request.getAvailable() == null ? existing.isAvailable() : request.getAvailable();
         int leadTime = request.getLeadTime() == null ? existing.getLeadTime() : request.getLeadTime();
+        BigDecimal hnaPpn = request.getHnaPpn() == null ? existing.getHnaPpn() : request.getHnaPpn();
 
         ChangeList changes = new ChangeList()
                 .add("category", idOf(existing.getCategory()), idOf(category))
@@ -94,7 +97,8 @@ public class ProductService {
                 .add("priceWholesale", existing.getPriceWholesale(), request.getPriceWholesale())
                 .add("lowStockThreshold", existing.getLowStockThreshold(), lowStockThreshold)
                 .add("available", existing.isAvailable(), available)
-                .add("leadTime", existing.getLeadTime(), leadTime);
+                .add("leadTime", existing.getLeadTime(), leadTime)
+                .add("hnaPpn", existing.getHnaPpn(), hnaPpn);
         if (changes.isEmpty()) {
             return existing;
         }
@@ -107,6 +111,7 @@ public class ProductService {
         existing.setLowStockThreshold(lowStockThreshold);
         existing.setAvailable(available);
         existing.setLeadTime(leadTime);
+        existing.setHnaPpn(hnaPpn);
         Product saved = productRepository.save(existing);
 
         auditService.record(AuditAction.PRODUCT_UPDATED, "Product", saved.getId(), null,
@@ -141,6 +146,8 @@ public class ProductService {
             throw new ValidationException("Low stock threshold cannot be negative");
         if (request.getLeadTime() != null && request.getLeadTime() < 0)
             throw new ValidationException("Lead time cannot be negative");
+        if (request.getHnaPpn() != null && request.getHnaPpn().signum() < 0)
+            throw new ValidationException("HNA + PPN cannot be negative");
     }
 
     private Long categoryIdOf(ProductRequestDTO request) {

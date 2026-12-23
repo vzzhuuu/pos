@@ -32,4 +32,14 @@ public class Product {
     private boolean available = true;
     private int leadTime;
     private LocalDateTime createdAt = LocalDateTime.now();
+    private BigDecimal hnaPpn;   // per base unit; null = not entered yet
+
+    // The old 12-value constructor, so the seeders and tests keep working
+    public Product(Long id, Category category, String name, String code, String unit,
+                   BigDecimal priceRetail, BigDecimal priceWholesale, int stock,
+                   int lowStockThreshold, boolean available, int leadTime,
+                   LocalDateTime createdAt) {
+        this(id, category, name, code, unit, priceRetail, priceWholesale, stock,
+                lowStockThreshold, available, leadTime, createdAt, null);
+    }
 }

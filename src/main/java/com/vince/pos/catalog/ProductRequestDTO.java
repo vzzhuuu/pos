@@ -11,9 +11,10 @@ public class ProductRequestDTO {
     private String unit;
     private BigDecimal priceRetail;
     private BigDecimal priceWholesale;
-    private Integer lowStockThreshold;   // Integer/Boolean so "not sent" can be told apart from 0/false
+    private Integer lowStockThreshold;
     private Boolean available;
     private Integer leadTime;
+    private BigDecimal hnaPpn;
 
     @Data
     public static class CategoryRef {
