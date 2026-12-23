@@ -145,8 +145,7 @@ public class SupplierPaymentRecordService {
         return new SupplierPaymentResult(payment.getId(), payment.getPaymentNumber(), payment.getAmount(), items);
     }
 
-    private static SupplierPaymentResult.Item item(Payable payable, BigDecimal paid) {
-        String invoice = payable.getPurchase().getSupplierInvoiceNumber();
+    static SupplierPaymentResult.Item item(Payable payable, BigDecimal paid) {        String invoice = payable.getPurchase().getSupplierInvoiceNumber();
         if (invoice == null || invoice.isBlank()) {
             invoice = "#" + payable.getPurchase().getId();
         }
