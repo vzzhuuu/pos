@@ -2,6 +2,7 @@ package com.vince.pos.inventory;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -25,4 +26,10 @@ public interface ProductBatchRepository extends JpaRepository<ProductBatch, Long
     List<ProductBatch> findInStockBatches(@Param("productId") Long productId);
 
     List<ProductBatch> findByPurchaseItemId(Long purchaseItemId);
+
+    // Batches with stock left, oldest purchase first (same moment: lowest id first)
+    List<ProductBatch> findByProductIdAndQuantityRemainingGreaterThanOrderByPurchaseDateAscIdAsc(Long productId, int quantityRemaining);
+
+    // The most recent purchase of a product, even if that batch is sold out
+    Optional<ProductBatch> findFirstByProductIdOrderByPurchaseDateDescIdDesc(Long productId);
 }
