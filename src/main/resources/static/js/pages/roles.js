@@ -15,6 +15,7 @@ const PERMISSION_GROUPS = [
             ['MANAGE_PURCHASES', 'Enter purchases'],
             ['PURCHASE_REVERSE', 'Reverse a purchase'],
             ['PURCHASE_COST_CORRECT', 'Correct a purchase price'],
+            ['PAY_SUPPLIERS', 'Pay suppliers'],
             ['ADJUST_STOCK', 'Adjust stock counts']
         ]},
     { title: 'Reports and costs', items: [

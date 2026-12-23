@@ -19,4 +19,5 @@ public enum Permission {
     PRICE_OVERRIDE,
     PURCHASE_REVERSE,
     PURCHASE_COST_CORRECT,
+    PAY_SUPPLIERS,
 }
