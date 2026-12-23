@@ -30,9 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
@@ -178,6 +176,22 @@ class PaymentServiceTest {
         BigDecimal moved = paymentService.moveAllocations(debt, to, new BigDecimal("80.00"));
 
         assertThat(moved).isEqualByComparingTo("50.00");
+    }
+
+    @Test
+    void aPayOutOnlyMethodCannotTakeACustomersMoney() {
+        PaymentMethod payout = new PaymentMethod();
+        payout.setCode("PAYOUT");
+        payout.setName("Payout");
+        payout.setActive(true);
+        payout.setDirection(com.vince.pos.payments.accounts.PaymentDirection.OUT);
+        when(methodRepository.findByCode("PAYOUT")).thenReturn(Optional.of(payout));
+        DebtPaymentRequestDTO request = new DebtPaymentRequestDTO();
+        request.setMethodCode("PAYOUT");
+
+        assertThatThrownBy(() -> paymentService.recordForDebt(debt, new BigDecimal("5.00"), request))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("can only be used to pay out");
     }
 
     private PaymentAllocation allocationOf(Payment payment, String amount) {

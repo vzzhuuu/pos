@@ -111,6 +111,10 @@ public class SupplierPaymentService {
                 .filter(PaymentMethod::isActive)
                 .orElseThrow(() -> new ValidationException("Unknown payment method " + code));
 
+        if (!method.getDirection().allowsOut()) {
+            throw new ValidationException(method.getName() + " can only be used to receive money, not to pay a supplier");
+        }
+
         PaymentAccount account = null;
         if (method.isNeedsAccount()) {
             if (request.accountId() == null) {

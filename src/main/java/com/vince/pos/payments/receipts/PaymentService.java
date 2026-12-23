@@ -115,6 +115,10 @@ public class PaymentService {
                 .filter(PaymentMethod::isActive)
                 .orElseThrow(() -> new ValidationException("Unknown payment method " + code));
 
+        if (!method.getDirection().allowsIn()) {
+            throw new ValidationException(method.getName() + " can only be used to pay out, not to receive money");
+        }
+
         PaymentAccount account = null;
         if (method.isNeedsAccount()) {
             if (request.accountId() == null) {

@@ -21,5 +21,16 @@ public class PaymentMethod {
     private boolean needsReference;
     private boolean needsAccount;
     private boolean needsChequeInfo;
+
+    @Enumerated(EnumType.STRING)
+    private PaymentDirection direction = PaymentDirection.BOTH;
+
     private boolean active = true;
+
+    /** Can this method be used for the wanted direction? BOTH as the wish means "no filter". */
+    public boolean usableFor(PaymentDirection wanted) {
+        if (wanted == PaymentDirection.IN) return direction.allowsIn();
+        if (wanted == PaymentDirection.OUT) return direction.allowsOut();
+        return true;
+    }
 }

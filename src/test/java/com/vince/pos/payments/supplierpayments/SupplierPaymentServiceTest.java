@@ -203,4 +203,16 @@ class SupplierPaymentServiceTest {
         assertThatThrownBy(() -> service.buildLine(request("BITCOIN", null, null, "5.00", null, null, null), supplier))
                 .isInstanceOf(ValidationException.class).hasMessageContaining("Unknown payment method");
     }
+
+    @Test
+    void aReceiveOnlyMethodCannotPayASupplier() {
+        PaymentMethod qris = method("QRIS", "OTHER", true, true, false);
+        qris.setDirection(com.vince.pos.payments.accounts.PaymentDirection.IN);
+        when(methodRepository.findByCode("QRIS")).thenReturn(Optional.of(qris));
+
+        assertThatThrownBy(() -> service.buildLine(
+                request("QRIS", null, null, "5.00", "ref", null, null), supplier))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("can only be used to receive money");
+    }
 }
