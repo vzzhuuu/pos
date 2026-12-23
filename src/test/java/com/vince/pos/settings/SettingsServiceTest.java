@@ -102,4 +102,19 @@ class SettingsServiceTest {
         verify(auditService).record(eq(AuditAction.SETTINGS_CHANGED), any(), any(), any(), details.capture());
         assertThat(details.getValue()).contains("nearExpiryDays: 90 -> 120");
     }
+
+    @Test
+    void theNormalSettingsSaveNeverTouchesTheCostingMethods() {
+        Settings existing = settings("Shop", "10.00");
+        existing.setHppMethod(HppMethod.AVERAGE);
+        existing.setRopMethod(RopMethod.MOVING_AVERAGE);
+        when(settingsRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(settingsRepository.save(any(Settings.class))).thenAnswer(i -> i.getArgument(0));
+
+        // a browser that knows nothing about the methods: they arrive as the defaults
+        Settings saved = settingsService.update(1L, settings("Shop", "12"));
+
+        assertThat(saved.getHppMethod()).isEqualTo(HppMethod.AVERAGE);
+        assertThat(saved.getRopMethod()).isEqualTo(RopMethod.MOVING_AVERAGE);
+    }
 }

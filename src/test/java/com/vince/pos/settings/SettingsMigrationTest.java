@@ -22,4 +22,11 @@ class SettingsMigrationTest {
         assertThat(settings.getShopName()).isNotBlank();
         assertThat(settings.getTaxPercentage()).isNotNull();
     }
+
+    @Test
+    void aFreshDatabaseStartsWithTheFifoAndManualDefaults() {
+        Settings settings = settingsRepository.findAll().get(0);
+        assertThat(settings.getHppMethod()).isEqualTo(HppMethod.FIFO);
+        assertThat(settings.getRopMethod()).isEqualTo(RopMethod.MANUAL);
+    }
 }

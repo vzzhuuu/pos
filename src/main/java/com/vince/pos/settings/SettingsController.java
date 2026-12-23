@@ -11,9 +11,12 @@ import java.util.List;
 public class SettingsController {
 
     private final SettingsService settingsService;
+    private final CostingSettingsService costingSettingsService;
 
-    public SettingsController(SettingsService settingsService) {
+    public SettingsController(SettingsService settingsService,
+                              CostingSettingsService costingSettingsService) {
         this.settingsService = settingsService;
+        this.costingSettingsService = costingSettingsService;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -31,5 +34,10 @@ public class SettingsController {
     @PutMapping("/{id}")
     public Settings put(@PathVariable Long id, @RequestBody Settings settings) {
         return settingsService.update(id, settings);
+    }
+
+    @PutMapping("/{id}/costing")
+    public Settings putCosting(@PathVariable Long id, @RequestBody CostingSettingsRequestDTO request) {
+        return costingSettingsService.update(id, request);
     }
 }

@@ -1,4 +1,4 @@
-package com.vince.pos.inventory;
+package com.vince.pos.settings;
 
 public enum HppMethod {
     FIFO, AVERAGE, LIFO, LAST_PURCHASE

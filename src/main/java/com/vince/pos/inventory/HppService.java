@@ -1,5 +1,6 @@
 package com.vince.pos.inventory;
 
+import com.vince.pos.settings.HppMethod;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;

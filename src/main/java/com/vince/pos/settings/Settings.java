@@ -1,10 +1,6 @@
 package com.vince.pos.settings;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Id;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -27,4 +23,10 @@ public class Settings {
     private int reorderBufferDays = 2;
     private int nearExpiryDays = 90;
     private String currencySymbol = "$";
+
+    @Enumerated(EnumType.STRING)
+    private HppMethod hppMethod = HppMethod.FIFO;
+
+    @Enumerated(EnumType.STRING)
+    private RopMethod ropMethod = RopMethod.MANUAL;
 }
