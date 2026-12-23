@@ -22,4 +22,12 @@ public interface PayableRepository extends JpaRepository<Payable, Long> {
     List<Payable> findOpenForSupplier(@Param("supplierId") Long supplierId,
                                       @Param("settled") PaymentStatus settled,
                                       @Param("posted") DocumentStatus posted);
+
+    // Which suppliers we owe, and how much
+    @Query("SELECT new com.vince.pos.payments.payables.OpenSupplierDTO(s.id, s.name, SUM(pb.amountOwed - pb.amountPaid), COUNT(pb)) " +
+            "FROM Payable pb JOIN pb.supplier s JOIN pb.purchase p " +
+            "WHERE pb.paymentStatus <> :settled AND p.status = :posted " +
+            "GROUP BY s.id, s.name ORDER BY s.name")
+    List<OpenSupplierDTO> openTotalsBySupplier(@Param("settled") PaymentStatus settled,
+                                               @Param("posted") DocumentStatus posted);
 }

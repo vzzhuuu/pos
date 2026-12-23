@@ -4,12 +4,15 @@ import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.purchasing.*;
+import com.vince.pos.shared.DocumentStatus;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class PayableService {
@@ -87,5 +90,21 @@ public class PayableService {
             payable.setSupplier(supplierRepository.getReferenceById(event.newSupplierId()));
             payableRepository.save(payable);
         });
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpenSupplierDTO> suppliersWeOwe() {
+        return payableRepository.openTotalsBySupplier(PaymentStatus.SETTLED, DocumentStatus.POSTED);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OpenPayableDTO> openPayables(Long supplierId) {
+        return payableRepository.findOpenForSupplier(supplierId, PaymentStatus.SETTLED, DocumentStatus.POSTED)
+                .stream()
+                .map(p -> new OpenPayableDTO(p.getId(), p.getPurchase().getId(),
+                        p.getPurchase().getSupplierInvoiceNumber(), p.getPurchase().getDate(), p.getDueDate(),
+                        p.getAmountOwed(), p.getAmountPaid(), p.getAmountOwed().subtract(p.getAmountPaid()),
+                        String.valueOf(p.getPaymentStatus())))
+                .toList();
     }
 }
