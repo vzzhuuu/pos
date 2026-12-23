@@ -3,10 +3,7 @@ package com.vince.pos.payments.payables;
 import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
-import com.vince.pos.purchasing.PurchasePosted;
-import com.vince.pos.purchasing.PurchaseRepository;
-import com.vince.pos.purchasing.PurchaseReversed;
-import com.vince.pos.purchasing.PurchaseTotalChanged;
+import com.vince.pos.purchasing.*;
 import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -76,6 +73,18 @@ public class PayableService {
             } else {
                 payable.setPaymentStatus(PaymentStatus.PARTIAL);
             }
+            payableRepository.save(payable);
+        });
+    }
+
+    @EventListener
+    public void onPurchaseSupplierChanged(PurchaseSupplierChanged event) {
+        payableRepository.findByPurchaseId(event.purchaseId()).ifPresent(payable -> {
+            if (payable.getAmountPaid().signum() > 0) {
+                throw new ValidationException("The supplier can't be changed: " + payable.getAmountPaid()
+                        + " has already been paid to the current supplier.");
+            }
+            payable.setSupplier(supplierRepository.getReferenceById(event.newSupplierId()));
             payableRepository.save(payable);
         });
     }

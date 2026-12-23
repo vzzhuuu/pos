@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,6 +47,7 @@ class PurchaseEditTest {
     @Mock CurrentUserService currentUserService;
     @Mock PendingCostService pendingCostService;
     @Mock SupplierRepository supplierRepository;
+    @Mock ApplicationEventPublisher events;
     @InjectMocks PurchaseService service;
 
     private Purchase purchase;
@@ -108,6 +110,7 @@ class PurchaseEditTest {
         verify(productBatchRepository).save(batch);
         verify(auditService).record(eq(AuditAction.PURCHASE_EDITED), eq("Purchase"), eq(5L),
                 eq("wrong supplier picked"), contains("Metro Wholesale Medical"));
+        verify(events).publishEvent(new PurchaseSupplierChanged(5L, 2L));
     }
 
     @Test

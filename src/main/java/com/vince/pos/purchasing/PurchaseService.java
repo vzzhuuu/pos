@@ -313,6 +313,10 @@ public class PurchaseService {
         }
         purchaseRepository.save(purchase);
 
+        if (newSupplier != null) {
+            events.publishEvent(new PurchaseSupplierChanged(purchaseId, newSupplier.getId()));
+        }
+
         for (PurchaseItem item : purchaseItemRepository.findByPurchaseId(purchaseId)) {
             for (ProductBatch batch : productBatchRepository.findByPurchaseItemId(item.getId())) {
                 if (newSupplier != null) {
