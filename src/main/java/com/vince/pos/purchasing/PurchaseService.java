@@ -278,6 +278,7 @@ public class PurchaseService {
         auditService.record(AuditAction.PURCHASE_REVERSED, "Purchase", purchaseId, reason,
                 "Purchase " + purchaseId + " reversed, " + batches.size() + " batch(es), total "
                         + purchase.getTotalAmount());
+        events.publishEvent(new PurchaseReversed(purchaseId));
         return purchase;
     }
 

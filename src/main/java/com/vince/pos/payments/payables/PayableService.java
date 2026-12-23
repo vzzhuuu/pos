@@ -5,6 +5,8 @@ import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
 import com.vince.pos.purchasing.PurchasePosted;
 import com.vince.pos.purchasing.PurchaseRepository;
+import com.vince.pos.purchasing.PurchaseReversed;
+import com.vince.pos.shared.exception.ValidationException;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
@@ -45,5 +47,15 @@ public class PayableService {
         payable.setPaymentStatus(total.signum() == 0 ? PaymentStatus.SETTLED : PaymentStatus.PENDING);
         payable.setDueDate(event.paymentTerm().dueFrom(start));
         payableRepository.save(payable);
+    }
+
+    @EventListener
+    public void onPurchaseReversed(PurchaseReversed event) {
+        payableRepository.findByPurchaseId(event.purchaseId()).ifPresent(payable -> {
+            if (payable.getAmountPaid().signum() > 0) {
+                throw new ValidationException("This purchase can't be reversed: " + payable.getAmountPaid()
+                        + " has already been paid to the supplier. Void those payments first.");
+            }
+        });
     }
 }

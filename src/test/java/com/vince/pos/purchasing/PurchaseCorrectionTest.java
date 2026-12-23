@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -50,6 +51,8 @@ class PurchaseCorrectionTest {
     @Mock AuditService auditService;
     @Mock CurrentUserService currentUserService;
     @Mock PendingCostService pendingCostService;
+    @Mock
+    ApplicationEventPublisher events;
     @InjectMocks PurchaseService service;
 
     private Purchase purchase;
@@ -112,6 +115,7 @@ class PurchaseCorrectionTest {
 
         verify(auditService).record(eq(AuditAction.PURCHASE_REVERSED), eq("Purchase"), eq(5L),
                 eq("entered twice"), contains("1 batch"));
+        verify(events).publishEvent(new PurchaseReversed(5L));
     }
 
     @Test
