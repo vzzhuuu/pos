@@ -45,4 +45,12 @@ public class DocumentNumberService {
         int number = next("RECEIPT", period);
         return "RCV-" + when.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", number);
     }
+
+    /** Next supplier payment number, like PAY-20261223-0001. Counts up within a month. */
+    @Transactional
+    public String nextSupplierPaymentCode(LocalDateTime when) {
+        String period = when.format(DateTimeFormatter.ofPattern("yyyyMM"));
+        int number = next("SUPPLIER_PAYMENT", period);
+        return "PAY-" + when.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", number);
+    }
 }
