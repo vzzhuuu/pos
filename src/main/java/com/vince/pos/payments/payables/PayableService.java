@@ -1,5 +1,7 @@
 package com.vince.pos.payments.payables;
 
+import com.vince.pos.audit.AuditAction;
+import com.vince.pos.audit.AuditService;
 import com.vince.pos.partners.SupplierRepository;
 import com.vince.pos.payments.PaymentStatus;
 import com.vince.pos.payments.PaymentTerm;
@@ -20,12 +22,14 @@ public class PayableService {
     private final PayableRepository payableRepository;
     private final PurchaseRepository purchaseRepository;
     private final SupplierRepository supplierRepository;
+    private final AuditService auditService;
 
     public PayableService(PayableRepository payableRepository, PurchaseRepository purchaseRepository,
-                          SupplierRepository supplierRepository) {
+                          SupplierRepository supplierRepository, AuditService auditService) {
         this.payableRepository = payableRepository;
         this.purchaseRepository = purchaseRepository;
         this.supplierRepository = supplierRepository;
+        this.auditService = auditService;
     }
 
     /**
@@ -106,5 +110,53 @@ public class PayableService {
                         p.getAmountOwed(), p.getAmountPaid(), p.getAmountOwed().subtract(p.getAmountPaid()),
                         String.valueOf(p.getPaymentStatus())))
                 .toList();
+    }
+
+    /** Refuses a payment that can't be applied: a reversed purchase, or more than is still owed. */
+    public void checkPayable(Payable payable, BigDecimal payment) {
+        if (payable.getPurchase().getStatus() != DocumentStatus.POSTED) {
+            throw new ValidationException("This purchase was reversed, so nothing can be paid on it");
+        }
+        BigDecimal remaining = payable.getAmountOwed().subtract(payable.getAmountPaid());
+        if (payment.compareTo(remaining) > 0) {
+            throw new ValidationException("Payment is more than the remaining balance on " + label(payable));
+        }
+    }
+
+    /** Adds a payment to a payable. The last payment settles it. */
+    @Transactional
+    public void applyPayment(Payable payable, BigDecimal payment, String paymentNumber) {
+        payable.setAmountPaid(payable.getAmountPaid().add(payment));
+        BigDecimal stillOwed = payable.getAmountOwed().subtract(payable.getAmountPaid());
+        payable.setPaymentStatus(stillOwed.signum() == 0 ? PaymentStatus.SETTLED : PaymentStatus.PARTIAL);
+        payableRepository.save(payable);
+
+        auditService.record(AuditAction.SUPPLIER_PAYMENT_MADE, "Payable", payable.getId(), null,
+                "Paid " + payment + " on " + label(payable)
+                        + " (payment " + paymentNumber + "), still owed " + stillOwed);
+    }
+
+    /** Takes a payment back off a payable, for a supplier payment that was voided. */
+    @Transactional
+    public void undoPayment(Payable payable, BigDecimal payment, String paymentNumber) {
+        BigDecimal paid = payable.getAmountPaid().subtract(payment);
+        if (paid.signum() < 0) {
+            throw new ValidationException(label(payable) + " has less paid on it than this payment took");
+        }
+        payable.setAmountPaid(paid);
+        payable.setPaymentStatus(paid.signum() == 0 ? PaymentStatus.PENDING : PaymentStatus.PARTIAL);
+        payableRepository.save(payable);
+
+        auditService.record(AuditAction.SUPPLIER_PAYMENT_VOIDED, "Payable", payable.getId(), null,
+                "Payment " + paymentNumber + " voided: " + label(payable)
+                        + " owes " + payable.getAmountOwed().subtract(paid) + " again");
+    }
+
+    // How a purchase is named in messages: the supplier's own invoice number if we have it
+    private static String label(Payable payable) {
+        String invoice = payable.getPurchase().getSupplierInvoiceNumber();
+        return invoice == null || invoice.isBlank()
+                ? "purchase #" + payable.getPurchase().getId()
+                : "purchase " + invoice;
     }
 }
