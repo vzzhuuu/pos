@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -181,5 +182,70 @@ class ProductUnitServiceTest {
                 .isInstanceOf(ValidationException.class)
                 .hasMessageContaining("cannot be deleted");
         verifyNoInteractions(auditService);
+    }
+
+    @Test
+    void aSecondUnitWithTheSameNameIsRefusedWhateverItsCase() {
+        when(productRepository.findById(5L)).thenReturn(Optional.of(givenAProduct()));
+        ProductUnit carton = new ProductUnit();
+        carton.setId(3L);
+        carton.setUnitName("carton");
+        when(productUnitRepository.findByProductIdAndUnitNameIgnoreCase(5L, "Carton"))
+                .thenReturn(List.of(carton));
+
+        assertThatThrownBy(() -> service.create(request("Carton", 12, null, 5L)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("already has a unit");
+
+        verify(productUnitRepository, never()).save(any());
+    }
+
+    @Test
+    void renamingAUnitToAnotherUnitsNameIsRefused() {
+        givenAnExistingUnit();   // unit 3, "carton", product 5
+        ProductUnit box = new ProductUnit();
+        box.setId(4L);
+        box.setUnitName("box");
+        when(productUnitRepository.findByProductIdAndUnitNameIgnoreCase(5L, "box"))
+                .thenReturn(List.of(box));
+
+        assertThatThrownBy(() -> service.update(3L, request("box", 12, "3.50", null)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("already has a unit");
+
+        verify(productUnitRepository, never()).save(any());
+    }
+
+    @Test
+    void aUnitMayChangeTheCaseOfItsOwnName() {
+        ProductUnit existing = givenAnExistingUnit();
+        givenSavingAssignsAnId();
+        when(productUnitRepository.findByProductIdAndUnitNameIgnoreCase(5L, "Carton"))
+                .thenReturn(List.of(existing));
+
+        ProductUnit saved = service.update(3L, request("Carton", 12, "3.50", null));
+
+        assertThat(saved.getUnitName()).isEqualTo("Carton");
+    }
+
+    @Test
+    void anOldDuplicateCanStillHaveItsFactorChanged() {
+        givenAnExistingUnit();
+        givenSavingAssignsAnId();
+
+        ProductUnit saved = service.update(3L, request("carton", 24, "3.50", null));
+
+        assertThat(saved.getConversionFactor()).isEqualTo(24);
+        verify(productUnitRepository, never()).findByProductIdAndUnitNameIgnoreCase(any(), any());
+    }
+
+    @Test
+    void aNewUnitWithAFreeNameIsSaved() {
+        when(productRepository.findById(5L)).thenReturn(Optional.of(givenAProduct()));
+        givenSavingAssignsAnId();
+
+        ProductUnit saved = service.create(request("  strip ", 10, null, 5L));
+
+        assertThat(saved.getUnitName()).isEqualTo("strip");
     }
 }

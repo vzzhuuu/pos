@@ -49,9 +49,12 @@ public class ProductUnitService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ValidationException("Unknown product"));
 
+        String name = request.getUnitName().trim();
+        checkNameIsFree(productId, name, null);
+
         ProductUnit unit = new ProductUnit();
         unit.setProduct(product);
-        unit.setUnitName(request.getUnitName().trim());
+        unit.setUnitName(name);
         unit.setConversionFactor(request.getConversionFactor());
         unit.setOverridePrice(request.getOverridePrice());
         ProductUnit saved = productUnitRepository.save(unit);
@@ -74,6 +77,10 @@ public class ProductUnitService {
             throw new ValidationException("A unit cannot be moved to another product");
 
         String name = request.getUnitName().trim();
+        // Only when the name changes, so an old duplicate can still have its factor or price edited
+        if (currentProductId != null && !name.equals(existing.getUnitName())) {
+            checkNameIsFree(currentProductId, name, id);
+        }
         int factor = request.getConversionFactor() == null
                 ? existing.getConversionFactor() : request.getConversionFactor();
         BigDecimal price = request.getOverridePrice();   // null clears the override
@@ -126,6 +133,14 @@ public class ProductUnitService {
             throw new ValidationException("Conversion factor must be greater than 0");
         if (request.getOverridePrice() != null && request.getOverridePrice().signum() < 0)
             throw new ValidationException("Price cannot be negative");
+    }
+
+    // Within one product no two units share a name, whatever the case. ownId is the unit being edited.
+    private void checkNameIsFree(Long productId, String name, Long ownId) {
+        boolean taken = productUnitRepository.findByProductIdAndUnitNameIgnoreCase(productId, name).stream()
+                .anyMatch(other -> !other.getId().equals(ownId));
+        if (taken)
+            throw new ValidationException("This product already has a unit called \"" + name + "\"");
     }
 
     private Long productIdOf(ProductUnitRequestDTO request) {
