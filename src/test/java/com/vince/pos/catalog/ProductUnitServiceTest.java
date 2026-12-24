@@ -248,4 +248,29 @@ class ProductUnitServiceTest {
 
         assertThat(saved.getUnitName()).isEqualTo("strip");
     }
+
+    @Test
+    void aUnitNamedLikeTheBaseUnitIsRefused() {
+        Product product = givenAProduct();
+        product.setUnit("tablet");
+        when(productRepository.findById(5L)).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> service.create(request("Tablet", 1, null, 5L)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("base unit");
+
+        verify(productUnitRepository, never()).save(any());
+    }
+
+    @Test
+    void renamingAUnitToTheBaseUnitNameIsRefused() {
+        ProductUnit existing = givenAnExistingUnit();
+        existing.getProduct().setUnit("tablet");
+
+        assertThatThrownBy(() -> service.update(3L, request("Tablet", 12, "3.50", null)))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("base unit");
+
+        verify(productUnitRepository, never()).save(any());
+    }
 }

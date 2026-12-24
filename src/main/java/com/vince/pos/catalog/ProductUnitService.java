@@ -51,6 +51,7 @@ public class ProductUnitService {
 
         String name = request.getUnitName().trim();
         checkNameIsFree(productId, name, null);
+        checkNotTheBaseUnit(product, name);
 
         ProductUnit unit = new ProductUnit();
         unit.setProduct(product);
@@ -80,6 +81,7 @@ public class ProductUnitService {
         // Only when the name changes, so an old duplicate can still have its factor or price edited
         if (currentProductId != null && !name.equals(existing.getUnitName())) {
             checkNameIsFree(currentProductId, name, id);
+            checkNotTheBaseUnit(existing.getProduct(), name);
         }
         int factor = request.getConversionFactor() == null
                 ? existing.getConversionFactor() : request.getConversionFactor();
@@ -141,6 +143,12 @@ public class ProductUnitService {
                 .anyMatch(other -> !other.getId().equals(ownId));
         if (taken)
             throw new ValidationException("This product already has a unit called \"" + name + "\"");
+    }
+
+    // The product's own unit is the base unit (factor 1). It is never listed as a row of its own.
+    private void checkNotTheBaseUnit(Product product, String name) {
+        if (product.getUnit() != null && product.getUnit().trim().equalsIgnoreCase(name))
+            throw new ValidationException("\"" + name + "\" is already this product's base unit");
     }
 
     private Long productIdOf(ProductUnitRequestDTO request) {
