@@ -22,6 +22,14 @@ public interface SaleItemRepository extends JpaRepository<SaleItem, Long> {
             "GROUP BY si.product.id")
     List<Object[]> getQuantitySoldByProduct(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
+    // Units of one product sold in a period, in base units (null when nothing was sold)
+    @Query("SELECT SUM(si.quantity * si.conversionFactor) FROM SaleItem si " +
+            "WHERE si.product.id = :productId AND si.sale.date BETWEEN :start AND :end " +
+            "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED")
+    Long quantitySoldOfProduct(@Param("productId") Long productId,
+                               @Param("start") LocalDateTime start,
+                               @Param("end") LocalDateTime end);
+
     @Query("SELECT si FROM SaleItem si " +
             "WHERE si.product.id = :productId AND si.sale.customer.id = :customerId " +
             "AND si.sale.status = com.vince.pos.shared.DocumentStatus.POSTED " +
